@@ -26,6 +26,11 @@ export function SecurityMenu({
   const [antiPhishingError, setAntiPhishingError] = useState(false);
   const [hasPin, setHasPin] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
+  const [mfaEnabled, setMfaEnabled] = useState<boolean | null>(null);
+  const [mfaSecret, setMfaSecret] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaMessage, setMfaMessage] = useState('');
 
   const loadAntiPhishingCode = async () => {
     if (!userId) {
@@ -47,6 +52,7 @@ export function SecurityMenu({
 
   useEffect(() => {
     void loadAntiPhishingCode();
+    securityApi.getMfaStatus().then((s) => setMfaEnabled(Boolean(s.enabled))).catch(() => setMfaEnabled(null));
     if (!userId) {
       setHasPin(null);
       return;
@@ -57,6 +63,57 @@ export function SecurityMenu({
       .catch(() => setHasPin(null));
   }, [userId]);
 
+
+  const startMfaSetup = async () => {
+    setMfaBusy(true);
+    setMfaMessage('');
+    try {
+      const result = await securityApi.enrollMfa(userId!);
+      setMfaSecret(result.secret);
+      setMfaMessage('Add this secret to your authenticator app, then enter its current 6-digit code to confirm.');
+    } catch {
+      setMfaMessage('Could not start authenticator setup. Refresh the status and try again.');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const confirmMfaSetup = async () => {
+    if (!/^\\d{6}$/.test(mfaCode)) {
+      setMfaMessage('Enter a valid 6-digit authenticator code.');
+      return;
+    }
+    setMfaBusy(true);
+    try {
+      await securityApi.confirmMfa(userId!, mfaCode);
+      setMfaEnabled(true);
+      setMfaSecret('');
+      setMfaCode('');
+      setMfaMessage('Two-factor authentication is now enabled. You will need an authenticator code when signing in.');
+    } catch {
+      setMfaMessage('That code was not accepted. Check your authenticator app and try again.');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const turnOffMfa = async () => {
+    if (!/^\\d{6}$/.test(mfaCode)) {
+      setMfaMessage('Enter a valid 6-digit authenticator code to turn MFA off.');
+      return;
+    }
+    setMfaBusy(true);
+    try {
+      await securityApi.disableMfa(userId!, mfaCode);
+      setMfaEnabled(false);
+      setMfaCode('');
+      setMfaMessage('Two-factor authentication has been disabled.');
+    } catch {
+      setMfaMessage('The code was not accepted. MFA remains enabled.');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
 
   const copyCode = async () => {
     if (!antiPhishing) return;
@@ -107,12 +164,39 @@ export function SecurityMenu({
         ) : null}
 
         <ListSection title="ADDITIONAL PROTECTION">
-          <ListRow
-            icon={Shield}
-            label="Two-factor authentication"
-            desc="Unavailable until the complete enrollment and challenge flow is connected."
-            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
-          />
+          <div className="rounded-2xl p-4 mb-3" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }}>Authenticator two-factor authentication</p>
+                <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 4 }}>
+                  {mfaEnabled === true ? 'Enabled · required at every sign-in' : mfaEnabled === false ? 'Optional · add another layer of account protection' : 'Checking MFA status…'}
+                </p>
+              </div>
+              <span className="text-[11px] font-semibold" style={{ color: mfaEnabled ? 'var(--positive)' : 'var(--muted-foreground)' }}>
+                {mfaEnabled === true ? 'On' : mfaEnabled === false ? 'Off' : '—'}
+              </span>
+            </div>
+            {mfaEnabled === false && !mfaSecret && (
+              <button type="button" disabled={mfaBusy || mfaEnabled === null} onClick={() => void startMfaSetup()} className="mt-3 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ background: 'var(--foreground)', color: 'var(--background)' }}>
+                Set up authenticator
+              </button>
+            )}
+            {mfaSecret && (
+              <div className="mt-3">
+                <p style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>One-time setup secret — store it only in your authenticator app.</p>
+                <p className="my-2 break-all font-mono text-sm select-all" style={{ color: 'var(--foreground)' }}>{mfaSecret}</p>
+                <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" className="w-full rounded-xl px-3 py-3" style={{ background: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)' }} />
+                <button type="button" disabled={mfaBusy} onClick={() => void confirmMfaSetup()} className="mt-3 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ background: 'var(--foreground)', color: 'var(--background)' }}>Confirm and enable</button>
+              </div>
+            )}
+            {mfaEnabled === true && (
+              <div className="mt-3">
+                <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Authenticator code to disable" className="w-full rounded-xl px-3 py-3" style={{ background: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)' }} />
+                <button type="button" disabled={mfaBusy} onClick={() => void turnOffMfa()} className="mt-3 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{ color: 'var(--destructive)', border: '1px solid var(--border)' }}>Turn off MFA</button>
+              </div>
+            )}
+            {mfaMessage && <p role="status" className="mt-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{mfaMessage}</p>}
+          </div>
           <ListRow
             icon={Smartphone}
             label="Biometric unlock"

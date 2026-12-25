@@ -8,18 +8,19 @@ interface OtpStepProps {
   error: string;
   onSubmit: () => void;
   onResend?: () => void;
+  variant?: 'email' | 'authenticator';
 }
 
-export function OtpStep({ destination, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
+export function OtpStep({ destination, otp, setOtp, loading, error, onSubmit, onResend, variant = 'email' }: OtpStepProps) {
   const code = otp.join('').slice(0, 6);
 
   return (
     <motion.div key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
       <p className="text-center mb-1" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 17 }}>
-        Verify your email
+        {variant === 'authenticator' ? 'Verify your sign-in' : 'Verify your email'}
       </p>
       <p className="text-center mb-6" style={{ color: 'var(--muted-foreground)', fontSize: 13, lineHeight: 1.45 }}>
-        Enter the 6-digit code sent to
+        {variant === 'authenticator' ? 'Enter the 6-digit code from' : 'Enter the 6-digit code sent to'}
         <br />
         <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{destination}</span>
       </p>
@@ -53,7 +54,7 @@ export function OtpStep({ destination, otp, setOtp, loading, error, onSubmit, on
         />
       </label>
       <p id="signup-otp-help" className="text-center mb-4" style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>
-        You can paste the full code from your message.
+        {variant === 'authenticator' ? 'Open your authenticator app to get the current code.' : 'You can paste the full code from your message.'}
       </p>
 
       {error && (
@@ -69,7 +70,7 @@ export function OtpStep({ destination, otp, setOtp, loading, error, onSubmit, on
         className="w-full py-3.5 rounded-full font-bold text-[15px] mb-3"
         style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', opacity: loading || code.length !== 6 ? 0.55 : 1 }}
       >
-        {loading ? 'Verifying…' : 'Verify & continue'}
+        {loading ? 'Verifying…' : variant === 'authenticator' ? 'Verify & sign in' : 'Verify & continue'}
       </button>
 
       {onResend && (
