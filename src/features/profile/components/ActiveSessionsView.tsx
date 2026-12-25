@@ -93,7 +93,7 @@ export function ActiveSessionsView({ onBack }: Props) {
           <div>
             <p style={{ color: 'var(--foreground)', fontWeight: 750, fontSize: 14 }}>Signed-in devices</p>
             <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5, marginTop: 4, lineHeight: 1.45 }}>
-              Revoke any session you don’t recognize. This device stays signed in until you sign out.
+              Revoke sessions you do not recognize. Revoking the session used on this device may also sign you out here.
             </p>
           </div>
         </div>
