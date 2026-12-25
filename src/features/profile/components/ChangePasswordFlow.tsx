@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
-import { Loader, CheckCircle2, Lock, Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, Lock, Eye, EyeOff } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { api } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
+import { AppButton } from '../../../shared/components/AppButton';
 
 interface Props {
   onBack: () => void;
@@ -58,15 +58,9 @@ export function ChangePasswordFlow({ onBack }: Props) {
             <CheckCircle2 size={32} style={{ color: 'var(--positive)' }} />
           </div>
           <p style={{ color: 'var(--foreground)', fontWeight: 750, fontSize: 18 }}>Password updated</p>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.98 }}
-            onClick={onBack}
-            className="mt-8 h-12 px-8 rounded-full font-bold"
-            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
-          >
+          <AppButton type="button" onClick={onBack} className="mt-8 rounded-full px-8">
             Done
-          </motion.button>
+          </AppButton>
         </div>
       </div>
     );
@@ -99,22 +93,16 @@ export function ChangePasswordFlow({ onBack }: Props) {
           {show ? 'Hide passwords' : 'Show passwords'}
         </button>
 
-        <motion.button
+        <AppButton
           type="button"
-          whileTap={{ scale: 0.98 }}
-          disabled={!valid || loading}
+          loading={loading}
+          disabled={!valid}
           onClick={() => void submit()}
-          className="w-full h-12 rounded-full flex items-center justify-center gap-2"
-          style={{
-            background: valid ? 'var(--primary)' : 'var(--muted)',
-            color: valid ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-            fontWeight: 700,
-            fontSize: 15,
-          }}
+          className="w-full"
         >
-          {loading ? <Loader size={18} className="animate-spin" /> : <Lock size={16} />}
+          <Lock size={16} />
           Update password
-        </motion.button>
+        </AppButton>
       </div>
     </div>
   );
