@@ -84,7 +84,8 @@ export function SupportCenterScreen({ goBack }: SupportCenterScreenProps) {
       setActive(full);
       setMessages(full.messages || []);
     } catch {
-      setMessages(c.messages || []);
+      setMessages([]);
+      setError('Could not load this support conversation. Try again.');
     }
   };
 
