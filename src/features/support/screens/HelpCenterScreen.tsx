@@ -10,6 +10,7 @@ import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { SearchField } from '../../../shared/components/SearchField';
+import { AppButton } from '../../../shared/components/AppButton';
 
 interface HelpCenterScreenProps {
   goBack: () => void;
@@ -85,15 +86,13 @@ export function HelpCenterScreen({ goBack }: HelpCenterScreenProps) {
               <p style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>Account, payments, and security help</p>
             </div>
           </div>
-          <motion.button
+          <AppButton
             type="button"
-            whileTap={{ scale: 0.97 }}
             onClick={() => setChatOpen(true)}
-            className="w-full py-3 rounded-full"
-            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700, fontSize: 14 }}
+            className="w-full rounded-full"
           >
             Start conversation
-          </motion.button>
+          </AppButton>
         </div>
 
         <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginBottom: 10, fontWeight: 700, letterSpacing: 0.6 }}>
