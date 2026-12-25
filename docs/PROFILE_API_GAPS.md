@@ -16,7 +16,7 @@ Backend route source was checked on 25 December 2026. Treat route handlers and s
 | Anti-phishing code | `GET /security/:userId/anti-phishing-code` |
 | Withdrawal whitelist entries | `GET/POST/DELETE /security/:userId/withdrawal-whitelist` |
 | KYC media upload | `POST /compliance/:userId/kyc/upload` |
-| KYC submission and status | `POST/GET /compliance/:userId/kyc` (submit path: `/compliance/:userId/kyc/submit`) |
+| Legacy KYC document upload/submission and status | `POST /compliance/:userId/kyc/upload`, `POST /compliance/:userId/kyc/submit`, `GET /compliance/:userId/kyc`; this is not the new tier-aware contract. |
 | Notification channel preferences | `GET/PUT /notifications/:userId/preferences`; In-app and push preferences are exposed. Email/SMS controls stay unavailable because backend delivery providers are unconfigured. |
 | Referral code | `GET /referrals/:userId/code` |
 
@@ -35,7 +35,7 @@ The profile endpoint returns the authenticated user's email, profile fields, fre
 | Email/SMS notification delivery | Preference rows can be stored, but backend email and SMS notification channels are unconfigured stubs. The UI keeps these controls unavailable. | Configure and verify delivery providers, failure handling, and security-event delivery before enabling. |\n| Event-specific login/transaction alerts | Channel-level preferences are live; event-specific alert controls are not. | Event-specific preference schema and enforcement. |
 | Whitelist enforcement status | List/add/remove are live. The UI does not infer that adding an address means enforcement is enabled. | Authenticated policy/status contract describing whether enforcement is active and how changes affect withdrawals. |
 | NIN/BVN-only verification | The backend KYC submit route requires a document image URL and selfie image URL; it does not accept NIN/BVN verification payloads. The Nigeria NIN/BVN-only path is not enabled. | Dedicated identity-provider contract with validation, consent, status, and audit semantics. |
-| Address proof UI | `POST/GET /compliance/:userId/address` exists; no complete user flow is connected. | Address submission/status UX and clear review states. |
+| International proof of address | Existing address endpoints are not connected to the KYC tier workflow and do not provide the document upload, validation, recency policy, review state, or tier-upgrade contract required by the UI. | Integrate proof-of-address media and review into international Basic/Top KYC; return supported document types, recency rules, and required upgrade actions from backend policy. |
 | Privacy visibility controls | `PUT /profiles/me/privacy` exists; no UI is connected. | Confirm read semantics and provide a persisted, server-loaded setting. |
 | API key management UI | Backend list/create/revoke endpoints exist; no user-facing screen is connected. | Secure one-time secret display, confirmation, revocation, and recovery UX. |
 | Saved payment cards | Bank-account APIs exist; there is no card vault API. | A compliant provider-backed card-tokenization contract. Do not store card data locally. |
@@ -47,6 +47,6 @@ The profile endpoint returns the authenticated user's email, profile fields, fre
 - A failed PIN-status request must never be interpreted as “PIN not set.” The PIN flow blocks changes until the server status can be loaded.
 - A session disappears from the UI only after the backend confirms revocation.
 - Whitelist entries are not described as enforced unless the backend policy confirms enforcement.
-- KYC files are uploaded to the backend's private storage route before submission. A failed upload blocks KYC submission; local previews are not submission URLs.
+- The tiered KYC UI currently holds selected files and selfie preview in component memory only. It does not upload or submit identity data. Do not connect it to the legacy document-only submit endpoint; use the tier-aware media and verification contract in `docs/BACKEND_KYC_TIERS_SPEC.md`.
 - Notification preference rows absent from the database are treated by the backend as enabled. The Settings UI mirrors that default and writes preferences using the documented `{ channel, enabled }` request.
 - Keep unsupported controls absent or visibly unavailable. Never use a local toggle to imply a security setting was saved.
