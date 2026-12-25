@@ -131,6 +131,7 @@ export function SettingsScreen({
     push: true,
   });
   const [loadingPrefs, setLoadingPrefs] = useState(false);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [saving, setSaving] = useState<PrefChannel | null>(null);
   const [prefError, setPrefError] = useState<string | null>(null);
 
@@ -157,21 +158,25 @@ export function SettingsScreen({
   const loadPrefs = useCallback(async () => {
     if (!userId) return;
     setLoadingPrefs(true);
+    setPrefsLoaded(false);
     setPrefError(null);
     try {
-      const res = await notifApi.getPreferences(userId);
-      const channels = (res as { channels?: Record<string, boolean> })?.channels || res;
-      if (channels && typeof channels === 'object') {
-        setPrefs((prev) => ({
-          ...prev,
-          in_app: channels.in_app ?? prev.in_app,
-          email: channels.email ?? prev.email,
-          sms: channels.sms ?? prev.sms,
-          push: channels.push ?? prev.push,
-        }));
+      const rows = await notifApi.getPreferences(userId);
+      const channels = new Map(rows.map((row) => [row.channel, row.enabled]));
+      const required: PrefChannel[] = ['in_app', 'email', 'sms', 'push'];
+      if (required.some((channel) => typeof channels.get(channel) !== 'boolean')) {
+        throw new Error('incomplete_notification_preferences');
       }
+      setPrefs({
+        in_app: channels.get('in_app') as boolean,
+        email: channels.get('email') as boolean,
+        sms: channels.get('sms') as boolean,
+        push: channels.get('push') as boolean,
+      });
+      setPrefsLoaded(true);
     } catch {
-      setPrefError('Could not load notification preferences');
+      setPrefsLoaded(false);
+      setPrefError('Could not load your saved notification preferences. Retry before changing them.');
     } finally {
       setLoadingPrefs(false);
     }
@@ -183,13 +188,14 @@ export function SettingsScreen({
 
   const setChannel = async (ch: PrefChannel, value: boolean) => {
     if (!userId) return;
+    if (!prefsLoaded || saving) return;
     setSaving(ch);
-    setPrefs((p) => ({ ...p, [ch]: value }));
+    setPrefError(null);
     try {
-      await notifApi.updatePreferences(userId, { [ch]: value });
+      await notifApi.updatePreferences(userId, ch, value);
+      setPrefs((previous) => ({ ...previous, [ch]: value }));
     } catch {
-      setPrefs((p) => ({ ...p, [ch]: !value }));
-      setPrefError('Could not save preference');
+      setPrefError('Could not save this preference. Your previous setting is unchanged.');
     } finally {
       setSaving(null);
     }
@@ -345,9 +351,14 @@ export function SettingsScreen({
                 </div>
               )}
               {prefError && (
-                <p className="px-1 mb-2" style={{ color: 'var(--destructive)', fontSize: 12 }}>
-                  {prefError}
-                </p>
+                <div className="px-1 mb-3">
+                  <p role="alert" style={{ color: 'var(--destructive)', fontSize: 12 }}>{prefError}</p>
+                  {!prefsLoaded && (
+                    <button type="button" onClick={() => void loadPrefs()} disabled={loadingPrefs} className="mt-2 text-sm font-semibold disabled:opacity-50" style={{ color: 'var(--foreground)' }}>
+                      Retry
+                    </button>
+                  )}
+                </div>
               )}
               <Card>
                 <SettingRow
@@ -357,8 +368,7 @@ export function SettingsScreen({
                   trailing={
                     <ToggleSwitch
                       checked={prefs.in_app}
-                      onChange={() => void setChannel('in_app', !prefs.in_app)}
-                    />
+                      disabled={loadingPrefs || !prefsLoaded || saving !== null} label="In-app notifications" onChange={() => void setChannel('in_app', !prefs.in_app)} />
                   }
                 />
                 <SettingRow
@@ -366,7 +376,7 @@ export function SettingsScreen({
                   label="Push"
                   sub={saving === 'push' ? 'Saving…' : 'Device alerts'}
                   trailing={
-                    <ToggleSwitch checked={prefs.push} onChange={() => void setChannel('push', !prefs.push)} />
+                    <ToggleSwitch checked={prefs.push} disabled={loadingPrefs || !prefsLoaded || saving !== null} label="Push notifications" onChange={() => void setChannel('push', !prefs.push)} />
                   }
                 />
                 <SettingRow
@@ -376,8 +386,7 @@ export function SettingsScreen({
                   trailing={
                     <ToggleSwitch
                       checked={prefs.email}
-                      onChange={() => void setChannel('email', !prefs.email)}
-                    />
+                      disabled={loadingPrefs || !prefsLoaded || saving !== null} label="Email notifications" onChange={() => void setChannel('email', !prefs.email)} />
                   }
                 />
                 <SettingRow
@@ -385,7 +394,7 @@ export function SettingsScreen({
                   label="SMS"
                   sub={saving === 'sms' ? 'Saving…' : 'Optional text alerts'}
                   trailing={
-                    <ToggleSwitch checked={prefs.sms} onChange={() => void setChannel('sms', !prefs.sms)} />
+                    <ToggleSwitch checked={prefs.sms} disabled={loadingPrefs || !prefsLoaded || saving !== null} label="SMS notifications" onChange={() => void setChannel('sms', !prefs.sms)} />
                   }
                 />
               </Card>
