@@ -68,19 +68,20 @@ Acceptance: all visible actions are functional or explicitly unavailable; no dem
 
 ## Backend dependency register
 
-The following items were not shown as fully persisted/live in the audited frontend snapshot. Do not simulate them. Keep them disabled or absent until the backend owner confirms the route, request/response schema, authorization, and error semantics.
+The following items are not ready for production use. Do not simulate them. Keep them disabled or absent until the backend owner confirms the route, request/response schema, authorization, and error semantics. Backend routes were checked against the connected `coviaBackend` main branch on 25 December 2026.
 
 | Feature | Frontend evidence / current gap | Required backend contract before enabling |
 |---|---|---|
 | Phone profile completion | Phone OTP verification creates/resolves the user and issues a session, but the phone verification request does not include profile names or a username. | Let the user complete profile details through the existing profile update contract after signup, or extend the phone verification contract before making those fields mandatory. |
-| Two-factor enrollment | Security UI copy says enrollment is coming soon; switch only changes local React state. | Enrollment, challenge/verify, recovery, disable, and required-step-up contracts. |
-| Biometric unlock preference | Local toggle only; native device authentication and persisted preference are not wired here. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
-| Login alert preference | Local toggle only. | Read/update preference and notification delivery contract. |
-| Transaction alert preference | Local toggle only. | Read/update preference and notification delivery contract. |
-| Local-payment status reconciliation | Quote and settle calls exist; the frontend API module has no dedicated status lookup for a provider-pending result. | Authenticated payment-status lookup or a documented authoritative history query keyed by payment ID. |
+| Two-factor enrollment | Backend routes exist (`/auth/mfa/enroll`, `/auth/mfa/confirm`, `/auth/mfa/verify`, `/auth/mfa/disable`), but the frontend enrollment/challenge flow is not wired. | Implement the complete TOTP enrollment and verification UX; keep the current menu item unavailable until that flow is complete. |
+| Biometric unlock preference | Local toggle was removed; native device authentication and persisted device binding are not wired. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
+| Login/transaction event alert preferences | Backend supports channel-level notification preferences, but the UI does not have event-specific login/transaction preference contracts. | Confirm event-specific preference schema before exposing separate toggles. Channel-level preferences remain in Settings. |
+
+| Local-payment settlement | Backend `/local-payments/settle` currently returns HTTP 503 while the real provider integration is disabled. | Keep the payment sheet unavailable until the provider is connected and the backend route is enabled; never substitute a client-side settlement. |
+| Dollar Vault | Frontend API helpers refer to `/vault/*`, but the current backend route tree has no Vault routes. The old screen showed hardcoded demo balances and activity. | Implement and deploy the Vault balance, quote, execution, and activity routes; until then show an unavailable state and no balances/actions. |
 | Deposit/receive address generation | A legacy receive helper generates deterministic demo addresses; those are not valid deposit destinations. | Authenticated address provisioning endpoint returning a chain-validated address and memo/tag where required. |
 
-The address whitelist list/add/remove operations already call the security API module; retain those server-backed operations. The screen-level enable/enforcement state must be derived from the backend's actual policy contract, not a local toggle.
+The address whitelist list/add/remove operations already call the security API module; retain those server-backed operations. The screen-level enable/enforcement state must be derived from the backend's actual policy contract, not a local toggle. Notification channel preferences also have live backend GET/PUT routes; keep those channel-level settings separate from event-specific security alerts.
 
 ## Mock and demo policy
 
@@ -109,6 +110,8 @@ The address whitelist list/add/remove operations already call the security API m
 - [x] Wire phone signup to the existing backend phone OTP send/verify routes; successful verification establishes the session.
 - [x] Remove local-only security toggles and show unsupported controls as unavailable.
 - [x] Remove local-success fallbacks from password changes and session revocation.
+- [x] Remove hardcoded Dollar Vault balances/activity and disable the Vault screen until backend routes exist.
+- [x] Disable LocalPaymentSheet settlement by default while the backend route returns HTTP 503.
 - [x] Keep public invoice preview accessible to signed-out visitors.
 - [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
 - [ ] Complete repository-wide audit for any remaining mock/demo UI and executable mock fallbacks. Known items removed: mock-mode env flags and helper, demo README credentials/instructions, empty mock deposit collection, and deterministic receive-address generator.
