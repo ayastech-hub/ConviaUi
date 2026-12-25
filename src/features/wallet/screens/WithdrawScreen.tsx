@@ -104,6 +104,7 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const idempotencyRef = useRef<string | null>(null);
+  const internalIdempotencyRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
 
   const withdrawChainKeys = useMemo(() => {
@@ -401,35 +402,54 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
     setStep('processing');
     setApiError(null);
     try {
+      internalIdempotencyRef.current ||= newIdempotencyKey();
       const res = await sendToUsername({
         senderId: userId,
         recipientUsername: recipient.trim().replace(/^@/, ''),
         asset: selectedAsset.symbol,
         amount: String(amount),
+        idempotencyKey: internalIdempotencyRef.current,
       });
+      const internalStatus = mapWithdrawalStatus(res.status);
       setReceiptTx({
-        id: String(res.ledgerTransactionId || 'send-' + Date.now()),
+        id: String(res.ledgerTransactionId || ''),
         type: 'send',
         asset: selectedAsset.symbol,
         amount: Number(res.amount || amount),
         valueUSD: Number(res.amount || amount) * (selectedAsset.price || 0),
-        status: 'confirmed',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: internalStatus,
+        time: '',
         address: recipient.trim(),
+        username: res.recipientUsername || recipient.trim(),
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
       setStep('success');
     } catch (err) {
       submittingRef.current = false;
-      if (err instanceof ApiError) {
-        const msg = err.body?.message || err.message || 'Transfer failed';
-        setApiError({ code: err.code, message: msg });
+      const apiError = err instanceof ApiError ? err : null;
+      if (apiError && apiError.status >= 400 && apiError.status < 500 && apiError.status !== 409) {
+        internalIdempotencyRef.current = null;
+        const msg = apiError.body?.message || apiError.message || 'Transfer failed';
+        setApiError({ code: apiError.code, message: msg });
         setError(msg);
         setStep('internal');
       } else {
-        setError('Transfer failed. Please try again.');
-        setStep('internal');
+        setReceiptTx({
+          id: '',
+          type: 'send',
+          title: 'Transfer status unknown',
+          asset: selectedAsset.symbol,
+          amount: Number(amount),
+          valueUSD: Number(amount) * (selectedAsset.price || 0),
+          status: 'unknown',
+          time: '',
+          address: recipient.trim(),
+          username: recipient.trim(),
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        setStep('success');
       }
     }
   };
