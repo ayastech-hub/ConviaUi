@@ -139,7 +139,7 @@ Required to reveal recovery phrase and for sensitive actions. Backend expects a 
 <motion.button
 whileTap={{ scale: 0.97 }}
 onClick={() => setStep('new')}
-disabled={currentPin.length < 4}
+disabled={currentPin.length !== 6}
 className="w-full py-3.5 rounded-[16px] text-white"
 style={{ background: 'var(--primary)', fontWeight: 700 }}
 >
