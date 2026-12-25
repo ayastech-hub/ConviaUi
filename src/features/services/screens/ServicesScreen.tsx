@@ -79,7 +79,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
   const [pinError, setPinError] = useState('');
   const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
   const { countries: marketCountries } = useSupportedCountries();
-  const { assets: walletAssets } = useWalletAssets();
+  const { assets: walletAssets, loading: walletAssetsLoading } = useWalletAssets();
   const balanceFor = (sym: string) => {
     const row = (walletAssets || []).find((a: { symbol?: string; balance?: number | string }) =>
       String(a.symbol || '').toUpperCase() === sym,
@@ -87,6 +87,10 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     const n = Number(row?.balance ?? 0);
     return Number.isFinite(n) ? n : 0;
   };
+  const availablePayAssets = (['USDT', 'USDC', 'BTC'] as const).filter((symbol) => balanceFor(symbol) > 0);
+  useEffect(() => {
+    if (availablePayAssets.length && !availablePayAssets.includes(payAsset)) setPayAsset(availablePayAssets[0]);
+  }, [availablePayAssets.join(','), payAsset]);
   const [country, setCountry] = useState('');
 
   useEffect(() => {
@@ -318,7 +322,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
 
   const canPay = () => {
     const providerAvailable = Boolean(billersQuery.data?.billers?.some((b) => String(b.code || b.billerCode || '') === selectedBillerCode));
-    if (!(country && billerCurrency && providerAvailable && localAmountNum > 0 && selectedProvider && selectedBillerCode && customerRef && !paying)) return false;
+    if (!(country && billerCurrency && providerAvailable && availablePayAssets.includes(payAsset) && !walletAssetsLoading && localAmountNum > 0 && selectedProvider && selectedBillerCode && customerRef && !paying)) return false;
     if ((activeService === 'data' || activeService === 'bills') && !productCode) return false;
     if (activeService === 'electricity' && contactPhone.replace(/\D/g, '').length < 10) return false;
     if (minLocalAmount != null && localAmountNum < minLocalAmount) return false;
@@ -343,7 +347,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       setPinError('Enter your 6-digit PIN');
       return;
     }
-    if (!userId || !country || !billerCurrency || !selectedBillerCode || !activeService) return;
+    if (!userId || !country || !billerCurrency || !selectedBillerCode || !activeService || !availablePayAssets.includes(payAsset)) return;
 
     setPaying(true);
     setPinError('');
@@ -568,6 +572,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
                       >
                         PAY WITH
                       </p>
+                      {!walletAssetsLoading && availablePayAssets.length === 0 && <p className="text-xs mb-2" style={{ color: 'var(--muted-foreground)' }}>No supported crypto balance is available for this payment.</p>}
                       <div className="flex gap-2">
                         {(['USDT', 'USDC', 'BTC'] as const).map((sym) => {
                           const on = payAsset === sym;
@@ -577,6 +582,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
                               key={sym}
                               type="button"
                               onClick={() => setPayAsset(sym)}
+                              disabled={!availablePayAssets.includes(sym) || walletAssetsLoading}
                               className="flex-1 rounded-xl py-2.5 px-1 flex flex-col items-center gap-0.5"
                               style={{
                                 background: on
