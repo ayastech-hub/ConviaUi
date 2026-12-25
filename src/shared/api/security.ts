@@ -83,3 +83,20 @@ export function submitKyc(
 export function getAntiPhishingCode(userId: string) {
   return api.get<{ code: string }>(`/security/${userId}/anti-phishing-code`);
 }
+
+
+export function getMfaStatus() {
+  return api.get<{ enabled: boolean }>('/auth/mfa/status');
+}
+
+export function enrollMfa() {
+  return api.post<{ secret: string; otpauthUrl: string }>('/auth/mfa/enroll', {});
+}
+
+export function confirmMfa(code: string) {
+  return api.post<{ enabled: boolean }>('/auth/mfa/confirm', { code });
+}
+
+export function disableMfa(code: string) {
+  return api.post<void>('/auth/mfa/disable', { code });
+}
