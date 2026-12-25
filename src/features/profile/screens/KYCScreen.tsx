@@ -139,11 +139,11 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   }, [country, countryOptions, profile?.country]);
 
   const isNigeria = country?.code === 'NG';
-  const currentTier = Number(kyc?.tier || 0);
+  const currentTier = Number(kyc?.currentTier ?? kyc?.tier ?? 0);
   const targetTier: 'basic' | 'top' = isApproved && currentTier >= 1 ? 'top' : 'basic';
-  const verifiedIdentityType = String(kyc?.identityType || '').toLowerCase();
+  const verifiedIdentityType = String(kyc?.identity?.verifiedType || kyc?.identityType || '').toLowerCase();
   const requiredUpgradeId: NigerianId | null = verifiedIdentityType === 'nin' ? 'bvn' : verifiedIdentityType === 'bvn' ? 'nin' : null;
-  const rawLimits = (kyc as { limitsByTier?: Record<string, TierLimits> } | null)?.limitsByTier;
+  const rawLimits = kyc?.limitsByTier as Record<string, TierLimits> | undefined;
   const basicLimits = rawLimits?.basic;
   const topLimits = rawLimits?.top;
   const limitsLoaded = Boolean(basicLimits || topLimits);
