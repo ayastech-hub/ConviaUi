@@ -1,6 +1,6 @@
 # Convia shared UI foundation
 
-Status: Session 2 implementation in progress  
+Status: Session 2 final audit and validation in progress  
 Owner: frontend  
 Theme direction: neutral black, grey, and white with semantic status colours
 
@@ -57,7 +57,7 @@ The components above are the canonical foundation, but adding a primitive does n
 4. Remove the old implementation only after the last call site is migrated.
 5. Check light/dark themes, keyboard behavior, narrow screens, and loading/error states.
 
-`ScreenHeader` is retained as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. `HistoryScreen` uses the shared search, empty-state, page-header, and filter-chip primitives. `RequestLinkScreen` uses `PageHeader`; `VaultScreen` uses `PageShell` and `PageHeader`; About, Help Center, Rates, Notifications, and Settings also use `PageHeader`; the payout bank picker uses `SearchableSelect` with the supported-country API's bank list; Settings uses `ListSection` and `ListRow` for preference groups; `ServiceAmountInput` uses `AmountField` for custom payment amounts; `ProfileFormField` composes `FormField`, `Input`, and `Textarea`. Do not remove either until all callers have been migrated and each screen's parent layout has been checked.
+`ScreenHeader` is retained only as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. `PageHeader` is also used by support-case, legal-document, account-setup, receive-token, deposit-token, deposit-coin, withdraw-token, and sell-gate screens. `SearchField` is used for help articles, currency selection, token selection, and service-plan search. `FilterChip` supplies the high-contrast service-plan price bands. The payout bank picker uses `SearchableSelect` with the supported-country API's bank list; Settings uses `ListSection` and `ListRow` for preference groups; `ServiceAmountInput` uses `AmountField` for custom payment amounts; `ProfileFormField` composes `FormField`, `Input`, and `Textarea`. Feature-specific network, asset, and payout pickers remain separate where their data and interaction contracts differ. Do not remove a compatibility wrapper until all callers have migrated and each screen's parent layout has been checked.
 
 ## No-mock rule
 
