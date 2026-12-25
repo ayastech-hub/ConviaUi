@@ -69,7 +69,7 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
       setNameLocked(Boolean(p.nameLocked) || p.kycStatus === 'approved');
     } catch (err) {
       if (err instanceof ApiError && err.code === 'not_found') {
-        setProfileLoadError('Your account profile has not been initialized yet. Profile editing is unavailable until the account profile setup service is enabled.');
+        setProfileLoadError('Your profile has not been set up yet. Profile editing is unavailable for this account right now.');
       } else if (err instanceof ApiError) {
         setProfileLoadError(err.body.message || err.message);
       } else {
