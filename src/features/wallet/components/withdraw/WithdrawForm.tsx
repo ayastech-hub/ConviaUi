@@ -6,6 +6,7 @@ import { useCurrency } from '../../../../shared/context/CurrencyContext';
 import { PageTop } from '../../../../shared/components/PageTop';
 import { useState } from 'react';
 import { BackButton } from '../../../../shared/components/BackButton';
+import { PageHeader } from '../../../../shared/components/PageHeader';
 
 interface WithdrawFormProps {
   asset: Asset;
@@ -68,10 +69,11 @@ export function WithdrawForm({
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-4">
-        <BackButton onClick={onBack} />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22 }}>Withdraw</h2>
-      </div>
+      <PageHeader
+        title="Withdraw"
+        leading={<BackButton onClick={onBack} />}
+        className="mb-1"
+      />
 
       <div className="flex-1 overflow-y-auto px-5 pb-28">
         <button
