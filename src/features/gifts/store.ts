@@ -131,11 +131,11 @@ export async function createGift(input: {
 
 export async function claimGift(
   code: string,
-  _claimerId: string,
   pin?: string,
+  idempotencyKey?: string,
 ): Promise<{ ok: true; amount: number; asset: string; giveawayId: string } | { ok: false; error: string }> {
   try {
-    const res = await giveawaysApi.claimGiveaway(code.trim(), pin);
+    const res = await giveawaysApi.claimGiveaway(code.trim(), pin, idempotencyKey);
     const amount = Number(res.amount);
     if (!res.giveawayId || !res.asset || !Number.isFinite(amount) || amount <= 0) {
       throw new Error('The claim response did not include a valid credited amount and asset.');
