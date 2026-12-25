@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: implementation in progress  
+Status: Sessions 1 and 2 in progress  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -32,12 +32,19 @@ Priority: P0. Do this before visual polish.
 Acceptance: no money or authentication flow can advance to a success state without authoritative server confirmation.
 
 ### Session 2 — Shared UI foundation
-- Standardize page shells, headers, buttons, fields, amount inputs, dropdowns, filter controls, list rows, badges, empty/loading/error states, toasts, alerts, confirmation dialogs, PIN entry, OTP entry, and transaction results.
-- Use the neutral black/grey/white visual foundation. Keep brand accent primarily for primary actions, links, focus, and feedback; do not use it as the default selected-filter fill.
-- Define responsive spacing, typography, safe-area, focus, keyboard, reduced-motion, and accessibility rules.
-- Remove duplicate or obsolete implementations only after all call sites have migrated.
+Status: foundation created; existing screens still require migration.
 
-Acceptance: shared patterns look and behave consistently, with one canonical implementation per pattern.
+- [x] Establish neutral monochrome light/dark theme tokens and high-contrast neutral selected-filter treatment.
+- [x] Add shared action button, form field, amount field, search field, filter chip, status badge, inline alert, empty state, loading state, page shell, and page header primitives.
+- [x] Replace the custom confirmation overlay with the accessible Radix sheet primitive; preserve async busy and failure behavior.
+- [x] Prevent nested interactive elements in shared list rows.
+- [x] Make the toast context fail clearly when its provider is missing; keep one mounted toast host.
+- [x] Document component usage, accessibility, responsive, and no-mock rules in docs/DESIGN_SYSTEM.md.
+- [ ] Migrate existing page headers, fields, filters, dropdowns, list rows, and transaction states to the shared primitives.
+- [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
+- [ ] Remove legacy duplicates only after all call sites have migrated.
+
+Acceptance: shared patterns look and behave consistently, with one canonical implementation per pattern; existing screens must be migrated before this session can be marked complete.
 
 ### Session 3 — Account, profile, security, and onboarding
 - Rework profile information hierarchy and settings navigation.
@@ -116,8 +123,17 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
 - [ ] Complete repository-wide audit for any remaining mock/demo UI and executable mock fallbacks. Known items removed: mock-mode env flags and helper, demo README credentials/instructions, empty mock deposit collection, and deterministic receive-address generator.
 - [ ] Complete Session 1 acceptance checks.
-- [ ] Complete Sessions 2–5 in order.
+- [ ] Complete Session 2 migrations and acceptance checks.
+- [ ] Complete Sessions 3–5 in order.
 - [ ] Run TypeScript, production build, automated tests, and device/browser QA.
+
+## Session 2 changes already applied
+
+- Added the shared monochrome token direction and documented component standards.
+- Added canonical AppButton, FormField, AmountField, SearchField, FilterChip, StatusBadge, InlineAlert, EmptyState, LoadingState, PageShell, and PageHeader components.
+- Migrated ConfirmSheet to the Radix sheet primitive and shared action buttons.
+- Updated ListRow so its action button and trailing control are separate interactive elements.
+- Kept ToastProvider as the single mounted toast host and removed its silent no-op fallback when the provider is missing.
 
 ## Session 1 changes already applied
 
