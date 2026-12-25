@@ -124,6 +124,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const [selfie, setSelfie] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [notice, setNotice] = useState('');
+  const [nigeriaStep, setNigeriaStep] = useState<'identity' | 'face' | 'review'>('identity');
 
   const countryOptions = useMemo(() => {
     const live = countries.map((item) => ({ code: item.code.toUpperCase(), name: item.name || item.code }));
@@ -152,6 +153,14 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const chooseCountry = (code: string) => {
     const selected = countryOptions.find((item) => item.code === code);
     setCountry(selected || null);
+    setIdType('nin');
+    setIdentityNumber('');
+    setFullName('');
+    setDob('');
+    setIdentityFile(null);
+    setAddressFile(null);
+    setSelfie(null);
+    setNigeriaStep('identity');
     setNotice('');
   };
 
@@ -161,13 +170,26 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   };
 
   const isUpgradeNigerian = isNigeria && targetTier === 'top';
+  const isInternationalUpgrade = Boolean(country && !isNigeria && targetTier === 'top');
   const isTopApproved = isApproved && currentTier >= 2;
+  const canNigeriaIdentityContinue = Boolean(
+    isNigeria &&
+    fullName.trim() &&
+    dob &&
+    /^\d{11}$/.test(identityNumber) &&
+    (!isUpgradeNigerian || (requiredUpgradeId && idType === requiredUpgradeId)),
+  );
+  const canInternationalContinue = Boolean(
+    country && !isNigeria && fullName.trim() && dob && selfie && identityFile && addressFile &&
+    (!isInternationalUpgrade || internationalTopReady),
+  );
 
-  const canContinue = Boolean(country && fullName.trim() && dob && selfie && (
-    isNigeria
-      ? /^\d{11}$/.test(identityNumber)
-       : identityFile && addressFile
-  ));
+  useEffect(() => {
+    if (isUpgradeNigerian && requiredUpgradeId && idType !== requiredUpgradeId) {
+      setIdType(requiredUpgradeId);
+      setIdentityNumber('');
+    }
+  }, [isUpgradeNigerian, requiredUpgradeId]);
 
   const requestVerification = () => {
     setNotice('Your details are ready for the new KYC workflow. Submission is disabled until the backend provides the tier-aware identity verification and limits endpoints.');
@@ -220,30 +242,105 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
           </Field>
 
           {isNigeria && (
-            <>
+            <div className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
               <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2 mb-1"><Fingerprint size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Nigeria identity verification</p></div>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
-                  Basic requires either your NIN or BVN. To upgrade, you must provide the other identity number.
+                  {isUpgradeNigerian
+                    ? 'To upgrade to Top tier, verify the other identity number that was not used for Basic tier.'
+                    : 'For Basic tier, choose either your NIN or BVN. You will need the other one when upgrading to Top tier.'}
                 </p>
               </div>
-              {isUpgradeNigerian && !requiredUpgradeId && (
-                <div className="rounded-xl p-3 mb-4" style={{ border: '1px solid var(--warning)', background: 'var(--muted)' }}>
-                  <p className="text-xs" style={{ color: 'var(--foreground)' }}>The backend must return which identity type was verified at Basic tier before the app can determine the other number required for upgrade.</p>
-                </div>
-              )}
-              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>Identity number</p>
-              <div className="grid grid-cols-2 gap-2 mb-3">
-                {(['nin', 'bvn'] as const).map((type) => {
-                  const disabled = isUpgradeNigerian && requiredUpgradeId ? type !== requiredUpgradeId : isUpgradeNigerian && !requiredUpgradeId;
-                  const selected = idType === type;
-                  return <button key={type} type="button" disabled={disabled} onClick={() => setIdType(type)} className="h-11 rounded-xl text-sm font-semibold disabled:opacity-40" style={{ background: selected ? 'var(--foreground)' : 'var(--muted)', color: selected ? 'var(--background)' : 'var(--foreground)', border: '1px solid var(--border)' }}>{type.toUpperCase()}{isUpgradeNigerian && type === requiredUpgradeId ? ' · Required' : ''}</button>;
+
+              <div className="flex items-center gap-2 mb-5">
+                {(['identity', 'face', 'review'] as const).map((step, index) => {
+                  const active = nigeriaStep === step;
+                  const complete = ['identity', 'face', 'review'].indexOf(nigeriaStep) > index;
+                  return (
+                    <div key={step} className="flex-1 flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style={{ background: active || complete ? 'var(--foreground)' : 'var(--muted)', color: active || complete ? 'var(--background)' : 'var(--muted-foreground)' }}>{complete ? <Check size={14} /> : index + 1}</span>
+                      <span className="text-[10px] font-semibold capitalize" style={{ color: active ? 'var(--foreground)' : 'var(--muted-foreground)' }}>{step === 'identity' ? 'Identity' : step === 'face' ? 'Face check' : 'Review'}</span>
+                    </div>
+                  );
                 })}
               </div>
-              <Field label={`${idType.toUpperCase()} number`} hint="Enter the 11-digit number issued to you.">
-                <input className={inputClass} style={inputStyle} inputMode="numeric" autoComplete="off" maxLength={11} value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="11-digit number" />
-              </Field>
-            </>
+
+              {nigeriaStep === 'identity' && (
+                <>
+                  {isUpgradeNigerian && !requiredUpgradeId && (
+                    <div className="rounded-xl p-3 mb-4" style={{ border: '1px solid var(--warning)', background: 'var(--muted)' }}>
+                      <p className="text-xs" style={{ color: 'var(--foreground)' }}>Your existing verification record does not identify whether NIN or BVN was used. The backend must return the verified identity type before the Top-tier requirement can be determined.</p>
+                    </div>
+                  )}
+                  <p className="text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>Choose identity type</p>
+                  <div className="grid grid-cols-2 gap-2 mb-4">
+                    {(['nin', 'bvn'] as const).map((type) => {
+                      const disabled = isUpgradeNigerian && (!requiredUpgradeId || type !== requiredUpgradeId);
+                      const selected = idType === type;
+                      return (
+                        <button key={type} type="button" disabled={disabled} onClick={() => { setIdType(type); setIdentityNumber(''); }} className="h-12 rounded-xl text-sm font-semibold disabled:opacity-40" style={{ background: selected ? 'var(--foreground)' : 'var(--muted)', color: selected ? 'var(--background)' : 'var(--foreground)', border: '1px solid var(--border)' }}>
+                          {type.toUpperCase()}{isUpgradeNigerian && type === requiredUpgradeId ? ' · Required' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Field label={`${idType.toUpperCase()} number`} hint="Enter the 11-digit number registered to you.">
+                    <input className={inputClass} style={inputStyle} inputMode="numeric" autoComplete="off" maxLength={11} value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="11-digit number" />
+                  </Field>
+                  <Field label="Full legal name" hint="Use the name registered with your NIN or BVN.">
+                    <input className={inputClass} style={inputStyle} autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Full name" />
+                  </Field>
+                  <Field label="Date of birth">
+                    <input className={inputClass} style={inputStyle} type="date" value={dob} onChange={(event) => setDob(event.target.value)} />
+                  </Field>
+                  <button type="button" disabled={!canNigeriaIdentityContinue || isPending} onClick={() => { setNotice(''); setNigeriaStep('face'); }} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                    Continue to face verification <ArrowRight size={16} />
+                  </button>
+                </>
+              )}
+
+              {nigeriaStep === 'face' && (
+                <>
+                  <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                    <div className="flex items-center gap-2 mb-1"><UserRound size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Face verification</p></div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Capture a clear live selfie. The backend integration must perform liveness and identity matching before verification can be approved.</p>
+                    {selfie ? (
+                      <div className="mt-3 flex items-center gap-3">
+                        <img src={selfie} alt="Selfie preview" className="w-16 h-16 rounded-full object-cover" />
+                        <span className="text-xs font-semibold" style={{ color: 'var(--positive)' }}>Selfie captured</span>
+                        <button type="button" className="ml-auto text-xs font-semibold" style={{ color: 'var(--foreground)' }} onClick={() => setShowCamera(true)}>Retake</button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowCamera(true)} className="w-full h-11 rounded-xl mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: 'var(--foreground)', color: 'var(--background)' }}><UserRound size={16} /> Capture selfie</button>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setNigeriaStep('identity')} className="h-12 flex-1 rounded-full font-semibold" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Back</button>
+                    <button type="button" disabled={!selfie || isPending} onClick={() => { setNotice(''); setNigeriaStep('review'); }} className="h-12 flex-1 rounded-full font-bold disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Review details</button>
+                  </div>
+                </>
+              )}
+
+              {nigeriaStep === 'review' && (
+                <>
+                  <div className="rounded-xl p-4 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                    <p className="text-xs font-bold mb-3" style={{ color: 'var(--foreground)' }}>Review your details</p>
+                    <div className="flex justify-between gap-3 py-2"><span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Identity type</span><span className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>{idType.toUpperCase()}</span></div>
+                    <div className="flex justify-between gap-3 py-2"><span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Identity number</span><span className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>•••••••{identityNumber.slice(-4)}</span></div>
+                    <div className="flex justify-between gap-3 py-2"><span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Full legal name</span><span className="text-xs font-semibold text-right" style={{ color: 'var(--foreground)' }}>{fullName}</span></div>
+                    <div className="flex justify-between gap-3 py-2"><span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Date of birth</span><span className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>{dob}</span></div>
+                    <div className="flex justify-between gap-3 py-2"><span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Face verification</span><span className="text-xs font-semibold" style={{ color: 'var(--positive)' }}>Selfie captured</span></div>
+                    {isUpgradeNigerian && <p className="mt-3 text-xs font-semibold" style={{ color: 'var(--primary)' }}>Top tier requires your {requiredUpgradeId?.toUpperCase()}.</p>}
+                  </div>
+                  {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setNigeriaStep('face')} className="h-12 flex-1 rounded-full font-semibold" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Back</button>
+                    <button type="button" disabled={!canNigeriaIdentityContinue || !selfie || isPending} onClick={requestVerification} className="h-12 flex-1 rounded-full font-bold disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Review requirements</button>
+                  </div>
+                  <p className="text-[11px] text-center mt-3 leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Backend integration is pending. This screen does not transmit or submit your identity number, date of birth, or selfie yet.</p>
+                </>
+              )}
+            </div>
           )}
 
           {!isNigeria && country && (
@@ -261,11 +358,6 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
               </Field>
               <FilePicker label="Government-issued identity document" description="Passport, national ID or driver's licence · JPG, PNG or PDF" file={identityFile} onChange={setIdentityFile} />
               <FilePicker label="Proof of address" description="Recent bank statement, utility bill or official address document" file={addressFile} onChange={setAddressFile} />
-            </>
-          )}
-
-          {country && (
-            <>
               <Field label="Full legal name" hint="Use the name on your identity record.">
                 <input className={inputClass} style={inputStyle} autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Full name" />
               </Field>
@@ -285,23 +377,22 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
                   <button type="button" onClick={() => setShowCamera(true)} className="w-full h-11 rounded-xl mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: 'var(--foreground)', color: 'var(--background)' }}><UserRound size={16} /> Capture selfie</button>
                 )}
               </div>
+              {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements for this country must be supplied by the backend before an upgrade can be submitted.</div>}
+              {isInternationalUpgrade && internationalTopReady && (
+                <div className="rounded-xl p-3 mb-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                  <p className="text-xs font-semibold mb-2" style={{ color: 'var(--foreground)' }}>Backend-required Top-tier items</p>
+                  <ul className="space-y-1">
+                    {internationalTopRequirements?.map((item, index) => <li key={item.key || `${item.label}-${index}`} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.label}{item.required === false ? ' (optional)' : ''}</li>)}
+                  </ul>
+                </div>
+              )}
+              {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
+              <button type="button" disabled={!canInternationalContinue || isPending} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                {isPending ? 'Verification in review' : 'Review requirements'} <ArrowRight size={16} />
+              </button>
+              <p className="text-[11px] text-center mt-3 leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Backend integration is pending. This screen does not transmit or submit identity documents or personal identity numbers yet.</p>
             </>
           )}
-
-          {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements for this country must be supplied by the backend before an upgrade can be submitted.</div>}
-          {isInternationalUpgrade && internationalTopReady && (
-            <div className="rounded-xl p-3 mb-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--foreground)' }}>Backend-required Top-tier items</p>
-              <ul className="space-y-1">
-                {internationalTopRequirements?.map((item, index) => <li key={item.key || `${item.label}-${index}`} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.label}{item.required === false ? ' (optional)' : ''}</li>)}
-              </ul>
-            </div>
-          )}
-          {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
-          <button type="button" disabled={!canContinue || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId)) || (isInternationalUpgrade && !internationalTopReady)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-            {isPending ? 'Verification in review' : 'Review requirements'} <ArrowRight size={16} />
-          </button>
-          <p className="text-[11px] text-center mt-3 leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Backend integration is pending. This screen does not transmit or submit identity documents or personal identity numbers yet.</p>
         </div>
         )}
       </div>
