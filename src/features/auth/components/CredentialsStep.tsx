@@ -262,40 +262,44 @@ export function CredentialsStep({
               </div>
               <p style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>{strength.label}</p>
             </div>
-            <label className="flex items-start gap-2.5 px-1 cursor-pointer">
+
+          </>
+        )}
+
+        {isSignup && (
+          <label className="flex items-start gap-2.5 px-1 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setAgreeTerms(!agreeTerms)}
+              className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5"
+              style={{
+                background: agreeTerms ? 'var(--primary)' : 'var(--muted)',
+                border: agreeTerms ? 'none' : '1px solid var(--border)',
+              }}
+            >
+              {agreeTerms && <Check size={12} style={{ color: 'var(--primary-foreground)' }} strokeWidth={3} />}
+            </button>
+            <span style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
+              I agree to the{' '}
               <button
                 type="button"
-                onClick={() => setAgreeTerms(!agreeTerms)}
-                className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{
-                  background: agreeTerms ? 'var(--primary)' : 'var(--muted)',
-                  border: agreeTerms ? 'none' : '1px solid var(--border)',
-                }}
+                onClick={(e) => { e.preventDefault(); onOpenTerms?.(); }}
+                className="font-semibold underline-offset-2"
+                style={{ color: 'var(--primary)', textDecoration: 'underline' }}
               >
-                {agreeTerms && <Check size={12} style={{ color: 'var(--primary-foreground)' }} strokeWidth={3} />}
+                Terms of Service
               </button>
-              <span style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
-                I agree to the{' '}
-                <button
-                  type="button"
-                  onClick={(e) => { e.preventDefault(); onOpenTerms?.(); }}
-                  className="font-semibold underline-offset-2"
-                  style={{ color: 'var(--primary)', textDecoration: 'underline' }}
-                >
-                  Terms of Service
-                </button>
-                {' '}and{' '}
-                <button
-                  type="button"
-                  onClick={(e) => { e.preventDefault(); onOpenPrivacy?.(); }}
-                  className="font-semibold underline-offset-2"
-                  style={{ color: 'var(--primary)', textDecoration: 'underline' }}
-                >
-                  Privacy Policy
-                </button>
-              </span>
-            </label>
-          </>
+              {' '}and{' '}
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); onOpenPrivacy?.(); }}
+                className="font-semibold underline-offset-2"
+                style={{ color: 'var(--primary)', textDecoration: 'underline' }}
+              >
+                Privacy Policy
+              </button>
+            </span>
+          </label>
         )}
 
         {mode === 'login' && (
