@@ -1,52 +1,34 @@
-import { motion } from 'motion/react';
-import { Shield, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useAuth } from '../../../shared/context/AuthContext';
-import * as vaultApi from '../../../shared/api/vault';
-import type { Screen } from '../../../shared/data/mockData';
+import { ShieldAlert } from 'lucide-react';
 
-/** Home entry: spendable vs Dollar Vault — protection language, not savings. */
-export function VaultHomeCard({ onNavigate }: { onNavigate: (s: Screen) => void }) {
-  const { userId, status } = useAuth();
-  const [usd, setUsd] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (status !== 'authenticated' || !userId) {
-      setUsd(null);
-      return;
-    }
-    vaultApi
-      .getVault(userId)
-      .then((v) => setUsd(Number(v.totalUsd) || 0))
-      .catch(() => setUsd(1240));
-  }, [userId, status]);
-
+export function VaultHomeCard() {
   return (
     <div className="px-5 mb-5">
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.99 }}
-        onClick={() => onNavigate('vault')}
+      <div
         className="w-full rounded-[20px] p-4 text-left"
-        style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--card)', border: '1px solid var(--border)', opacity: 0.72 }}
+        aria-disabled="true"
       >
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
-            <Shield size={14} style={{ color: 'var(--primary)' }} />
+            <ShieldAlert size={14} style={{ color: 'var(--muted-foreground)' }} />
             <span style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600 }}>
               Dollar Vault
             </span>
           </div>
-          <ChevronRight size={16} style={{ color: 'var(--muted-foreground)' }} />
+          <span
+            className="rounded-full px-2 py-1"
+            style={{ background: 'var(--muted)', color: 'var(--muted-foreground)', fontSize: 10, fontWeight: 700 }}
+          >
+            Unavailable
+          </span>
         </div>
-        <p className="tabular-nums" style={{ color: 'var(--foreground)', fontSize: 22, fontWeight: 700 }}>
-          <span style={{ color: 'var(--muted-foreground)', fontSize: 16 }}>$</span>
-          {(usd ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        <p style={{ color: 'var(--foreground)', fontSize: 13, fontWeight: 650 }}>
+          Vault service is not available yet
         </p>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 4 }}>
-          Move excess NGN into USD-linked assets · no lock-up
+          This feature will appear when the live backend is ready.
         </p>
-      </motion.button>
+      </div>
     </div>
   );
 }
