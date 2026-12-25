@@ -62,6 +62,9 @@ type StatusFilter =
   | 'all'
   | 'confirmed'
   | 'pending'
+  | 'processing'
+  | 'unknown'
+  | 'reversed'
   | 'failed';
 
 type RangeFilter = '30d' | 'all' | 'custom';
@@ -89,6 +92,9 @@ const STATUS_OPTIONS: { id: StatusFilter; label: string }[] = [
   { id: 'all', label: 'Any status' },
   { id: 'confirmed', label: 'Confirmed' },
   { id: 'pending', label: 'Pending' },
+  { id: 'processing', label: 'Processing' },
+  { id: 'unknown', label: 'Status unknown' },
+  { id: 'reversed', label: 'Reversed' },
   { id: 'failed', label: 'Failed' },
 ];
 
@@ -136,8 +142,9 @@ function meta(type: string) {
 
 function statusColor(status: string) {
   if (status === 'confirmed') return 'var(--positive)';
-  if (status === 'pending') return '#F59E0B';
+  if (status === 'pending' || status === 'processing' || status === 'reversed') return '#F59E0B';
   if (status === 'failed') return 'var(--destructive)';
+  if (status === 'unknown') return 'var(--muted-foreground)';
   return 'var(--muted-foreground)';
 }
 
