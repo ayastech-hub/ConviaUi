@@ -85,16 +85,14 @@ export function CredentialsStep({
       className="flex flex-col flex-1 min-w-0 w-full"
     >
       <div className="flex flex-col gap-3.5">
-        {(
-          <Field
+        <Field
             icon={<Mail size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type="email"
             placeholder="Email"
             value={email}
             onChange={setEmail}
             autoComplete="email"
-          />
-        )}
+        />
 
         {isSignup && emailStatus !== 'idle' && (
           <p className="px-1 -mt-2" style={{ fontSize: 12, fontWeight: 600, color:
@@ -109,7 +107,7 @@ export function CredentialsStep({
           </p>
         )}
 
-        {isSignup && signupMethod === 'email' && setFirstName && setLastName && (
+        {isSignup && setFirstName && setLastName && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
             <Field
               icon={<User size={17} style={{ color: 'var(--muted-foreground)' }} />}
