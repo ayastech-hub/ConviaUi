@@ -17,6 +17,7 @@ import { queryClient, queryKeys } from '../../../shared/query/queryClient';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { FilterChip } from '../../../shared/components/FilterChip';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { SetTransactionPinSheet } from '../../../shared/components/SetTransactionPinSheet';
 import { EnterPinFullScreen } from '../../../shared/components/PinFullScreen';
@@ -211,20 +212,15 @@ export function RequestMoneyScreen({ goBack }: Props) {
           ).map(({ id, label, Icon }) => {
             const active = tab === id;
             return (
-              <button
+              <FilterChip
                 key={id}
-                type="button"
+                selected={active}
                 onClick={() => setTab(id)}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold"
-                style={{
-                  background: active ? 'var(--card)' : 'transparent',
-                  color: active ? 'var(--foreground)' : 'var(--muted-foreground)',
-                  boxShadow: active ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
-                }}
+                className="flex-1 gap-1.5 rounded-xl py-2.5 text-[13px]"
               >
                 <Icon size={14} />
                 {label}
-              </button>
+              </FilterChip>
             );
           })}
         </div>
