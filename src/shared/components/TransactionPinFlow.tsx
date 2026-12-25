@@ -68,6 +68,13 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
       setStep('new');
       return;
     }
+    if (/^(\\d)\\1{5}$/.test(next) || next === '123456') {
+      setError('Choose a less predictable 6-digit PIN.');
+      setNewPin([]);
+      setConfirmPin([]);
+      setStep('new');
+      return;
+    }
     if (next !== confirm) {
       setError('The PINs do not match. Try again.');
       setConfirmPin([]);
@@ -86,7 +93,20 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
       markPinConfigured(userId);
       setStep('done');
     } catch (err) {
-      setError(err instanceof ApiError ? err.body.message || err.message : 'Could not update your transaction PIN. Please try again.');
+      const code = err instanceof ApiError ? String(err.code || err.body?.code || '').toLowerCase() : '';
+      const message = err instanceof ApiError ? err.body.message || err.message : 'Could not update your transaction PIN. Please try again.';
+      setError(message);
+      if (code === 'invalid' || code === 'locked') {
+        setCurrentPin([]);
+        setStep('current');
+      } else if (code === 'weak') {
+        setNewPin([]);
+        setConfirmPin([]);
+        setStep('new');
+      } else if (code === 'already_set') {
+        await loadStatus();
+        setError('A transaction PIN already exists. Enter your current PIN to change it.');
+      }
     } finally {
       setBusy(false);
     }
@@ -144,7 +164,7 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
               <button
                 type="button"
                 disabled={currentPin.length !== 6}
-                onClick={() => { setError(null); setStep('new'); }}
+                onClick={() => { setError(null); setNewPin([]); setConfirmPin([]); setStep('new'); }}
                 className="w-full h-12 rounded-full font-bold mt-8 disabled:opacity-50"
                 style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
               >
@@ -158,12 +178,15 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
               <button
                 type="button"
                 disabled={newPin.length !== 6}
-                onClick={() => { setError(null); setStep('confirm'); }}
+                onClick={() => { setError(null); setConfirmPin([]); setStep('confirm'); }}
                 className="w-full h-12 rounded-full font-bold mt-8 disabled:opacity-50"
                 style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
               >
                 Continue
               </button>
+              {hasPin && (
+                <button type="button" onClick={() => { setError(null); setStep('current'); }} className="w-full mt-2 py-2 text-sm font-semibold" style={{ color: 'var(--muted-foreground)' }}>Back to current PIN</button>
+              )}
             </>
           )}
           {step === 'confirm' && (
@@ -179,6 +202,7 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
                 {busy && <Loader size={16} className="animate-spin" />}
                 {busy ? 'Saving…' : hasPin ? 'Update PIN' : 'Set PIN'}
               </button>
+              <button type="button" disabled={busy} onClick={() => { setError(null); setConfirmPin([]); setStep('new'); }} className="w-full mt-2 py-2 text-sm font-semibold disabled:opacity-50" style={{ color: 'var(--muted-foreground)' }}>Back</button>
             </>
           )}
         </div>
