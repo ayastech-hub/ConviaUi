@@ -17,7 +17,7 @@ Backend route source was checked on 25 December 2026. Treat route handlers and s
 | Withdrawal whitelist entries | `GET/POST/DELETE /security/:userId/withdrawal-whitelist` |
 | KYC media upload | `POST /compliance/:userId/kyc/upload` |
 | KYC submission and status | `POST/GET /compliance/:userId/kyc` (submit path: `/compliance/:userId/kyc/submit`) |
-| Notification channel preferences | `GET/PUT /notifications/:userId/preferences` |
+| Notification channel preferences | `GET/PUT /notifications/:userId/preferences`; In-app and push preferences are exposed. Email/SMS controls stay unavailable because backend delivery providers are unconfigured. |
 | Referral code | `GET /referrals/:userId/code` |
 
 The profile endpoint returns the authenticated user's email, profile fields, freeze state, and KYC name-lock status. Login also returns the username; phone OTP verification may not return all profile fields, so the profile endpoint remains the source of truth.
@@ -31,7 +31,7 @@ The profile endpoint returns the authenticated user's email, profile fields, fre
 | Avatar upload | Profile PATCH accepts an HTTPS `avatarUrl`; no avatar media-upload endpoint exists. The edit screen displays the saved image but does not offer a fake local upload. | Authenticated image upload, file validation, private/public storage policy, and persisted URL contract. |
 | Two-factor authentication | Backend MFA endpoints exist, but enrollment, QR/secret handling, confirmation, challenge, recovery, and disable flows are not connected end-to-end. The control remains unavailable. | Complete tested TOTP enrollment and login/step-up challenge contract. |
 | Biometric unlock | No native device-bound credential enrollment or server session policy is connected. | Native secure storage/device binding and server-side session policy; never store biometric secrets in app storage. |
-| Event-specific login/transaction alerts | Channel-level preferences are live; event-specific alert controls are not. | Event-specific preference schema and enforcement. |
+| Email/SMS notification delivery | Preference rows can be stored, but backend email and SMS notification channels are unconfigured stubs. The UI keeps these controls unavailable. | Configure and verify delivery providers, failure handling, and security-event delivery before enabling. |\n| Event-specific login/transaction alerts | Channel-level preferences are live; event-specific alert controls are not. | Event-specific preference schema and enforcement. |
 | Whitelist enforcement status | List/add/remove are live. The UI does not infer that adding an address means enforcement is enabled. | Authenticated policy/status contract describing whether enforcement is active and how changes affect withdrawals. |
 | NIN/BVN-only verification | The backend KYC submit route requires a document image URL and selfie image URL; it does not accept NIN/BVN verification payloads. The Nigeria NIN/BVN-only path is not enabled. | Dedicated identity-provider contract with validation, consent, status, and audit semantics. |
 | Address proof UI | `POST/GET /compliance/:userId/address` exists; no complete user flow is connected. | Address submission/status UX and clear review states. |
