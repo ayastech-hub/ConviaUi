@@ -130,7 +130,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Remove synthetic email/name values from on-ramp provider requests; require a real account email.
 - [x] Keep public invoice preview accessible to signed-out visitors.
 - [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
-- [ ] Complete repository-wide audit for any remaining mock/demo UI and executable mock fallbacks. Known items removed: mock-mode env flags and helper, demo README credentials/instructions, empty mock deposit collection, and deterministic receive-address generator.
+- [ ] Complete the full source-level audit for any remaining mock/demo UI and executable mock fallbacks. Initial repository path audit confirms there are no mock/MSW directories, no runtime mock-mode helper, no mock environment flags, and no demo credentials in README. The only remaining path containing `mock` is the legacy-named `src/shared/data/mockData.ts`, which has been inspected and contains domain types only. Continue reviewing feature-level fallback branches before marking this complete.
 - [ ] Complete Session 1 acceptance checks.
 - [ ] Complete Session 2 migrations and acceptance checks.
 - [ ] Complete Sessions 3–5 in order.
