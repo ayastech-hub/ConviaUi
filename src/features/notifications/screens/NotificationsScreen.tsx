@@ -488,7 +488,7 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
                       </span>
                     ) : null}
                   </span>
-                </button>
+                </FilterChip>
               );
             })}
           </div>
