@@ -11,8 +11,9 @@ interface OtpStepProps {
   onResend?: () => void;
 }
 
-/** Six-digit verification step for email or phone signup. */
 export function OtpStep({ destination, channel, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
+  const code = otp.join('').slice(0, 6);
+
   return (
     <motion.div key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
       <p className="text-center mb-1" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 17 }}>
@@ -24,58 +25,50 @@ export function OtpStep({ destination, channel, otp, setOtp, loading, error, onS
         <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{destination}</span>
       </p>
 
-      <div className="flex justify-center gap-2 mb-4">
-        {otp.map((digit, i) => (
-          <input
-            key={i}
-            id={`otp-${i}`}
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            aria-label={`Digit ${i + 1} of 6`}
-            value={digit}
-            autoComplete={i === 0 ? 'one-time-code' : 'off'}
-            className="w-11 h-12 rounded-xl text-center tabular-nums outline-none"
-            style={{
-              background: 'var(--muted)',
-              border: '1px solid var(--border)',
-              color: 'var(--foreground)',
-              fontWeight: 700,
-              fontSize: 18,
-            }}
-            onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, '').slice(0, 6 - i);
-              const updated = [...otp];
-              digits.split('').forEach((digit, offset) => {
-                updated[i + offset] = digit;
-              });
-              setOtp(updated);
-              if (digits) {
-                const nextIndex = Math.min(i + digits.length, 5);
-                document.getElementById(`otp-${nextIndex}`)?.focus();
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Backspace' && !otp[i] && i > 0) {
-                document.getElementById(`otp-${i - 1}`)?.focus();
-              }
-            }}
-          />
-        ))}
-      </div>
+      <label htmlFor="signup-verification-code" className="block mb-4">
+        <span className="sr-only">6-digit verification code</span>
+        <input
+          id="signup-verification-code"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="one-time-code"
+          enterKeyHint="done"
+          maxLength={6}
+          value={code}
+          onChange={(event) => setOtp(Array.from(event.target.value.replace(/\D/g, '').slice(0, 6)))}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && code.length === 6 && !loading) onSubmit();
+          }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'signup-otp-error' : 'signup-otp-help'}
+          className="w-full h-14 rounded-2xl text-center tabular-nums outline-none"
+          style={{
+            background: 'var(--muted)',
+            border: `1.5px solid ${error ? 'var(--destructive)' : 'var(--border)'}`,
+            color: 'var(--foreground)',
+            fontWeight: 750,
+            fontSize: 22,
+            letterSpacing: '0.45em',
+          }}
+        />
+      </label>
+      <p id="signup-otp-help" className="text-center mb-4" style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>
+        You can paste the full code from your message.
+      </p>
 
       {error && (
-        <p className="text-center mb-3" style={{ color: 'var(--destructive)', fontSize: 13 }}>
+        <p id="signup-otp-error" role="alert" className="text-center mb-3" style={{ color: 'var(--destructive)', fontSize: 13 }}>
           {error}
         </p>
       )}
 
       <button
         type="button"
-        disabled={loading}
+        disabled={loading || code.length !== 6}
         onClick={onSubmit}
         className="w-full py-3.5 rounded-full font-bold text-[15px] mb-3"
-        style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', opacity: loading ? 0.7 : 1 }}
+        style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', opacity: loading || code.length !== 6 ? 0.55 : 1 }}
       >
         {loading ? 'Verifying…' : 'Verify & continue'}
       </button>
@@ -83,8 +76,9 @@ export function OtpStep({ destination, channel, otp, setOtp, loading, error, onS
       {onResend && (
         <button
           type="button"
+          disabled={loading}
           onClick={onResend}
-          className="w-full text-center text-sm font-semibold"
+          className="w-full text-center text-sm font-semibold disabled:opacity-50"
           style={{ color: 'var(--primary)' }}
         >
           Resend code
