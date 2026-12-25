@@ -26,7 +26,6 @@ interface OnRampReviewStepProps {
   confirming?: boolean;
 }
 
-/** Review + collect payment details by method. */
 export function OnRampReviewStep({
   currency,
   format,
@@ -68,7 +67,6 @@ export function OnRampReviewStep({
       exit={{ opacity: 0 }}
       className="pb-28"
     >
-      {/* Summary */}
       <div
         className="rounded-[24px] p-5 mb-4"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
@@ -87,7 +85,6 @@ export function OnRampReviewStep({
         </div>
       </div>
 
-      {/* Bank details */}
       {paymentMethod === 'bank' && (
         <div
           className="rounded-[24px] p-4 mb-4"
@@ -145,7 +142,6 @@ export function OnRampReviewStep({
         </div>
       )}
 
-      {/* Card: provider-hosted — never enter PAN here */}
       {paymentMethod === 'card' && (
         <div
           className="rounded-[24px] p-4 mb-4"
