@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { cn } from './ui/utils';
 import { ChevronRight } from 'lucide-react';
 
 interface ListRowProps {
@@ -8,13 +9,15 @@ interface ListRowProps {
   desc?: string;
   onClick?: () => void;
   trailing?: ReactNode;
+  iconSize?: number;
+  className?: string;
 }
 
-export function ListRow({ icon: Icon, label, desc, onClick, trailing }: ListRowProps) {
+export function ListRow({ icon: Icon, label, desc, onClick, trailing, iconSize = 17, className }: ListRowProps) {
   const content = (
     <>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-        <Icon size={17} style={{ color: 'var(--foreground)' }} aria-hidden="true" />
+        <Icon size={iconSize} style={{ color: 'var(--foreground)' }} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1 text-left">
         <span className="block text-sm font-semibold text-foreground">{label}</span>
@@ -24,7 +27,7 @@ export function ListRow({ icon: Icon, label, desc, onClick, trailing }: ListRowP
   );
 
   return (
-    <div className="flex w-full items-center gap-3 px-4 py-3.5">
+    <div className={cn("flex w-full items-center gap-3 px-4 py-3.5", className)}>
       {onClick ? (
         <button
           type="button"
