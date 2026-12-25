@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: Sessions 1 and 2 in progress  
+Status: Session 1 in progress; Session 2 in progress  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -55,6 +55,8 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate slippage preset filters and custom percentage input to shared FilterChip/Input primitives.
 - [x] Migrate receive-request amount entry to the shared AmountField.
 - [x] Migrate Help Center search to the shared SearchField.
+- [x] Migrate Help Center search and primary support CTA to shared SearchField and AppButton.
+- [x] Migrate Settings list rows to the shared ListRow contract and remove an obsolete prop.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
@@ -145,6 +147,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 ## Session 2 changes already applied
 
 - Added the shared monochrome token direction and documented component standards.
+- Continued Session 2 migrations in Help Center and Settings; removed an unused animation import after replacing the local CTA.
 - Migrated the swap slippage selector, receive-request amount input, and Help Center search to shared primitives.
 - Added canonical AppButton, FormField, AmountField, SearchField, FilterChip, StatusBadge, InlineAlert, EmptyState, LoadingState, PageShell, and PageHeader components.
 - Migrated ConfirmSheet to the Radix sheet primitive, shared action buttons, and persistent inline errors.
