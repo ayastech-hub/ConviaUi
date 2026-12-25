@@ -12,7 +12,6 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { ApiError } from '../../../shared/api/types';
 import * as authApi from '../../../shared/api/auth';
 import { PageTop } from '../../../shared/components/PageTop';
-import { countryFromIso, type PhoneCountry } from '../components/phoneCountries';
 
 // Native biometric login (`BiometricStep`) intentionally not imported here —
 // see the comment at the top of `../components/BiometricStep.tsx` for why.
@@ -59,9 +58,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   });
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [phoneNational, setPhoneNational] = useState('');
-  const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(() => countryFromIso('NG'));
-  const [phoneE164, setPhoneE164] = useState('');
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -214,7 +210,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
       if (referralCode.trim()) {
         try { localStorage.setItem('convia_ref', referralCode.trim()); } catch { /* ignore */ }
       }
-      void phoneE164; // stored for profile phone update after register when API supports it
       await register(
         email,
         password,
@@ -317,11 +312,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
               username={username} setUsername={setUsername}
               usernameStatus={usernameStatus}
               emailStatus={emailStatus}
-              phoneNational={phoneNational}
-              setPhoneNational={setPhoneNational}
-              phoneCountry={phoneCountry}
-              setPhoneCountry={setPhoneCountry}
-              onPhoneE164={setPhoneE164}
               referralCode={referralCode} setReferralCode={setReferralCode}
               password={password} setPassword={setPassword}
               confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword}
@@ -332,7 +322,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
               error={error}
               onSubmit={handleSubmit}
               onForgotPassword={() => navigate('forgot-password')}
-              onQuickAccess={() => switchTab('home')}
               onSignup={() => navigate('signup')}
               onOpenTerms={() => navigate('terms')}
               onOpenPrivacy={() => navigate('privacy')}
