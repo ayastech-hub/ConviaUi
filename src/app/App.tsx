@@ -40,7 +40,6 @@ import { AccountSetupScreen } from '../features/profile/screens/AccountSetupScre
 import { HelpCenterScreen } from '../features/support/screens/HelpCenterScreen';
 import { LegalDocumentScreen } from '../features/support/screens/LegalDocumentScreen';
 import { AboutScreen } from '../features/support/screens/AboutScreen';
-import { ChatScreen } from '../features/support/screens/ChatScreen';
 import { SupportCenterScreen } from '../features/support/screens/SupportCenterScreen';
 
 import { NotificationsScreen } from '../features/notifications/screens/NotificationsScreen';
