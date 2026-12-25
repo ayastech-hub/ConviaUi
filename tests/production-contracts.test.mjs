@@ -150,3 +150,38 @@ test('toast host stays above mobile navigation and moves to desktop top-right', 
   assert.match(toast, /sm:right-5 sm:top-5 sm:bottom-auto/);
   assert.match(toast, /item\.tone === 'error' \? 'alert' : 'status'/);
 });
+
+
+test('active authentication is email-only while phone features remain isolated for future review', async () => {
+  const authScreen = await source('src/features/auth/screens/AuthScreen.tsx');
+  const credentials = await source('src/features/auth/components/CredentialsStep.tsx');
+  const otp = await source('src/features/auth/components/OtpStep.tsx');
+  const authApi = await source('src/shared/api/auth.ts');
+  const dormantApi = await source('src/features/dormant/phone/phoneAuthApi.ts');
+  const dormantContacts = await source('src/features/dormant/phone/contactDiscoveryApi.ts');
+  assert.doesNotMatch(authScreen, /signupMethod|phoneNational|phoneE164|sendPhoneOtp|verifyPhoneOtp|PhoneCountry/);
+  assert.doesNotMatch(credentials, /signupMethod|PhoneCountryField|phoneNational|Phone number/);
+  assert.doesNotMatch(otp, /channel: 'email' \| 'phone'|Verify your phone/);
+  assert.doesNotMatch(authApi, /sendPhoneOtp|verifyPhoneOtp|auth\/phone/);
+  assert.match(dormantApi, /DORMANT FEATURE/);
+  assert.match(dormantApi, /auth\/phone\/send-otp/);
+  assert.match(dormantContacts, /DORMANT FEATURE/);
+  assert.match(dormantContacts, /contacts\/match/);
+});
+
+test('P2P requests resolve Convia users by username, not phone number', async () => {
+  const requests = await source('src/features/wallet/screens/RequestMoneyScreen.tsx');
+  const api = await source('src/shared/api/moneyRequests.ts');
+  const strings = await source('src/shared/i18n/strings.ts');
+  assert.match(requests, /payerUsername/);
+  assert.match(api, /payerUsername: string/);
+  assert.doesNotMatch(requests, /phoneNumber|phoneSearch|matchedPhone/);
+  assert.match(strings, /Search and send using a Convia username/);
+});
+
+test('provider-required phone destinations remain limited to utility and mobile-money payout flows', async () => {
+  const services = await source('src/features/services/components/ServiceAmountInput.tsx');
+  const payout = await source('src/features/wallet/components/offramp/PayoutAccountSelector.tsx');
+  assert.match(services, /needsPhone = serviceId === 'data' \|\| serviceId === 'airtime'/);
+  assert.match(payout, /mobile-money account selector/);
+});
