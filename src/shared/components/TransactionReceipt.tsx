@@ -61,6 +61,7 @@ const txMeta: Record<string, { label: string; icon: typeof ArrowUpRight; color: 
 
 const EXPLORER: Record<string, (hash: string) => string> = {
   ethereum: (h) => `https://etherscan.io/tx/${h}`,
+  sepolia: (h) => `https://sepolia.etherscan.io/tx/${h}`,
   eth: (h) => `https://etherscan.io/tx/${h}`,
   polygon: (h) => `https://polygonscan.com/tx/${h}`,
   bnb: (h) => `https://bscscan.com/tx/${h}`,
@@ -73,6 +74,10 @@ const EXPLORER: Record<string, (hash: string) => string> = {
   btc: (h) => `https://blockchair.com/bitcoin/transaction/${h}`,
   arbitrum: (h) => `https://arbiscan.io/tx/${h}`,
   base: (h) => `https://basescan.org/tx/${h}`,
+  arbitrum: (h) => `https://arbiscan.io/tx/${h}`,
+  optimism: (h) => `https://optimistic.etherscan.io/tx/${h}`,
+  nile: (h) => `https://nile.tronscan.org/#/transaction/${h}`,
+  'bitcoin-testnet': (h) => `https://blockstream.info/testnet/tx/${h}`,
   ton: (h) => `https://tonviewer.com/transaction/${h}`,
 };
 
@@ -156,7 +161,6 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
     for (const [k, fn] of Object.entries(EXPLORER)) {
       if (key.includes(k)) return fn(tx.hash);
     }
-    if (/^0x[a-fA-F0-9]{64}$/.test(tx.hash)) return EXPLORER.ethereum(tx.hash);
     return null;
   }, [tx]);
 
