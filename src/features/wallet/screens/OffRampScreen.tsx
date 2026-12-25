@@ -240,7 +240,7 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
     if (!gates.canOfframp) return;
     if (belowOfframpMin) {
       setApiError({
-        message: `Minimum sell payout is ${offrampMin.toLocaleString()} ${payCode}`,
+        message: `Minimum sell payout is ${(offrampMin ?? 0).toLocaleString()} ${payCode}`,
       });
       return;
     }
@@ -426,7 +426,7 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
         <AnimatePresence mode="wait">
           {step === 'form' && (
             <OffRampFormStep
-              minLocal={offrampMin}
+              minLocal={offrampMin ?? 0}
               minLocalSymbol={payoutCurrency.symbol}
               currency={payoutCurrency}
               format={format}
