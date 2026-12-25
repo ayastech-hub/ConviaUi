@@ -335,13 +335,9 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
                 city={city}
                 postalCode={postalCode}
                 docTypeLabel={
-                  isNG && !tier2
-                    ? idMethod === 'bvn'
-                      ? `BVN ·••• ${bvn.slice(-4)}`
-                      : `NIN ·••• ${nin.slice(-4)}`
-                    : tier2
-                      ? 'Utility bill'
-                      : DOC_TYPES.find((d) => d.id === docType)?.label || 'Document'
+                  tier2
+                    ? 'Utility bill'
+                    : DOC_TYPES.find((d) => d.id === docType)?.label || 'Document'
                 }
                 uploadedFile={uploadedFile}
                 submitting={submitting}
