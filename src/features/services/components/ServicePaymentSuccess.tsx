@@ -8,7 +8,8 @@ export interface ServiceSuccessInfo {
   localCurrency: string;
   cryptoAmount?: string;
   cryptoAsset?: string;
-  status: 'completed' | 'processing' | 'failed';
+  status: 'completed' | 'processing' | 'unknown' | 'reversed' | 'failed';
+  paymentId?: string;
   externalRef?: string;
   failureReason?: string;
   customerRef?: string;
@@ -38,12 +39,18 @@ function formatLocal(amount: string, currency: string) {
 export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: ServicePaymentSuccessProps) {
   const completed = info.status === 'completed';
   const processing = info.status === 'processing';
+  const unknown = info.status === 'unknown';
+  const reversed = info.status === 'reversed';
   const title =
     info.status === 'completed'
       ? 'Payment successful'
-      : info.status === 'processing'
+      : processing
         ? 'Payment processing'
-        : 'Payment failed';
+        : unknown
+          ? 'Payment status unknown'
+          : reversed
+            ? 'Payment reversed'
+            : 'Payment failed';
 
   return (
     <motion.div
@@ -54,14 +61,14 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center mb-5"
         style={{
-          background: completed ? 'color-mix(in oklab, var(--positive) 18%, transparent)' : processing ? 'var(--muted)' : 'color-mix(in oklab, var(--destructive) 18%, transparent)',
-          border: `1px solid ${completed ? 'var(--positive)' : processing ? 'var(--border)' : 'var(--destructive)'}`,
+          background: completed ? 'color-mix(in oklab, var(--positive) 18%, transparent)' : processing || unknown || reversed ? 'var(--muted)' : 'color-mix(in oklab, var(--destructive) 18%, transparent)',
+          border: `1px solid ${completed ? 'var(--positive)' : processing || unknown || reversed ? 'var(--border)' : 'var(--destructive)'}`,
         }}
       >
         {completed ? (
           <Check size={32} style={{ color: 'var(--positive)' }} strokeWidth={2.5} />
-        ) : processing ? (
-          <Clock3 size={30} style={{ color: 'var(--muted-foreground)' }} strokeWidth={2} />
+        ) : processing || unknown || reversed ? (
+          <Clock3 size={30} style={{ color: reversed ? 'var(--warning)' : 'var(--muted-foreground)' }} strokeWidth={2} />
         ) : (
           <XCircle size={32} style={{ color: 'var(--destructive)' }} strokeWidth={2} />
         )}
@@ -69,9 +76,15 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
 
       <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, marginBottom: 6 }}>{title}</h2>
       <p style={{ color: 'var(--muted-foreground)', fontSize: 14, textAlign: 'center', marginBottom: 20, maxWidth: 280 }}>
-        {completed || processing
+        {completed
           ? `${info.label} · ${info.provider}`
-          : info.failureReason || 'The provider could not complete this payment. Check the transaction status before trying again.'}
+          : processing
+            ? 'Your payment is awaiting provider confirmation. Do not submit it again.'
+            : unknown
+              ? 'We could not confirm the final payment status. Do not submit another payment; check History or contact support.'
+              : reversed
+                ? 'The provider reports that this payment was reversed. Check your transaction history and balance.'
+                : info.failureReason || 'The provider could not complete this payment.'}
       </p>
 
       <div
@@ -95,6 +108,7 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
             </span>
           </div>
         ) : null}
+        {info.paymentId ? <Row label="Convia payment ID" value={info.paymentId} /> : null}
         {info.externalRef ? (
           <div className="flex justify-between">
             <span style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>Reference</span>
@@ -105,7 +119,7 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
         ) : null}
       </div>
 
-      <motion.button
+      {(!processing && !unknown) && <motion.button
         type="button"
         whileTap={{ scale: 0.97 }}
         onClick={onNewPayment}
@@ -114,7 +128,7 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
       >
         <RotateCcw size={16} />
         New payment
-      </motion.button>
+      </motion.button>}
       <motion.button
         type="button"
         whileTap={{ scale: 0.97 }}
