@@ -72,76 +72,78 @@ const NAV_VISIBLE: Screen[] = [
  * App always loads immediately; if maintenance is on, we swap to the block screen.
  */
 function MaintenanceGate({ children }: { children: import('react').ReactNode }) {
-  const [maintenance, setMaintenance] = useState(false);
+  const [status, setStatus] = useState<'checking' | 'available' | 'maintenance' | 'unavailable'>('checking');
   const [message, setMessage] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    const load = () => {
-      void fetchPlatformStatus()
-        .then((s) => {
-          if (!alive) return;
-          if (s.maintenance) {
-            setMaintenance(true);
-            setMessage(
-              s.message || 'We are performing scheduled maintenance. Please try again shortly.',
-            );
-          } else {
-            setMaintenance(false);
-            setMessage(null);
-          }
-        })
-        .catch(() => {
-          /* fail open — keep app usable if status check fails */
-        });
-    };
-    // After paint — do not block first render
-    const t = window.setTimeout(load, 0);
-    const id = window.setInterval(load, 60_000);
-    return () => {
-      alive = false;
-      window.clearTimeout(t);
-      window.clearInterval(id);
-    };
+  const checkStatus = useCallback(async () => {
+    setChecking(true);
+    try {
+      const result = await fetchPlatformStatus();
+      setMessage(result.message || null);
+      setStatus(result.maintenance ? 'maintenance' : 'available');
+    } catch {
+      setMessage('We could not verify platform availability. Please check again before continuing.');
+      setStatus('unavailable');
+    } finally {
+      setChecking(false);
+    }
   }, []);
 
-  if (maintenance) {
-    return (
+  useEffect(() => {
+    void checkStatus();
+    const intervalId = window.setInterval(() => void checkStatus(), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [checkStatus]);
+
+  if (status === 'available') return <>{children}</>;
+
+  const title = status === 'maintenance' ? 'Under maintenance' : status === 'checking' ? 'Checking service availability' : 'Service status unavailable';
+  const description = message || (status === 'maintenance'
+    ? 'We are performing scheduled maintenance. Please try again shortly.'
+    : 'Convia checks platform availability before opening account features.');
+
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center px-8 text-center"
+      style={{ background: 'var(--background)', minHeight: '100dvh' }}
+      role={status === 'unavailable' ? 'alert' : 'status'}
+      aria-live="polite"
+    >
       <div
-        className="flex h-full w-full flex-col items-center justify-center px-8 text-center"
-        style={{ background: 'var(--background)', minHeight: '100dvh' }}
-        role="alert"
+        className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl"
+        style={{
+          background: 'color-mix(in oklab, var(--warning, #f59e0b) 16%, var(--card))',
+          border: '1px solid color-mix(in oklab, var(--warning, #f59e0b) 35%, var(--border))',
+        }}
       >
-        <div
-          className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl"
-          style={{
-            background: 'color-mix(in oklab, var(--warning, #f59e0b) 16%, var(--card))',
-            border: '1px solid color-mix(in oklab, var(--warning, #f59e0b) 35%, var(--border))',
-          }}
-        >
-          <span style={{ fontSize: 28 }} aria-hidden>
-            🛠️
-          </span>
-        </div>
-        <p style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, letterSpacing: -0.3 }}>
-          Under maintenance
-        </p>
-        <p
-          className="mt-3 max-w-sm"
-          style={{ color: 'var(--muted-foreground)', fontSize: 14.5, lineHeight: 1.55 }}
-        >
-          {message}
-        </p>
-        <p className="mt-8" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
-          This page refreshes automatically when service returns.
-        </p>
+        <span style={{ fontSize: 28 }} aria-hidden>⏳</span>
       </div>
-    );
-  }
-
-  return <>{children}</>;
+      <p style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, letterSpacing: -0.3 }}>
+        {title}
+      </p>
+      <p className="mt-3 max-w-sm" style={{ color: 'var(--muted-foreground)', fontSize: 14.5, lineHeight: 1.55 }}>
+        {description}
+      </p>
+      {status !== 'checking' && (
+        <button
+          type="button"
+          onClick={() => void checkStatus()}
+          disabled={checking}
+          className="mt-8 w-full max-w-xs rounded-full disabled:opacity-60"
+          style={{ height: 48, background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700 }}
+        >
+          {checking ? 'Checking…' : 'Check again'}
+        </button>
+      )}
+      {status === 'maintenance' && (
+        <p className="mt-5" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
+          This page checks automatically when service returns.
+        </p>
+      )}
+    </div>
+  );
 }
-
 
 const springTransition = { type: 'spring' as const, damping: 28, stiffness: 320 };
 
