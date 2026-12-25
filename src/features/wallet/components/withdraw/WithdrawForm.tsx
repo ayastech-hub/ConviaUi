@@ -40,7 +40,6 @@ function shortChain(key: string, labels?: Record<string, string>) {
   return map[key.toLowerCase()] || key;
 }
 
-/** Enterprise withdraw form — amount-first, compact network, sticky CTA. */
 export function WithdrawForm({
   asset,
   selectedChain,
@@ -75,7 +74,6 @@ export function WithdrawForm({
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 pb-28">
-        {/* Asset */}
         <button
           type="button"
           onClick={onChangeAsset}
@@ -92,7 +90,6 @@ export function WithdrawForm({
           <span style={{ color: 'var(--primary)', fontSize: 13, fontWeight: 600 }}>Change</span>
         </button>
 
-        {/* Network — single row + sheet */}
         <button
           type="button"
           onClick={() => setNetOpen(true)}
@@ -108,7 +105,6 @@ export function WithdrawForm({
           <ChevronDown size={16} style={{ color: 'var(--muted-foreground)' }} />
         </button>
 
-        {/* Amount hero */}
         <div
           className="rounded-[24px] p-5 mb-3"
           style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
