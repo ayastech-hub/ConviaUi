@@ -104,7 +104,8 @@ interface FeatureAlertProps {
   detail?: string;
   onAction?: () => void;
   actionLabel?: string;
-  /** When true, sits as overlay-friendly fixed toast style — default inline */
+  onDismiss?: () => void;
+  /** Render as a fixed floating alert instead of inline. */
   floating?: boolean;
 }
 
@@ -119,15 +120,14 @@ export function FeatureAlert({
   detail,
   onAction,
   actionLabel = 'Continue',
-  floating = true,
+  onDismiss,
+  floating = false,
 }: FeatureAlertProps) {
   const [open, setOpen] = useState(true);
   const copy = COPY[reason] || COPY.generic;
 
-  // Auto-hide even if user never taps X
   useEffect(() => {
-    const t = window.setTimeout(() => setOpen(false), 4000);
-    return () => window.clearTimeout(t);
+    setOpen(true);
   }, [reason, message, detail]);
 
   const tone = TONE[copy.tone];
@@ -211,7 +211,10 @@ export function FeatureAlert({
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                onDismiss?.();
+              }}
               className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
               style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}
               aria-label="Dismiss"
