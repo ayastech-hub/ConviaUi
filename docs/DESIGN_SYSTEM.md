@@ -29,7 +29,7 @@ This document defines the shared UI building blocks for screen migrations. New a
 | Feature/eligibility block | `FeatureAlert` | Use for KYC, frozen-account, limits, and other backend policy blocks. |
 | Transient feedback | `useToast` / `ToastProvider` | This is the mounted toast system. Do not add another toast host. |
 | Empty/loading states | `EmptyState`, `LoadingState` | Use instead of ad-hoc blank panels or spinner-only screens. |
-| Page layout/header | `PageShell`, `PageHeader` | Use for new screens; migrate older layouts in the planned screen sessions. |
+| Page layout/header | `PageShell`, `PageHeader` | Use for new screens; `ScreenHeader` now delegates to `PageHeader` for existing screens that still use its API. |
 | Grouped navigation rows | `ListSection`, `ListRow` | A row action and its trailing control must not be nested interactive elements. |
 | Confirmation | `ConfirmSheet` | Uses the Radix sheet primitive for focus management, Escape handling, and modal semantics. Async confirmation stays open while busy and on failure. |
 
@@ -56,7 +56,7 @@ The components above are the canonical foundation, but adding a primitive does n
 4. Remove the old implementation only after the last call site is migrated.
 5. Check light/dark themes, keyboard behavior, narrow screens, and loading/error states.
 
-Legacy `ScreenHeader` and `PageTop` remain in place during the migration. Do not mass-replace them without checking each screen's parent layout and existing safe-area inset.
+`ScreenHeader` is retained as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. Do not remove either until all callers have been migrated and each screen's parent layout has been checked.
 
 ## No-mock rule
 
