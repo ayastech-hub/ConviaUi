@@ -136,8 +136,8 @@ export function apiTxToUi(t: ApiTransaction): Transaction {
   }
   const amountTo = pickAmountTo(t);
   const assetTo = pickAssetTo(t);
-  const created = t.createdAt ? new Date(t.createdAt) : new Date();
-  const time = Number.isNaN(created.getTime())
+  const created = t.createdAt ? new Date(t.createdAt) : null;
+  const time = !created || Number.isNaN(created.getTime())
     ? ''
     : created.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const mapped = mapType(t);
@@ -164,7 +164,7 @@ export function apiTxToUi(t: ApiTransaction): Transaction {
     assetTo: isSwap ? assetTo || undefined : assetTo,
     amount,
     amountTo: isSwap ? amountTo : amountTo,
-    valueUSD: amount,
+    valueUSD: Number(meta.valueUsd ?? meta.amountUsd) > 0 ? Number(meta.valueUsd ?? meta.amountUsd) : 0,
     time,
     createdAt: t.createdAt || undefined,
     status,
