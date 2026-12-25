@@ -387,7 +387,7 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
               <div className="flex justify-between gap-3">
                 <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Deposit Arrival</span>
                 <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>
-                  {confShow} confirmation{confShow === 1 ? '' : 's'}
+                  {confShow > 0 ? `${confShow} confirmation${confShow === 1 ? '' : 's'}` : '—'}
                 </span>
               </div>
               <div className="flex justify-between gap-3">
