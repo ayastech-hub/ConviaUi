@@ -33,6 +33,7 @@ export function ActiveSessionsView({ onBack }: Props) {
   const { userId } = useAuth();
   const [rows, setRows] = useState<securityApi.SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<{ code?: string; message?: string } | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -43,8 +44,10 @@ export function ActiveSessionsView({ onBack }: Props) {
     try {
       const list = await securityApi.listSessions(userId);
       setRows((Array.isArray(list) ? list : []).filter((s) => !s.revokedAt));
+      setLoadFailed(false);
       setError(null);
     } catch (err) {
+      setLoadFailed(true);
       if (err instanceof ApiError) setError({ code: err.code, message: err.message });
       else setError({ message: 'Could not load sessions' });
     } finally {
@@ -98,6 +101,11 @@ export function ActiveSessionsView({ onBack }: Props) {
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
+          </div>
+        ) : loadFailed ? (
+          <div className="text-center py-10">
+            <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Active sessions could not be loaded.</p>
+            <button type="button" onClick={() => void load()} className="mt-3 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Retry</button>
           </div>
         ) : rows.length === 0 ? (
           <p className="text-center py-10" style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>
