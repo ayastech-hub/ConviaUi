@@ -22,7 +22,7 @@ export function SecurityMenu({
   const { t } = useLanguage();
   const { userId } = useAuth();
   const [antiPhishing, setAntiPhishing] = useState('');
-  const [hasPin, setHasPin] = useState(false);
+  const [hasPin, setHasPin] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -30,8 +30,8 @@ export function SecurityMenu({
     securityApi.getAntiPhishingCode(userId).then((r) => setAntiPhishing(r.code)).catch(() => {});
     securityApi
       .getTransactionPinStatus(userId)
-      .then((s) => setHasPin(Boolean(s.hasPin ?? s.isSet ?? (s as { set?: boolean }).set)))
-      .catch(() => {});
+      .then((s) => setHasPin(Boolean(s.hasPin ?? s.isSet ?? s.set)))
+      .catch(() => setHasPin(null));
   }, [userId]);
 
 
