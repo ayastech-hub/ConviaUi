@@ -8,6 +8,7 @@ import { ArticleDetailSheet } from '../components/helpcenter/ArticleDetailSheet'
 import { SupportAgentChat } from '../components/SupportAgentChat';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface HelpCenterScreenProps {
   goBack: () => void;
@@ -41,12 +42,11 @@ export function HelpCenterScreen({ goBack }: HelpCenterScreenProps) {
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 mb-3">
-        <BackButton onClick={goBack} />
-        <h1 className="flex-1 text-center pr-10" style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 17 }}>
-          Help Center
-        </h1>
-      </div>
+      <PageHeader
+        title="Help Center"
+        leading={<BackButton onClick={goBack} />}
+        className="pb-3"
+      />
 
       <div className="px-5 pb-10">
         <div
