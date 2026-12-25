@@ -52,6 +52,9 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate payout bank selection to the shared searchable select, using only banks returned by the supported-country API; standardize the account-number field and save action with shared form/button primitives.
 - [x] Migrate Notifications, Request Money, and Rewards segmented filters to the shared high-contrast `FilterChip`.
 - [x] Migrate Settings groups to `ListSection`, rows to `ListRow`, and the Settings panel heading to `PageHeader`; trailing toggles now sit outside navigation buttons, removing nested interactive controls.
+- [x] Migrate slippage preset filters and custom percentage input to shared FilterChip/Input primitives.
+- [x] Migrate receive-request amount entry to the shared AmountField.
+- [x] Migrate Help Center search to the shared SearchField.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
@@ -142,6 +145,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 ## Session 2 changes already applied
 
 - Added the shared monochrome token direction and documented component standards.
+- Migrated the swap slippage selector, receive-request amount input, and Help Center search to shared primitives.
 - Added canonical AppButton, FormField, AmountField, SearchField, FilterChip, StatusBadge, InlineAlert, EmptyState, LoadingState, PageShell, and PageHeader components.
 - Migrated ConfirmSheet to the Radix sheet primitive, shared action buttons, and persistent inline errors.
 - Updated ListRow so its action button and trailing control are separate interactive elements.
