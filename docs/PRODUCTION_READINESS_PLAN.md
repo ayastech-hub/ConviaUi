@@ -78,7 +78,7 @@ PIN and OTP entry consolidation is intentionally owned by Session 3 so the authe
 Acceptance: common repeated patterns use one canonical implementation and identified existing call sites are migrated. Source review and production build are complete; visual, keyboard, and assistive-technology validation remains a Session 5 release gate.
 
 ### Session 3 — Account, profile, security, and onboarding
-Status: implementation complete; production build passed. TypeScript checking and visual/device QA remain release gates.
+Status: correction in progress; corrected profile and tiered KYC UI is being validated. TypeScript checking and visual/device QA remain release gates.
 
 - [x] Rework the profile identity hierarchy to show the account display name and handle clearly.
 - [x] Preserve the Recently used shortcuts, including default navigation shortcuts when no local recent history exists. These are navigation links, not fabricated activity or transaction records.
@@ -90,9 +90,9 @@ Status: implementation complete; production build passed. TypeScript checking an
 - [x] Route Account Setup PIN actions through the Security Center PIN flow instead of a second set-only implementation.
 - [x] Correct notification preference loading and persistence to match the live array response and `{ channel, enabled }` PUT contract. Mirror the backend default of enabled when no preference row exists.
 - [ ] Implement separate Nigerian and international KYC journeys: Nigeria Basic uses one of NIN/BVN plus legal name, date of birth and live selfie; Nigeria Top requires the opposite identity number. International verification uses government ID, proof of address and live selfie. Final submission remains disabled until the tier-aware backend contract is deployed.
-- [x] Reconcile profile/security API coverage in `docs/PROFILE_API_GAPS.md`; document unavailable features and backend dependencies.
-- [x] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, notification delivery providers, and account-level preference persistence; document all missing contracts.
-- [ ] Validate the corrected Session 3 profile/avatar/KYC UI with the available CI production build. TypeScript type-checking, automated tests, and browser/device visual QA remain release gates.
+- [x] Reconcile profile/security API coverage in `docs/PROFILE_API_GAPS.md` and define the required tier-aware KYC contract in `docs/BACKEND_KYC_TIERS_SPEC.md`.
+- [x] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, notification delivery providers, account-level preference persistence, and missing tiered KYC routes/limits.
+- [ ] Validate restored Recently used shortcuts, Convia default avatars, and tiered KYC UI with the available CI production build. TypeScript type-checking, automated tests, and browser/device visual QA remain release gates.
 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
 
