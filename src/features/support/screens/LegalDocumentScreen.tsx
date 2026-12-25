@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { PRIVACY_DOC, TERMS_DOC, type LegalDoc } from '../components/legalContent';
 
 interface Props {
@@ -14,14 +15,11 @@ export function LegalDocumentScreen({ doc, goBack }: Props) {
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-2">
-        <BackButton onClick={goBack} />
-        <div className="flex-1 min-w-0 pr-10">
-          <h1 className="text-center truncate" style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 17 }}>
-            {data.title}
-          </h1>
-        </div>
-      </div>
+      <PageHeader
+        title={data.title}
+        leading={<BackButton onClick={goBack} />}
+        className="mb-2"
+      />
 
       <div className="flex-1 overflow-y-auto px-5 pb-12">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
