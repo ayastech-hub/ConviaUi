@@ -76,7 +76,7 @@
 }
 
 .dark {
-  /* Dark mode — near-black, single teal accent */
+  /* Dark mode — near-black surfaces with neutral primary actions */
   --background: #161618;
   --foreground: #FAFAFA;
   --card: #1E1E22;
