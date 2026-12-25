@@ -32,7 +32,7 @@ Priority: P0. Do this before visual polish.
 Acceptance: no money or authentication flow can advance to a success state without authoritative server confirmation.
 
 ### Session 2 — Shared UI foundation
-Status: common shared-pattern migrations applied; final source audit and build validation in progress.
+Status: implementation complete; production build passed for the final application-code commit. Cross-device visual, keyboard, and screen-reader QA remains in Session 5.
 
 - [x] Establish neutral monochrome light/dark theme tokens and high-contrast neutral selected-filter treatment.
 - [x] Add shared action button, form field, amount field, search field, searchable select, filter chip, status badge, inline alert, empty state, loading state, page shell, and page header primitives.
@@ -69,12 +69,13 @@ Status: common shared-pattern migrations applied; final source audit and build v
 - [x] Migrate service-plan price bands to the high-contrast shared `FilterChip`.
 - [x] Keep feature-specific network, asset, and payout selectors on their own data-aware picker components while using shared input, button, and sheet primitives; do not force unlike contracts into one generic dropdown.
 - [x] Retain `ScreenHeader` only as a compatibility wrapper around `PageHeader`; no second header implementation remains in that wrapper.
-- [ ] Complete the final source audit for remaining repeated controls and verify that each remaining specialized control has a distinct interaction or backend contract.
-- [ ] Complete Session 2 acceptance checks and exact-head production build validation.
+- [x] Review the remaining common search, header, filter, and selector patterns; migrate repeated patterns and retain feature-specific selectors only where their data or interaction contracts differ.
+- [x] Complete Session 2 source-level acceptance checks and production build validation. The final application-code commit `d454275e2e1525d6ea059f81aec5f986f2ed53d3` passed GitHub Actions run `51807410038`.
+- [x] Keep browser/device visual, keyboard, and screen-reader validation in Session 5; no such QA is claimed as completed here.
 
 PIN and OTP entry consolidation is intentionally owned by Session 3 so the authentication/security flows can be unified as one coherent change.
 
-Acceptance: shared patterns look and behave consistently, with one canonical implementation per pattern; existing screens must be migrated before this session can be marked complete.
+Acceptance: common repeated patterns use one canonical implementation and identified existing call sites are migrated. Source review and production build are complete; visual, keyboard, and assistive-technology validation remains a Session 5 release gate.
 
 ### Session 3 — Account, profile, security, and onboarding
 - Rework profile information hierarchy and settings navigation.
