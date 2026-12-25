@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Trophy, Star, Gift, Zap, CheckCircle2 } from 'lucide-react';
 import type { Badge, RewardTask } from './rewardsData';
+import { LoadingState } from '../../../shared/components/LoadingState';
 
 interface OverviewTabProps {
   points: number;
@@ -103,9 +104,12 @@ interface TasksTabProps {
   tasks: RewardTask[];
   onClaim: (id: string) => void;
   claimingId?: string | null;
+  loading?: boolean;
 }
 
-export function TasksTab({ tasks, onClaim, claimingId }: TasksTabProps) {
+export function TasksTab({ tasks, onClaim, claimingId, loading = false }: TasksTabProps) {
+  if (loading && !tasks.length) return <LoadingState label="Loading published tasks…" />;
+
   if (!tasks.length) {
     return (
       <p className="text-center py-8 text-sm" style={{ color: 'var(--muted-foreground)' }}>
@@ -195,7 +199,9 @@ export function TasksTab({ tasks, onClaim, claimingId }: TasksTabProps) {
   );
 }
 
-export function BadgesTab({ badges }: { badges: Badge[] }) {
+export function BadgesTab({ badges, loading = false }: { badges: Badge[]; loading?: boolean }) {
+  if (loading && !badges.length) return <LoadingState label="Loading achievements…" />;
+
   if (!badges.length) {
     return (
       <p className="text-center py-8 text-sm" style={{ color: 'var(--muted-foreground)' }}>
