@@ -146,7 +146,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const rawLimits = kyc?.limitsByTier as Record<string, TierLimits> | undefined;
   const basicLimits = rawLimits?.basic;
   const topLimits = rawLimits?.top;
-  const limitsLoaded = Boolean(basicLimits?.items?.length || topLimits?.items?.length);
+  const limitsLoaded = Boolean(basicLimits?.items?.length && topLimits?.items?.length);
   const internationalTopRequirements = kyc?.requirements?.top;
   const internationalTopReady = Array.isArray(internationalTopRequirements) && internationalTopRequirements.length > 0;
 
