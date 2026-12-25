@@ -54,14 +54,6 @@ export const KYC_STEPS: KycStepDef[] = [
   { id: 'review', label: 'Review', icon: ShieldCheck },
 ];
 
-/** Nigeria Tier-1 after country: NIN/BVN → details → review (no face). */
-export const NG_TIER1_STEPS: KycStepDef[] = [
-  { id: 'country', label: 'Country', icon: Globe2 },
-  { id: 'nin', label: 'NIN', icon: BadgeCheck },
-  { id: 'personal', label: 'Details', icon: User },
-  { id: 'review', label: 'Submit', icon: ShieldCheck },
-];
-
 /** Nigeria Tier-2 upgrade: utility bill + face (country already known). */
 export const NG_TIER2_STEPS: KycStepDef[] = [
   { id: 'utility', label: 'Bill', icon: Receipt },
