@@ -28,6 +28,8 @@ import {
 import { TransactionReceipt } from '../../../shared/components/TransactionReceipt';
 import { formatTokenAmount } from '../../../shared/utils/formatAmount';
 import { PageTop } from '../../../shared/components/PageTop';
+import { SearchField } from '../../../shared/components/SearchField';
+import { EmptyState } from '../../../shared/components/EmptyState';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { useTransactions } from '../../../shared/hooks/useTransactions';
 import {
@@ -997,47 +999,12 @@ export function HistoryScreen({ goBack }: Props) {
       </div>
 
       <div className="px-5 pb-2.5">
-        <div
-          className="flex h-10 items-center gap-2.5 rounded-2xl px-3"
-          style={{
-            background: 'var(--card)',
-            border: '1px solid var(--border)',
-          }}
-        >
-          <Search
-            size={16}
-            style={{
-              color: 'var(--muted-foreground)',
-              flexShrink: 0,
-            }}
-          />
-
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search transactions"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-            style={{
-              color: 'var(--foreground)',
-              fontSize: 12,
-              fontWeight: 500,
-            }}
-          />
-
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="flex h-6 w-6 items-center justify-center rounded-full"
-              style={{ background: 'var(--muted)' }}
-            >
-              <X
-                size={13}
-                style={{ color: 'var(--muted-foreground)' }}
-              />
-            </button>
-          )}
-        </div>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder="Search transactions"
+          label="Search transactions"
+        />
       </div>
 
       <div className="relative z-30 px-5 pb-3">
@@ -1206,69 +1173,27 @@ export function HistoryScreen({ goBack }: Props) {
         )}
 
         {!loading && txs.length === 0 && (
-          <div className="flex flex-col items-center justify-center px-8 pt-14 text-center">
-            <div
-              className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl"
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              {search || hasActiveFilters ? (
-                <Search
-                  size={21}
-                  style={{ color: 'var(--muted-foreground)' }}
-                />
-              ) : (
-                <Inbox
-                  size={21}
-                  style={{ color: 'var(--muted-foreground)' }}
-                />
-              )}
-            </div>
-
-            <p
-              style={{
-                color: 'var(--foreground)',
-                fontWeight: 750,
-                fontSize: 14,
-              }}
-            >
-              {search || hasActiveFilters
-                ? 'No matching transactions'
-                : 'No activity yet'}
-            </p>
-
-            <p
-              className="mt-1 max-w-[260px]"
-              style={{
-                color: 'var(--muted-foreground)',
-                fontSize: 11.5,
-                lineHeight: 1.5,
-              }}
-            >
-              {search || hasActiveFilters
+          <EmptyState
+            className="pt-14"
+            icon={search || hasActiveFilters ? Search : Inbox}
+            title={search || hasActiveFilters ? 'No matching transactions' : 'No activity yet'}
+            description={
+              search || hasActiveFilters
                 ? 'Try a different search or clear your filters.'
-                : 'Deposits, swaps, transfers, and other wallet activity will appear here.'}
-            </p>
-
-            {(search || hasActiveFilters) && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-3 h-8 rounded-xl px-3.5"
-                style={{
-                  background: 'var(--muted)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--foreground)',
-                  fontSize: 11.5,
-                  fontWeight: 650,
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
+                : 'Deposits, swaps, transfers, and other wallet activity will appear here.'
+            }
+            action={
+              search || hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-9 rounded-xl border border-border bg-muted px-4 text-xs font-semibold text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Clear filters
+                </button>
+              ) : undefined
+            }
+          />
         )}
 
         {!loading &&
