@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, Loader } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
@@ -101,6 +101,30 @@ fontWeight: 700,
 />
 </div>
 );
+
+if (statusLoading || hasPin === null) {
+return (
+<div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
+  <ScreenHeader title={t('security.pin')} onBack={onBack} />
+  <div className="flex-1 flex flex-col items-center justify-center px-5">
+    <p style={{ color: 'var(--muted-foreground)', fontSize: 13, textAlign: 'center' }}>
+      {statusLoading ? 'Checking your existing PIN status…' : error?.message || 'PIN status is unavailable.'}
+    </p>
+    {!statusLoading && (
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.97 }}
+        onClick={() => void loadPinStatus()}
+        className="w-full max-w-sm py-3.5 rounded-[16px] mt-5"
+        style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700 }}
+      >
+        Retry
+      </motion.button>
+    )}
+  </div>
+</div>
+);
+}
 
 return (
 <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
