@@ -292,7 +292,7 @@ export function PaymentMethodsScreen({ goBack }: PaymentMethodsScreenProps) {
                 placeholder={banksLoading ? 'Loading banks…' : 'Select bank'}
                 searchPlaceholder={banksLoading ? 'Loading banks…' : `Search ${banks.length} banks…`}
                 emptyLabel="No banks are available for this country."
-                disabled={!country || banksLoading || banks.length === 0}
+                disabled={!country || banksLoading}
               />
 
               {/* Account number */}
