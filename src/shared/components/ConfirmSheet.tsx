@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton } from './AppButton';
+import { InlineAlert } from './InlineAlert';
 import {
   Sheet,
   SheetContent,
@@ -78,9 +79,9 @@ export function ConfirmSheet({
         </SheetHeader>
 
         {error && (
-          <p role="alert" aria-live="assertive" className="mt-3 text-center text-sm text-destructive">
-            {error}
-          </p>
+          <div className="mt-3">
+            <InlineAlert tone="error">{error}</InlineAlert>
+          </div>
         )}
 
         <div className="mt-5 grid grid-cols-2 gap-2.5">
