@@ -61,7 +61,7 @@ const SLIDES: PaySlide[] = [
     id: 'bills',
     label: 'BILLS & AIRTIME',
     title: 'Pay from your balance',
-    description: 'Airtime, data, power and TV in seconds.',
+    description: 'Pay supported airtime, data, power and TV providers.',
     screen: 'airtime',
     accent: 'var(--primary)',
   },
@@ -79,13 +79,13 @@ const SLIDES: PaySlide[] = [
     title: 'Get paid with a link',
     description: 'Share once. Receive when they pay.',
     screen: 'request-link',
-    accent: 'var(--positive, #16A34A)',
+    accent: 'var(--foreground)',
   },
   {
     id: 'buy',
     label: 'BUY CRYPTO',
     title: 'Fund your wallet',
-    description: 'Card or bank — crypto lands in Convia.',
+    description: 'Review the funding methods available for your account.',
     screen: 'onramp',
     accent: 'var(--foreground)',
   },
@@ -122,7 +122,7 @@ function BillsArt({ accent }: { accent: string }) {
       >
         <Zap size={8} style={{ color: accent }} />
         <span className="text-[6px] font-bold" style={{ color: 'var(--foreground)' }}>
-          LIVE
+          BILL
         </span>
       </motion.div>
     </div>
