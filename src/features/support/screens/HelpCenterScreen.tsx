@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Search, MessageCircle, X } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { allArticles, type HelpArticle } from '../components/helpcenter/articleData';
 import { CategoryGrid } from '../components/helpcenter/CategoryGrid';
 import { ArticleList } from '../components/helpcenter/ArticleList';
@@ -9,6 +9,7 @@ import { SupportAgentChat } from '../components/SupportAgentChat';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { SearchField } from '../../../shared/components/SearchField';
 
 interface HelpCenterScreenProps {
   goBack: () => void;
@@ -57,24 +58,15 @@ export function HelpCenterScreen({ goBack }: HelpCenterScreenProps) {
           <p className="mt-1 mb-3" style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
             Guides for wallet, deposits, swaps, and security — aligned with how Convia works.
           </p>
-          <div
-            className="flex items-center gap-2 px-3 py-2.5 rounded-[14px]"
-            style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
-          >
-            <Search size={16} style={{ color: 'var(--muted-foreground)' }} />
-            <input
-              placeholder="Search articles…"
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setActiveCategory(null); }}
-              className="flex-1 bg-transparent outline-none"
-              style={{ color: 'var(--foreground)', fontSize: 14 }}
-            />
-            {search && (
-              <button type="button" onClick={() => setSearch('')}>
-                <X size={16} style={{ color: 'var(--muted-foreground)' }} />
-              </button>
-            )}
-          </div>
+          <SearchField
+            value={search}
+            label="Search help articles"
+            placeholder="Search articles…"
+            onChange={(value) => {
+              setSearch(value);
+              setActiveCategory(null);
+            }}
+          />
         </div>
 
         <div
