@@ -102,7 +102,7 @@ export function ProfileCard({ onOpenProfile }: ProfileCardProps) {
                 style={{
                   background: avatarUrl
                     ? 'var(--muted)'
-                    : 'linear-gradient(160deg, #1c2422 0%, #0e1211 100%)',
+                    : 'var(--muted)',
                   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)',
                 }}
               >
