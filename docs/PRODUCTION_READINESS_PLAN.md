@@ -97,13 +97,21 @@ Status: implementation complete; corrected profile and tiered KYC UI passed the 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
 
 ### Session 4 — Wallet, money movement, and services
-Status: started after corrected Session 3 implementation and production build.
+Status: implementation in progress; source changes are undergoing final review and CI validation.
 
-- Standardize deposit, receive, withdraw, swap, on/off-ramp, bill-pay, local-payments, payment links, and transaction history.
-- Use backend-provided deposit addresses, rates, fees, limits, quotes, and transaction statuses only.
-- Remove generated addresses and demo transactions from executable user journeys.
-- Treat pending, unknown, failed, reversed, and completed as distinct states.
-- Keep money actions disabled when required backend routes or provider integrations are missing.
+- [x] Deposit and receive require an exact asset/network address; remove generic chain-family fallback and blank QR generation.
+- [x] Reject unsupported chain names instead of defaulting them to Ethereum; show only registry networks the strict resolver recognizes.
+- [x] Show minimum deposits and confirmation counts only when the backend returns them.
+- [x] Withdrawal and internal transfer use stable idempotency keys, no fabricated transaction IDs, and explicit unknown/reversed outcomes.
+- [x] Swap execution uses a stable quote idempotency key, requires an authoritative completed response, removes optimistic portfolio mutation, and blocks repeat submission after an uncertain outcome.
+- [x] On-ramp and off-ramp use backend fiat limits and quotes; remove hardcoded fallback limits, 1:1 FX, and fixed off-ramp fee calculations.
+- [x] Ramp screens distinguish completed, processing, failed, manual-review, reversed, and unknown outcomes. Country/currency is taken from the account profile/policy, not a guessed NG/NGN default.
+- [x] Bill payment providers are loaded from the backend for the selected country/service. Require a live provider and a wallet asset with an available balance before payment.
+- [x] Bill payments, invoices, and internal money actions preserve idempotency across retries and block duplicate submission when status is uncertain.
+- [x] Transaction history preserves processing, unknown, failed, reversed, and completed statuses; it no longer invents USD values or timestamps.
+- [x] Local payment settlement stays unavailable while the backend returns HTTP 503; client-estimated payment amounts are hidden.
+- [x] Record backend requirements and recovery gaps in `docs/SESSION4_BACKEND_CONTRACTS.md`.
+- [ ] Complete source audit, resolve any remaining edge cases, and validate the full Session 4 application changes with CI.
 
 Acceptance: every money journey is server-authoritative, idempotent where required, and has a recoverable pending/unknown state.
 
