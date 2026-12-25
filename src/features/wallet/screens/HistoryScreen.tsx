@@ -162,11 +162,13 @@ function groupByDay(txs: Transaction[]) {
 
 function FilterChip({
   open,
+  active = false,
   label,
   onToggle,
   children,
 }: {
   open: boolean;
+  active?: boolean;
   label: string;
   onToggle: () => void;
   children: ReactNode;
@@ -275,7 +277,7 @@ function FilterChip({
       <div className="relative flex-shrink-0">
         <SharedFilterChip
           ref={buttonRef}
-          selected={open}
+          selected={open || active}
           onClick={onToggle}
           className="h-9 gap-1.5 rounded-xl px-3"
         >
@@ -988,6 +990,7 @@ export function HistoryScreen({ goBack }: Props) {
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <FilterChip
             open={typeOpen}
+            active={typeFilter !== 'all'}
             label={typeLabel}
             onToggle={() => {
               setTypeOpen((open) => !open);
@@ -1027,6 +1030,7 @@ export function HistoryScreen({ goBack }: Props) {
 
           <FilterChip
             open={statusOpen}
+            active={statusFilter !== 'all'}
             label={statusLabel}
             onToggle={() => {
               setStatusOpen((open) => !open);
@@ -1065,31 +1069,15 @@ export function HistoryScreen({ goBack }: Props) {
             ))}
           </FilterChip>
 
-          <button
-            type="button"
+          <SharedFilterChip
+            selected={range !== '30d'}
             onClick={() => setDateOpen(true)}
-            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-xl px-3"
-            style={{
-              background:
-                range !== '30d'
-                  ? 'var(--liquid-chip-on-bg)'
-                  : 'var(--card)',
-              color:
-                range !== '30d'
-                  ? 'var(--liquid-chip-on-text)'
-                  : 'var(--foreground)',
-              border:
-                range !== '30d'
-                  ? '1px solid var(--liquid-pill-border)'
-                  : '1px solid var(--border)',
-              fontSize: 12,
-              fontWeight: 650,
-            }}
+            className="h-9 flex-shrink-0 gap-1.5 rounded-xl px-3"
           >
-            <CalendarDays size={14} style={{ opacity: 0.75 }} />
+            <CalendarDays size={14} aria-hidden="true" />
             <span className="max-w-[110px] truncate">{dateLabel}</span>
-            <ChevronDown size={13} style={{ opacity: 0.65 }} />
-          </button>
+            <ChevronDown size={13} aria-hidden="true" />
+          </SharedFilterChip>
 
           {hasActiveFilters && (
             <button
