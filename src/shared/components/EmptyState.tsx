@@ -1,9 +1,10 @@
-import type { ReactNode, ComponentType, SVGProps } from 'react';
+import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 interface EmptyStateProps {
   title: string;
   description?: string;
-  icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  icon?: LucideIcon;
   action?: ReactNode;
   className?: string;
 }
