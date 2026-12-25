@@ -377,7 +377,7 @@ export function SettingsScreen({
                 <SettingRow
                   icon={Smartphone}
                   label="Push"
-                  sub={saving === 'push' ? 'Saving…' : 'Device alerts when a push token is registered'}
+                  sub={saving === 'push' ? 'Saving…' : 'Device alerts; critical money/security alerts may still be sent'}
                   trailing={
                     <ToggleSwitch checked={prefs.push} disabled={loadingPrefs || !prefsLoaded || saving !== null} label="Push notifications" onChange={() => void setChannel('push', !prefs.push)} />
                   }
