@@ -49,14 +49,14 @@ This document defines the shared UI building blocks for screen migrations. New a
 
 ## Migration policy
 
-The components above are the canonical foundation, but adding a primitive does not mean every existing screen has been migrated. Migrate screens in Sessions 3–5. When migrating a pattern:
+The components above are the canonical foundation, but adding a primitive does not mean every existing screen has been migrated. Migrate screens in Sessions 2–5; Session 2 establishes the shared primitives and begins the first page migrations, while Sessions 3–5 continue feature-by-feature. When migrating a pattern:
 1. Identify all current call sites and variants.
 2. Preserve feature-specific behavior and API contracts.
 3. Replace duplicate markup with the canonical component.
 4. Remove the old implementation only after the last call site is migrated.
 5. Check light/dark themes, keyboard behavior, narrow screens, and loading/error states.
 
-`ScreenHeader` is retained as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. Do not remove either until all callers have been migrated and each screen's parent layout has been checked.
+`ScreenHeader` is retained as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. `HistoryScreen` uses the shared search, empty-state, page-header, and filter-chip primitives. `RequestLinkScreen` uses `PageHeader`; `VaultScreen` uses `PageShell` and `PageHeader`; `ServiceAmountInput` uses `AmountField` for custom payment amounts. Do not remove either until all callers have been migrated and each screen's parent layout has been checked.
 
 ## No-mock rule
 
