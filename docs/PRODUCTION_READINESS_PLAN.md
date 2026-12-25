@@ -45,7 +45,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate expiry preset controls to high-contrast FilterChip and remove nested interactive controls from the date picker.
 - [x] Migrate request-link loading, transaction receipt status, and unavailable Vault layout to shared primitives.
 - [x] Migrate the request-link page heading to `PageHeader`.
-- [x] Migrate History filter triggers to the shared high-contrast `FilterChip` (with forwarded ref support for anchored menus).
+- [x] Migrate History type, status, and date filters to the shared high-contrast `FilterChip`; active filters remain visually selected even when their menus are closed.
 - [x] Migrate the custom service-payment amount field to `AmountField`.
 - [x] Migrate the profile form-field component to shared `FormField`, `Input`, and `Textarea` primitives.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
