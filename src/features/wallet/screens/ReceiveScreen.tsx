@@ -50,7 +50,10 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
   const depositNetworks = useMemo(() => {
     if (!asset) return [] as string[];
     const keys = chainKeysForSymbol(asset.symbol, 'deposit');
-    if (keys.length) return keys;
+    const supported = keys.flatMap((key) => {
+      try { return [resolveChain(key).chainKey]; } catch { return []; }
+    });
+    if (supported.length) return supported;
     return (asset.chains || []).flatMap((chain) => {
       try { return [resolveChain(chain).chainKey]; } catch { return []; }
     });
