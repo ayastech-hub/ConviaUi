@@ -12,6 +12,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { ApiError } from '../../../shared/api/types';
 import * as authApi from '../../../shared/api/auth';
 import { PageTop } from '../../../shared/components/PageTop';
+import { countryFromIso, type PhoneCountry } from '../components/phoneCountries';
 
 // Native biometric login (`BiometricStep`) intentionally not imported here —
 // see the comment at the top of `../components/BiometricStep.tsx` for why.
@@ -40,7 +41,11 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     switchTab('home');
   };
   const { t } = useLanguage();
-  const { login, register } = useAuth();
+  const { login, register, setSession } = useAuth();
+  const [signupMethod, setSignupMethod] = useState<'email' | 'phone'>('email');
+  const [phoneNational, setPhoneNational] = useState('');
+  const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(() => countryFromIso('NG'));
+  const [phoneE164, setPhoneE164] = useState('');
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
@@ -71,7 +76,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
 
 
   useEffect(() => {
-    if (mode !== 'signup') return;
+    if (mode !== 'signup' || signupMethod !== 'email') return;
     const e = email.trim().toLowerCase();
     if (!e) { setEmailStatus('idle'); return; }
     if (!e.includes('@') || e.length < 5) { setEmailStatus(e.includes('@') ? 'invalid' : 'idle'); return; }
@@ -83,11 +88,11 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
         .catch(() => setEmailStatus('idle'));
     }, 450);
     return () => clearTimeout(tmr);
-  }, [email, mode]);
+  }, [email, mode, signupMethod]);
 
   // Live username availability
   useEffect(() => {
-    if (mode !== 'signup') return;
+    if (mode !== 'signup' || signupMethod !== 'email') return;
     const u = username.trim().toLowerCase();
     if (!u) {
       setUsernameStatus('idle');
@@ -105,11 +110,36 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
         .catch(() => setUsernameStatus('idle'));
     }, 400);
     return () => clearTimeout(tmr);
-  }, [username, mode]);
+  }, [username, mode, signupMethod]);
 
 
   const handleSubmit = async () => {
     setError('');
+
+    if (mode === 'signup' && signupMethod === 'phone') {
+      if (!/^\+[1-9]\d{7,14}$/.test(phoneE164)) {
+        setError('Enter a valid phone number with its country code.');
+        return;
+      }
+      if (!agreeTerms) {
+        setError('Please accept the Terms of Service to continue.');
+        return;
+      }
+      setLoading(true);
+      try {
+        await authApi.sendPhoneOtp(phoneE164);
+        setStep('otp');
+        setOtp(['', '', '', '', '', '']);
+      } catch (err) {
+        setError(err instanceof ApiError
+          ? 'Phone verification is temporarily unavailable. Please try again later.'
+          : 'Could not send the verification code. Check your connection and try again.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     if (!email || !email.includes('@')) { setError('Please enter a valid email address'); return; }
     if (mode !== 'forgot-password' && !password) { setError('Please enter your password'); return; }
 
@@ -236,8 +266,15 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     setLoading(true);
     try {
       const code = otp.join('');
-      await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
-      await completeSignup();
+      if (signupMethod === 'phone') {
+        const session = await authApi.verifyPhoneOtp(phoneE164, code);
+        setSession(session);
+        setSuccess(true);
+        setTimeout(() => finishAuth(), 300);
+      } else {
+        await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
+        await completeSignup();
+      }
     } catch (err) {
       const msg = err instanceof ApiError ? (err.body.message || err.code) : 'Verification failed';
       setError(String(msg));
@@ -248,7 +285,8 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   const handleResendOtp = async () => {
     setError('');
     try {
-      await authApi.sendEmailOtp(email.trim().toLowerCase());
+      if (signupMethod === 'phone') await authApi.sendPhoneOtp(phoneE164);
+      else await authApi.sendEmailOtp(email.trim().toLowerCase());
       setOtp(['', '', '', '', '', '']);
     } catch {
       setError('Could not resend code. Try again.');
