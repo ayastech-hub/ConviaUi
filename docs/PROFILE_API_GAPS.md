@@ -19,14 +19,13 @@ Backend route source was checked on 25 December 2026. Route handlers and service
 | Notification channel preferences | `GET/PUT /notifications/:userId/preferences`; in-app and push are exposed. Email/SMS delivery remains unavailable because providers are unconfigured. |
 | Referral code | `GET /referrals/:userId/code` |
 
-The profile endpoint returns the authenticated user's email, profile fields, freeze state, and KYC name-lock status. Login also returns the username; phone OTP verification may not return all profile fields, so the profile endpoint remains the source of truth.
+The profile endpoint returns the authenticated user's email, profile fields, freeze state, and KYC name-lock status. Email is the only active account contact/identifier; username is used for Convia user discovery and P2P requests.
 
 ## Unavailable or incomplete — do not simulate
 
 | Feature | Current state | Required contract before enabling |
 |---|---|---|
-| Phone-only profile initialization | Phone OTP verification creates a user/session but does not create a `UserProfile` row. `GET /profiles/me` and `PATCH /profiles/me` return not-found until a profile exists. | Create the profile during phone verification or add an authenticated profile-bootstrap route. |
-| Change email / phone | No complete authenticated account-linking/change flow is exposed. Email verification delivery is unconfigured and verification does not bind a new email address. | Verified add/change flow, actual delivery, ownership checks, OTP challenge, security-change policy, and recovery behavior. |
+| Change email | No complete authenticated email-change flow is exposed. Email verification delivery is unconfigured and verification does not bind a new email address. | Verified email-change flow, actual delivery, ownership checks, OTP challenge, security-change policy, and recovery behavior. Phone is not an active account identifier. |
 | Username change | Username is registration-time only. | Authenticated rename endpoint with uniqueness and reserved-name validation. |
 | Avatar upload | No authenticated avatar media-upload endpoint exists. Profile surfaces use the Convia default avatar when no saved avatar URL exists. | Add authenticated upload, file validation, storage policy, moderation/abuse handling, and persisted URL. |
 | Tiered KYC — Nigeria | Current KYC submit route accepts document and selfie URLs only. It does not validate NIN/BVN numbers or record which identity source was used for Basic. | Implement Nigeria Basic (NIN or BVN) and Nigeria Top (the opposite identity source), including identity-provider validation, DOB/name matching, face/liveness checks, consent, status, and audit records. See `docs/BACKEND_KYC_TIERS_SPEC.md`. |
@@ -47,6 +46,10 @@ The profile endpoint returns the authenticated user's email, profile fields, fre
 | Saved payment cards | Bank-account APIs exist; there is no card vault API. | Provider-backed card tokenization. Never store card data locally. |
 | Display currency preference | Current picker persists in local device storage, not through profile API. | Load/save account preference with explicit device-vs-account precedence. |
 | Theme preference | Theme selection is app-level state; account-level persistence is not confirmed. | Persist and load `themePreference` or clearly document device-only behavior. |
+
+## Dormant phone identity scope
+
+Phone-number registration, phone OTP sign-in, account phone linking, contact-based Convia user matching, and phone-number recipient discovery are excluded from the active product. Their frontend reference code is isolated under `src/features/dormant/phone/` and must not be imported into production screens or API flows. Reconsider only after explicit product approval and a fresh privacy, enumeration, abuse, and account-recovery review. Phone numbers entered as third-party airtime/data beneficiaries or supported mobile-money payout destinations remain provider-specific payment details, not Convia account identifiers.
 
 ## Security and behavior rules
 
