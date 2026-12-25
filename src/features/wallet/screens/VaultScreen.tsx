@@ -1,6 +1,8 @@
 import { ShieldAlert } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageShell } from '../../../shared/components/PageShell';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface Props {
   goBack: () => void;
@@ -8,16 +10,10 @@ interface Props {
 
 export function VaultScreen({ goBack }: Props) {
   return (
-    <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
+    <PageShell scrollable={false} contentClassName="flex flex-col">
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton onClick={goBack} />
-        <h1 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22 }}>
-          Dollar Vault
-        </h1>
-      </div>
-
-      <div className="flex-1 flex items-center justify-center px-5 pb-12">
+      <PageHeader title="Dollar Vault" leading={<BackButton onClick={goBack} />} />
+      <div className="flex flex-1 items-center justify-center px-5 pb-12">
         <div
           className="w-full max-w-md rounded-[24px] p-6 text-center"
           style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
@@ -39,6 +35,6 @@ export function VaultScreen({ goBack }: Props) {
           </p>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
