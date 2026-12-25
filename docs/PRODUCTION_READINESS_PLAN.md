@@ -57,7 +57,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate Help Center search to the shared SearchField.
 - [x] Migrate Help Center search and primary support CTA to shared SearchField and AppButton.
 - [x] Migrate session revocation to ConfirmSheet; failed revocation keeps the confirmation open.
-- [x] Migrate password update actions to AppButton.
+- [x] Migrate password update actions and labeled password fields to AppButton, FormField and the shared Input.
 - [x] Migrate Notifications empty state to EmptyState.
 - [x] Remove the hardcoded three-day rewards streak; backend explicitly retires daily-login rewards with HTTP 410.
 - [x] Remove silent empty-list/zero-points fallbacks on Rewards API failures and show a retryable error instead.
