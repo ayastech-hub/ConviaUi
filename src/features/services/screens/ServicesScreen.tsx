@@ -401,7 +401,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       });
       setStep('success');
     } catch (err) {
-      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 409) {
         billIdempotencyRef.current = null;
         if (err.code?.includes('pin') || /pin/i.test(err.message)) {
           setPinError(err.message || 'Incorrect PIN');
