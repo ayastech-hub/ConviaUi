@@ -78,8 +78,13 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
       setOrig(next);
       setNameLocked(Boolean(p.nameLocked) || p.kycStatus === 'approved');
     } catch (err) {
-      if (err instanceof ApiError) setProfileLoadError(err.body.message || err.message);
-      else setProfileLoadError('Could not load your profile. Check your connection and try again.');
+      if (err instanceof ApiError && err.code === 'not_found') {
+        setProfileLoadError('Your account profile has not been initialized yet. Profile editing is unavailable until the account profile setup service is enabled.');
+      } else if (err instanceof ApiError) {
+        setProfileLoadError(err.body.message || err.message);
+      } else {
+        setProfileLoadError('Could not load your profile. Check your connection and try again.');
+      }
     } finally {
       setLoading(false);
     }
