@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { CheckCircle2, Receipt } from 'lucide-react';
+import { CheckCircle2, Receipt, Clock3, XCircle } from 'lucide-react';
 import type { Transaction } from '../../../../shared/data/mockData';
 import { TransactionReceipt } from '../../../../shared/components/TransactionReceipt';
 import { PageTop } from '../../../../shared/components/PageTop';
@@ -22,23 +22,23 @@ export function WithdrawSuccessView({
   amount, symbol, address, chain, receiptTx, showReceipt, onShowReceipt, onCloseReceipt, onDone,
 }: WithdrawSuccessViewProps) {
   const { t } = useLanguage();
+  const completed = receiptTx?.status === 'confirmed';
+  const failed = receiptTx?.status === 'failed';
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
       <div className="flex-1 flex flex-col items-center justify-center px-5">
       <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center w-full">
         <div className="w-24 h-24 rounded-full mx-auto mb-6 flex items-center justify-center" style={{ background: 'var(--muted)' }}>
-          <CheckCircle2 size={52} style={{ color: 'var(--positive)' }} />
+          {completed ? <CheckCircle2 size={52} style={{ color: 'var(--positive)' }} /> : failed ? <XCircle size={52} style={{ color: 'var(--destructive)' }} /> : <Clock3 size={52} style={{ color: 'var(--muted-foreground)' }} />}
         </div>
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, marginBottom: 8, fontSize: 22 }}>{receiptTx?.status === 'pending' || !receiptTx?.hash ? 'Withdrawal submitted' : t('withdraw.submitted')}</h2>
+        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, marginBottom: 8, fontSize: 22 }}>{completed ? t('withdraw.submitted') : failed ? 'Withdrawal failed' : 'Withdrawal submitted'}</h2>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 14, marginBottom: 4 }}>{amount} {symbol} · {chain}</p>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontFamily: 'monospace', marginBottom: 4 }}>
           {address.length > 24 ? `${address.slice(0, 14)}…${address.slice(-8)}` : address}
         </p>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginBottom: 28 }}>
-          {receiptTx?.status === 'pending' || !receiptTx?.hash
-            ? 'Processing on-chain. You will be notified when it completes.'
-            : 'Broadcast submitted.'}
+          {completed ? 'The withdrawal has been confirmed.' : failed ? 'The withdrawal could not be completed. Check your transaction history for details.' : 'Processing on-chain. You will be notified when it completes.'}
         </p>
 
         <motion.button
