@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { LoadingState } from '../../../shared/components/LoadingState';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { QRCodeDisplay } from '../../../shared/components/QRCodeDisplay';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
@@ -1159,31 +1160,8 @@ function Detail({
 function DetailLoading() {
   return (
     <div className="px-5 pb-14">
-      <div
-        className="rounded-[28px] p-5"
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-        }}
-      >
-        <div className="flex justify-center py-20">
-          <div className="text-center">
-            <Loader2
-              size={24}
-              className="animate-spin mx-auto"
-              style={{ color: 'var(--primary)' }}
-            />
-            <p
-              className="mt-3"
-              style={{
-                color: 'var(--muted-foreground)',
-                fontSize: 12,
-              }}
-            >
-              Loading invoice...
-            </p>
-          </div>
-        </div>
+      <div className="rounded-[28px] border border-border bg-card p-5">
+        <LoadingState label="Loading invoice…" className="min-h-[220px]" />
       </div>
     </div>
   );
