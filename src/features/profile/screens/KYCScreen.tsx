@@ -9,7 +9,7 @@ import { COUNTRIES, type Country } from '../components/kyc/types';
 
 type NigerianId = 'nin' | 'bvn';
 type InternationalId = 'passport' | 'national_id' | 'drivers_license';
-type LocalFile = { name: string; type: string; size: number; dataUrl: string };
+type LocalFile = File;
 type TierLimits = { currency?: string; items?: Array<{ key?: string; label: string; value: string | number; currency?: string; period?: string }> };
 
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -43,15 +43,8 @@ function FilePicker({ label, description, file, onChange }: {
       setError('Choose a JPG, PNG or PDF file.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onChange({ name: selected.name, type: selected.type, size: selected.size, dataUrl: reader.result });
-        setError('');
-      }
-    };
-    reader.onerror = () => setError('Could not read this file. Try another one.');
-    reader.readAsDataURL(selected);
+    onChange(selected);
+    setError('');
   };
   return (
     <div className="mb-4">
