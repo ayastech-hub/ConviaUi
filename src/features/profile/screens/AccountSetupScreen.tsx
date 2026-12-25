@@ -1,12 +1,9 @@
-import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Lock, Landmark, ShieldCheck } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
-import { SetPinFullScreen } from '../../../shared/components/PinFullScreen';
 import { useAccountSetup, type SetupStepId } from '../../../shared/hooks/useAccountSetup';
-import { useAuth } from '../../../shared/context/AuthContext';
 import type { Screen } from '../../../shared/data/mockData';
 
 interface Props {
@@ -21,7 +18,6 @@ const ICONS: Record<SetupStepId, typeof Lock> = {
 };
 
 export function AccountSetupScreen({ goBack, navigate }: Props) {
-  const { userId } = useAuth();
   const {
     steps,
     percent,
@@ -33,7 +29,6 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
     nextIncomplete,
     refresh,
   } = useAccountSetup();
-  const [showSetPin, setShowSetPin] = useState(false);
 
   const runNext = () => {
     if (allDone || !nextIncomplete) {
@@ -49,7 +44,7 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
       return;
     }
     if (nextIncomplete.id === 'pin') {
-      setShowSetPin(true);
+      navigate('security');
     }
   };
 
@@ -186,21 +181,7 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
           {nextLabel}
         </motion.button>
       </div>
-
-      {userId && (
-        <SetPinFullScreen
-          open={showSetPin}
-          userId={userId}
-          onClose={() => {
-            setShowSetPin(false);
-            refresh();
-          }}
-          onComplete={() => {
-            setShowSetPin(false);
-            refresh();
-          }}
-        />
-      )}
+}
     </div>
   );
 }
