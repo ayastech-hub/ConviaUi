@@ -41,6 +41,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Make the toast context fail clearly when its provider is missing; keep one mounted toast host.
 - [x] Document component usage, accessibility, responsive, and no-mock rules in docs/DESIGN_SYSTEM.md.
 - [x] Migrate History search, empty state, and page header to shared primitives.
+- [x] Make legacy ScreenHeader delegate to canonical PageHeader while preserving its existing API and layout spacing.
 - [x] Migrate expiry preset controls to high-contrast FilterChip and remove nested interactive controls from the date picker.
 - [x] Migrate request-link loading, transaction receipt status, and unavailable Vault layout to shared primitives.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
@@ -137,6 +138,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - Migrated ConfirmSheet to the Radix sheet primitive, shared action buttons, and persistent inline errors.
 - Updated ListRow so its action button and trailing control are separate interactive elements.
 - Migrated History search, empty state, and header; expiry preset controls; request-link loading; receipt status; and unavailable Vault layout.
+- Made ScreenHeader a compatibility wrapper around PageHeader so existing screens share the same heading implementation.
 - Kept ToastProvider as the single mounted toast host and removed its silent no-op fallback when the provider is missing.
 
 ## Session 1 changes already applied
