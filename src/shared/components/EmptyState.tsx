@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { cn } from './ui/utils';
 
 interface EmptyStateProps {
   title: string;
@@ -18,9 +19,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <section
-      className={['flex min-h-[220px] flex-col items-center justify-center px-6 py-10 text-center', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={cn('flex min-h-[220px] flex-col items-center justify-center px-6 py-10 text-center', className)}
       aria-live="polite"
     >
       {Icon && (
