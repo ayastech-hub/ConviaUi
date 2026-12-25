@@ -280,7 +280,7 @@ Reuse existing off-ramp/swap settlement legs; source account is `VAULT_USDT` not
 ## 9. Frontend contract
 
 Client already expects the shapes in `src/shared/api/vault.ts`.  
-Mock handlers under MSW/client mock path `/vault` for local demo.
+No mock handler or simulated vault balance is permitted. Keep the vault UI unavailable until the real backend routes and response contracts are implemented and verified.
 
 ---
 
