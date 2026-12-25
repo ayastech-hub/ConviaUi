@@ -177,6 +177,11 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
 
   const placeOrder = async () => {
     if (!userId || !gates.canOnramp) return;
+    const customerEmail = authEmail || profile?.email || '';
+    if (!customerEmail.includes('@')) {
+      setApiError({ message: 'Add an email address to your profile before creating a payment order.' });
+      return;
+    }
     setSubmitting(true);
     setApiError(null);
     setPaymentOutcome('processing');
@@ -197,8 +202,8 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
             action,
             amount: action.amount || payment.amount || fiatAmount,
             currency: action.currency || payment.currency || fiatCurrency,
-            email: authEmail || `${userId}@users.convia.app`,
-            customerName: 'Convia User',
+            email: customerEmail,
+            customerName: profile?.displayName || undefined,
             description: `Buy ${selectedAsset.symbol}`,
           });
           if (inline.status === 'error') {
@@ -253,7 +258,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
 
       const res = await fiatApi.localOnrampOrder({
         userId,
-        email: authEmail || `${userId}@users.convia.app`,
+        email: customerEmail,
         fiatCurrency,
         fiatAmount,
         toAsset: selectedAsset.symbol,
