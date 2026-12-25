@@ -8,6 +8,9 @@ import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { SearchableSelect } from '../../../shared/components/SearchableSelect';
+import { FormField } from '../../../shared/components/FormField';
+import { AppButton } from '../../../shared/components/AppButton';
+import { Input } from '../../../shared/components/ui/input';
 import { useBanksForCountry } from '../../../shared/hooks/useSupportedCountries';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { useLanguage } from '../../../shared/context/LanguageContext';
@@ -295,38 +298,30 @@ export function PaymentMethodsScreen({ goBack }: PaymentMethodsScreenProps) {
                 disabled={!country || banksLoading}
               />
 
-              {/* Account number */}
-              <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
-                Account number
-              </p>
-              <input
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value.replace(/\s/g, ''))}
-                placeholder="Enter account number"
-                inputMode="numeric"
-                className="w-full mb-6 px-4 h-12 rounded-2xl outline-none"
-                style={{
-                  background: 'var(--muted)',
-                  color: 'var(--foreground)',
-                  border: '1px solid var(--border)',
-                  fontSize: 15,
-                }}
-              />
+              <div className="mb-6">
+                <FormField label="Account number" htmlFor="payout-account-number">
+                  <Input
+                    id="payout-account-number"
+                    value={accountNumber}
+                    onChange={(event) => setAccountNumber(event.target.value.replace(/\s/g, ''))}
+                    placeholder="Enter account number"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="h-12 rounded-2xl border-input bg-input-background px-4 text-[15px]"
+                  />
+                </FormField>
+              </div>
 
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                disabled={saving || !canAdd}
+              <AppButton
+                type="button"
+                loading={saving}
+                loadingLabel="Saving…"
+                disabled={!canAdd}
                 onClick={() => void handleAdd()}
-                className="w-full h-12 rounded-full"
-                style={{
-                  background: 'var(--primary)',
-                  color: 'var(--primary-foreground)',
-                  fontWeight: 700,
-                  opacity: saving || !canAdd ? 0.45 : 1,
-                }}
+                className="w-full rounded-full"
               >
-                {saving ? 'Saving…' : 'Save bank account'}
-              </motion.button>
+                Save bank account
+              </AppButton>
             </motion.div>
           </motion.div>
         )}
