@@ -169,7 +169,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Remove hardcoded withdrawal minimum fallbacks; require a verified backend minimum and a current network fee quote before allowing the on-chain withdrawal flow to continue.
 - [ ] Complete the full source-level audit for any remaining mock/demo UI and executable mock fallbacks. Initial repository path audit confirms there are no mock/MSW directories, no runtime mock-mode helper, no mock environment flags, and no demo credentials in README. The only remaining path containing `mock` is the legacy-named `src/shared/data/mockData.ts`, which has been inspected and contains domain types only. Continue reviewing feature-level fallback branches before marking this complete.
 - [ ] Complete Session 1 acceptance checks.
-- [ ] Complete Session 2 migrations and acceptance checks.
+- [x] Complete Session 2 source migrations and acceptance checks; production build passed on the final application-code commit. Cross-device visual, keyboard, and screen-reader QA remains in Session 5.
 - [ ] Complete Sessions 3–5 in order.
 - [ ] Run TypeScript, production build, automated tests, and device/browser QA.
 
