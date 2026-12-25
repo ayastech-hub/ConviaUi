@@ -23,7 +23,7 @@ This document defines the shared UI building blocks for screen migrations. New a
 | Form label, hint, validation | `FormField` | Associate labels and messages with the input using `htmlFor` and `aria-describedby`. |
 | Decimal amount input | `AmountField` | Keep the value as user-entered text; parse and validate it in the feature/domain layer. |
 | Search | `SearchField` | Provide an accessible label and an explicit clear action. |
-| Searchable dropdown | `SearchableSelect` | Use backend-supplied options; expose loading, disabled, selected, and empty states. Never invent fallback options. |
+| Select/dropdown | Feature-specific picker built on the shared input, button, and sheet primitives | Use backend-supplied options; expose loading, disabled, selected, and empty states. Never invent fallback options. Consolidate repeated picker patterns when they share the same data and interaction contract. |
 | Filter option | `FilterChip` | Use `aria-pressed`; selected state is high-contrast neutral, not an accent-coloured fill. |
 | Transaction/account state | `StatusBadge` | Use explicit status values; processing, pending, failed, reversed, and completed remain distinct. |
 | Persistent feedback | `InlineAlert` | Use for actionable or important messages that must remain visible. |
