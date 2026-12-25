@@ -59,7 +59,7 @@ function maskEmail(email?: string | null) {
 
 /** Clean Bitget-style row: bare icon, no chip, no trailing chevron. */
 function SettingRow({
-  icon: Icon,
+  icon,
   label,
   sub,
   onClick,
@@ -74,26 +74,15 @@ function SettingRow({
   last?: boolean;
 }) {
   return (
-    <motion.button
-      type="button"
-      whileTap={onClick ? { scale: 0.99 } : undefined}
+    <ListRow
+      icon={icon}
+      label={label}
+      desc={sub}
       onClick={onClick}
-      disabled={!onClick && !trailing}
-      className="w-full flex items-center gap-3.5 px-4 py-3.5 text-left"
-      style={{
-        borderBottom: last ? undefined : '1px solid color-mix(in oklab, var(--border) 80%, transparent)',
-        background: 'transparent',
-      }}
-    >
-      <Icon size={20} strokeWidth={1.85} style={{ color: 'var(--foreground)', flexShrink: 0 }} />
-      <div className="flex-1 min-w-0">
-        <p style={{ color: 'var(--foreground)', fontWeight: 500, fontSize: 15, lineHeight: 1.25 }}>{label}</p>
-        {sub ? (
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5, marginTop: 3, lineHeight: 1.3 }}>{sub}</p>
-        ) : null}
-      </div>
-      {trailing}
-    </motion.button>
+      trailing={trailing}
+      iconSize={20}
+      className={last ? undefined : 'border-b border-border'}
+    />
   );
 }
 
