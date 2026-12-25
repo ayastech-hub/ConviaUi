@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Calendar,
   Send,
   RefreshCw,
   CheckCircle2,
@@ -13,7 +12,7 @@ import {
 } from 'lucide-react';
 import { ReferralModal } from '../../../shared/components/ReferralModal';
 import type { RewardTask, Badge } from '../components/rewardsData';
-import { PointsCard } from '../components/PointsAndStreakCards';
+import { PointsCard } from '../components/PointsCard';
 import { OverviewTab, TasksTab, BadgesTab } from '../components/RewardsTabs';
 import { useAuth } from '../../../shared/context/AuthContext';
 import * as rewardsApi from '../../../shared/api/rewards';
@@ -38,7 +37,6 @@ const ICON_BY_TYPE: Record<string, LucideIcon> = {
   social: RefreshCw,
   swap: RefreshCw,
   kyc: CheckCircle2,
-  daily_login: Calendar,
 };
 
 export function RewardsScreen({ goBack }: RewardsScreenProps) {
