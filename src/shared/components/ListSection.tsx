@@ -1,16 +1,18 @@
 import { Children, useId, type ReactNode } from 'react';
+import { cn } from './ui/utils';
 
 interface ListSectionProps {
   title?: string;
   children: ReactNode;
+  className?: string;
 }
 
-export function ListSection({ title, children }: ListSectionProps) {
+export function ListSection({ title, children, className }: ListSectionProps) {
   const headingId = useId();
   const items = Children.toArray(children);
 
   return (
-    <section className="mb-5" aria-labelledby={title ? headingId : undefined}>
+    <section className={cn("mb-5", className)} aria-labelledby={title ? headingId : undefined}>
       {title && (
         <h2
           id={headingId}
