@@ -15,7 +15,7 @@ interface OnRampReviewStepProps {
   fee: number;
   newCard: NewCardDraft;
   setNewCard: (c: NewCardDraft) => void;
-  /** Preview bank transfer destination (mock/API). */
+  /** Bank transfer destination returned by the payment provider. */
   bankPreview?: {
     bankName?: string;
     accountName?: string;
@@ -53,12 +53,7 @@ export function OnRampReviewStep({
     }
   };
 
-  const bank = bankPreview || {
-    bankName: 'Provider bank',
-    accountName: 'Convia Payments',
-    accountNumber: '—',
-    reference: 'Shown after confirm',
-  };
+  const bank = bankPreview;
 
   // Card PAN never collected in Convia — provider hosted / redirect after confirm
   const cardOk = true;
@@ -102,43 +97,51 @@ export function OnRampReviewStep({
             <Building2 size={16} style={{ color: 'var(--foreground)' }} />
             <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }}>Bank transfer</p>
           </div>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginBottom: 12, lineHeight: 1.4 }}>
-            Transfer exactly this amount. Final account details appear after you confirm.
-          </p>
-          {(
-            [
-              ['Bank', bank.bankName],
-              ['Account name', bank.accountName],
-              ['Account number', bank.accountNumber],
-              ['Reference', bank.reference],
-              ['Amount', `${currency.symbol}${Number(amount).toLocaleString()}`],
-            ] as const
-          ).map(([label, value]) => (
-            <div
-              key={label}
-              className="flex items-center justify-between py-2.5"
-              style={{ borderTop: '1px solid var(--border)' }}
-            >
-              <div className="min-w-0">
-                <p style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>{label}</p>
-                <p style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 14 }}>{value || '—'}</p>
-              </div>
-              {value && value !== '—' && value !== 'Shown after confirm' && (
-                <button
-                  type="button"
-                  onClick={() => copy(label, value)}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'var(--muted)' }}
+          {bank ? (
+            <>
+              <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginBottom: 12, lineHeight: 1.4 }}>
+                Transfer only to the account details returned by the payment provider.
+              </p>
+              {(
+                [
+                  ['Bank', bank.bankName],
+                  ['Account name', bank.accountName],
+                  ['Account number', bank.accountNumber],
+                  ['Reference', bank.reference],
+                  ['Amount', `${currency.symbol}${Number(amount).toLocaleString()}`],
+                ] as const
+              ).map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between py-2.5"
+                  style={{ borderTop: '1px solid var(--border)' }}
                 >
-                  {copied === label ? (
-                    <Check size={14} style={{ color: 'var(--primary)' }} />
-                  ) : (
-                    <Copy size={14} style={{ color: 'var(--muted-foreground)' }} />
+                  <div className="min-w-0">
+                    <p style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>{label}</p>
+                    <p style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 14 }}>{value || '—'}</p>
+                  </div>
+                  {value && (
+                    <button
+                      type="button"
+                      onClick={() => copy(label, value)}
+                      className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'var(--muted)' }}
+                    >
+                      {copied === label ? (
+                        <Check size={14} style={{ color: 'var(--primary)' }} />
+                      ) : (
+                        <Copy size={14} style={{ color: 'var(--muted-foreground)' }} />
+                      )}
+                    </button>
                   )}
-                </button>
-              )}
-            </div>
-          ))}
+                </div>
+              ))}
+            </>
+          ) : (
+            <p style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.5 }}>
+              The payment provider will return verified transfer details when the order is created. No account details are available yet.
+            </p>
+          )}
         </div>
       )}
 
