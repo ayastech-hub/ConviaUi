@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
+import { cn } from './ui/utils';
 
 interface LoadingStateProps {
   label?: string;
@@ -13,9 +14,7 @@ export function LoadingState({
 }: LoadingStateProps) {
   return (
     <div
-      className={['flex min-h-[160px] flex-col items-center justify-center gap-3 px-5 py-8 text-center', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={cn('flex min-h-[160px] flex-col items-center justify-center gap-3 px-5 py-8 text-center', className)}
       role="status"
       aria-live="polite"
     >
