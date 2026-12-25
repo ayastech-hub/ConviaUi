@@ -48,9 +48,9 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   const [tasks, setTasks] = useState<RewardTask[]>([]);
   const [referralCode, setReferralCode] = useState('');
   const [referralShare, setReferralShare] = useState('');
-  const [referredCount, setReferredCount] = useState(0);
-  const [verifiedCount, setVerifiedCount] = useState(0);
-  const [unverifiedCount, setUnverifiedCount] = useState(0);
+  const [referredCount, setReferredCount] = useState<number | null>(null);
+  const [verifiedCount, setVerifiedCount] = useState<number | null>(null);
+  const [unverifiedCount, setUnverifiedCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(Boolean(userId));
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [badges, setBadges] = useState<Badge[]>([])
@@ -83,7 +83,16 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
         throw new Error('The rewards service did not return a valid points balance.');
       }
       setPoints(Number(rawPoints));
-      const live: RewardTask[] = (taskRes.tasks || []).map((t) => {
+      if (!taskRes || !Array.isArray(taskRes.tasks)) {
+        throw new Error('The rewards service returned an unsupported task list.');
+      }
+      if (!badgeRes || !Array.isArray(badgeRes.badges)) {
+        throw new Error('The rewards service returned an unsupported badge list.');
+      }
+      if (!codeRes || typeof codeRes.code !== 'string' || !codeRes.code.trim()) {
+        throw new Error('Your referral code is not available yet.');
+      }
+      const live: RewardTask[] = taskRes.tasks.map((t) => {
         const canClaim = !!t.canClaim;
         return {
           id: t.id,
@@ -98,7 +107,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
         };
       });
       setTasks(live);
-      if (badgeRes?.badges) {
+      {
         const iconFor = (key: string): LucideIcon => {
           if (key.includes('kyc')) return ShieldCheck;
           if (key.includes('referral')) return Handshake;
@@ -116,22 +125,27 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
         );
       }
 
-      if (codeRes?.code) {
-        setReferralCode(codeRes.code);
-        setReferralShare(codeRes.shareUrl || `https://convia.app/ref/${codeRes.code}`);
-      }
-      if (statsRes) {
-        const s = statsRes as {
-          referralCount?: number;
-          referredCount?: number;
-          verifiedCount?: number;
-          unverifiedCount?: number;
-          count?: number;
-        };
-        setReferredCount(Number(s.referralCount ?? s.referredCount ?? s.count ?? 0));
-        setVerifiedCount(Number(s.verifiedCount ?? 0));
-        setUnverifiedCount(Number(s.unverifiedCount ?? 0));
-      }
+      setReferralCode(codeRes.code);
+      setReferralShare(typeof codeRes.shareUrl === 'string' && codeRes.shareUrl
+        ? codeRes.shareUrl
+        : `https://convia.app/ref/${codeRes.code}`);
+
+      const stats = statsRes as {
+        referralCount?: unknown;
+        referredCount?: unknown;
+        verifiedCount?: unknown;
+        unverifiedCount?: unknown;
+        count?: unknown;
+      };
+      const countOrUnavailable = (...values: unknown[]): number | null => {
+        const value = values.find((item) => item !== undefined && item !== null && item !== '');
+        if (value === undefined) return null;
+        const count = Number(value);
+        return Number.isFinite(count) && count >= 0 ? count : null;
+      };
+      setReferredCount(countOrUnavailable(stats?.referralCount, stats?.referredCount, stats?.count));
+      setVerifiedCount(countOrUnavailable(stats?.verifiedCount));
+      setUnverifiedCount(countOrUnavailable(stats?.unverifiedCount));
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Rewards could not be loaded. Please try again.');
     } finally {
@@ -161,7 +175,11 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
     setClaimingId(id);
     try {
       const res = await rewardsApi.claimRewardTask(userId, id);
-      setPoints((p) => p + (res.points || 0));
+      if (!res || res.claimed !== true || !Number.isFinite(Number(res.points)) || Number(res.points) < 0) {
+        throw new Error('The rewards service did not confirm this claim with a valid points amount.');
+      }
+      const awardedPoints = Number(res.points);
+      setPoints((current) => current === null ? null : current + awardedPoints);
       setTasks((prev) =>
         prev.map((t) =>
           t.id === id
@@ -169,8 +187,9 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
             : t,
         ),
       );
-      const usdt = res.usdtCredited && Number(res.usdtCredited) > 0 ? ` · +${res.usdtCredited} USDT` : '';
-      showToast(`Claimed +${res.points || 0} pts${usdt}`, 'success');
+      const usdtAmount = res.usdtCredited == null ? NaN : Number(res.usdtCredited);
+      const usdt = Number.isFinite(usdtAmount) && usdtAmount > 0 ? ` · +${usdtAmount} USDT` : '';
+      showToast(`Claimed +${awardedPoints} pts${usdt}`, 'success');
       void refresh();
     } catch (e) {
       const msg =
