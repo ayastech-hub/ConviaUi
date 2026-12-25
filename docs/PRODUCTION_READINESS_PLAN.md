@@ -48,6 +48,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate History type, status, and date filters to the shared high-contrast `FilterChip`; active filters remain visually selected even when their menus are closed.
 - [x] Migrate the custom service-payment amount field to `AmountField`.
 - [x] Migrate the profile form-field component to shared `FormField`, `Input`, and `Textarea` primitives.
+- [x] Migrate About, Help Center, and Rates page headings to `PageHeader`.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
