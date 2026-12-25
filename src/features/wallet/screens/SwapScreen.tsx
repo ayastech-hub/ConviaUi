@@ -378,6 +378,7 @@ export function SwapScreen({ goBack, navigate, presetSymbol }: SwapScreenProps) 
         apiError &&
         apiError.status >= 400 &&
         apiError.status < 500 &&
+        apiError.status !== 409 &&
         code !== 'quote_consumed',
       );
       if (definitiveRejection) {
