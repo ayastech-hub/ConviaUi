@@ -24,7 +24,7 @@ Source of truth (in priority order): route handlers → services → README:
 
 | UI feature | Primary endpoints |
 |---|---|
-| Onboarding / Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/phone/*`, `/auth/email/*`, `/auth/mfa/*` |
+| Onboarding / Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/email/*`, `/auth/mfa/*` |
 | Profile / Settings | `/profiles/me`, `/profiles/:username`, `/profiles/check-username` |
 | Home / Portfolio | `/portfolio/:userId`, `/wallets/:userId/balances`, price feeds via portfolio |
 | Wallet addresses / deposit | `/wallets/:userId/addresses`, `/wallets/:userId/deposit-info` |
@@ -54,8 +54,6 @@ Social, OTC, and trading order-book routes may still appear in older README sect
 | `POST` | `/auth/logout` | `{ sessionId }` → `204` |
 | `GET` | `/auth/oauth/:provider?redirectTo=` | `{ url }` redirect target |
 | `POST` | `/auth/magic-link` | `{ email }` → `202` |
-| `POST` | `/auth/phone/send-otp` | `{ phone }` → `202` |
-| `POST` | `/auth/phone/verify-otp` | `{ phone, code }` → session tokens |
 | `GET` | `/auth/session` | Bearer → `{ userId }` |
 | `POST` | `/auth/mfa/enroll` | `{ userId }` → TOTP secret / QR payload |
 | `POST` | `/auth/mfa/confirm` | `{ userId, code }` |
@@ -67,6 +65,8 @@ Social, OTC, and trading order-book routes may still appear in older README sect
 Register provisions **four** custodial chain addresses (EVM, Solana, Bitcoin, Tron), starter ledger accounts, portfolio shell, and a welcome notification in one call.
 
 ---
+
+Phone OTP backend endpoints are intentionally dormant and are not called by the active frontend. Their preserved client adapter is isolated under `src/features/dormant/phone/`; do not expose these routes without a new product and security review.
 
 ## 2. Profiles — `/profiles/*`
 
