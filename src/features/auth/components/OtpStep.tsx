@@ -11,7 +11,7 @@ interface OtpStepProps {
   onResend?: () => void;
 }
 
-/** 6-digit email OTP after credentials on signup. */
+/** Six-digit verification step for email or phone signup. */
 export function OtpStep({ destination, channel, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
   return (
     <motion.div key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
