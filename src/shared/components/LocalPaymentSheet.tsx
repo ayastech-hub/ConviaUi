@@ -14,6 +14,7 @@ type Props = {
   purposeRef?: string;
   onPaid: (info: { paymentId?: string; legs: { asset: string; cryptoAmount: string }[] }) => void;
   onCancel: () => void;
+  settlementAvailable?: boolean;
 };
 
 const PREFERRED = ['USDT', 'USDC', 'ETH', 'BTC'];
@@ -25,6 +26,7 @@ export function LocalPaymentSheet({
   purposeRef,
   onPaid,
   onCancel,
+  settlementAvailable = false,
 }: Props) {
   const { assets } = useWalletAssets();
   const { currency } = useCurrency();
@@ -67,6 +69,10 @@ export function LocalPaymentSheet({
 
   const confirm = async () => {
     setError('');
+    if (!settlementAvailable) {
+      setError('Local payments are unavailable until a live payment provider is connected.');
+      return;
+    }
     if (preview.shortfallFiat > 0.01) {
       setError(`Need ${symbol}${preview.shortfallFiat.toFixed(2)} more — enable a fallback or top up.`);
       return;
@@ -236,6 +242,12 @@ export function LocalPaymentSheet({
           </div>
         )}
 
+        {!settlementAvailable && (
+          <p role="status" style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 10 }}>
+            Local payment settlement is not available yet.
+          </p>
+        )}
+
         {error && (
           <p style={{ color: 'var(--destructive)', fontSize: 13, marginTop: 10, fontWeight: 600 }}>{error}</p>
         )}
@@ -251,17 +263,17 @@ export function LocalPaymentSheet({
           </button>
           <button
             type="button"
-            disabled={busy || !!processingPaymentId || submissionUncertain || preview.shortfallFiat > 0.01}
+            disabled={!settlementAvailable || busy || !!processingPaymentId || submissionUncertain || preview.shortfallFiat > 0.01}
             onClick={() => void confirm()}
             className="flex-[1.4] h-12 rounded-full font-bold text-[14px] flex items-center justify-center gap-2"
             style={{
               background: 'var(--primary)',
               color: 'var(--primary-foreground)',
-              opacity: busy || processingPaymentId || submissionUncertain || preview.shortfallFiat > 0.01 ? 0.55 : 1,
+              opacity: !settlementAvailable || busy || processingPaymentId || submissionUncertain || preview.shortfallFiat > 0.01 ? 0.55 : 1,
             }}
           >
             {(busy || processingPaymentId) && <Loader size={16} className="animate-spin" />}
-            {processingPaymentId ? 'Awaiting confirmation' : submissionUncertain ? 'Check transaction history' : `Confirm ${symbol}`}
+            {!settlementAvailable ? 'Unavailable' : processingPaymentId ? 'Awaiting confirmation' : submissionUncertain ? 'Check transaction history' : `Confirm ${symbol}`}
             {!processingPaymentId && !submissionUncertain && fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </button>
         </div>
