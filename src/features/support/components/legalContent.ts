@@ -121,7 +121,7 @@ export const PRIVACY_DOC: LegalDoc = {
     {
       title: '2. Data we collect',
       body: [
-        'Account data: email, username, phone (if provided), password hashes via our auth provider, and profile fields you choose.',
+        'Account data: email, username, password hashes via our authentication provider, and profile fields you choose. Phone numbers entered for airtime/data beneficiaries or supported mobile-money payouts are processed only as transaction destination details.',
         'Identity data: when you complete KYC — name, date of birth, address, government ID details, and related verification results.',
         'Financial activity: ledger balances, deposits, withdrawals, swaps, bill payments, device and session metadata needed for security.',
         'Technical data: app version, device type, IP address, approximate location (e.g. country from IP), and diagnostics.',
