@@ -78,7 +78,7 @@ PIN and OTP entry consolidation is intentionally owned by Session 3 so the authe
 Acceptance: common repeated patterns use one canonical implementation and identified existing call sites are migrated. Source review and production build are complete; visual, keyboard, and assistive-technology validation remains a Session 5 release gate.
 
 ### Session 3 — Account, profile, security, and onboarding
-Status: implementation complete; corrected profile and tiered KYC UI passed the production bundle build at commit `5cc07aaaaf273034d21c118277cdc3bae2672614` (run `51812485087`). A subsequent small tier-status display refinement is at the current head; full TypeScript, automated, and visual/device QA remain release gates.
+Status: implementation complete; corrected profile, avatar, and tiered KYC UI passed the latest production bundle build at commit `094129976192c14e2d343dce4882aad7ab2e49d9` (run `51816913940`). Full TypeScript, automated, and visual/device QA remain release gates.
 
 - [x] Rework the profile identity hierarchy to show the account display name and handle clearly.
 - [x] Preserve the Recently used shortcuts, including default navigation shortcuts when no local recent history exists. These are navigation links, not fabricated activity or transaction records.
@@ -92,7 +92,7 @@ Status: implementation complete; corrected profile and tiered KYC UI passed the 
 - [x] Implement separate Nigerian and international KYC journeys: Nigeria Basic uses one of NIN/BVN plus legal name, date of birth and live selfie; Nigeria Top requires the opposite identity number. International verification uses government ID, proof of address and live selfie. Final submission remains disabled until the tier-aware backend contract is deployed.
 - [x] Reconcile profile/security API coverage in `docs/PROFILE_API_GAPS.md` and define the required tier-aware KYC contract in `docs/BACKEND_KYC_TIERS_SPEC.md`.
 - [x] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, notification delivery providers, account-level preference persistence, and missing tiered KYC routes/limits.
-- [x] Validate restored Recently used shortcuts, Convia default avatars, and tiered KYC UI with the available CI production build (run `51812485087`, commit `5cc07aaaaf273034d21c118277cdc3bae2672614`). The current head includes a small follow-up change to tier-completion display; full TypeScript type-checking, automated tests, and browser/device visual QA remain release gates.
+- [x] Validate restored Recently used shortcuts, Convia default avatars, the dedicated Nigerian three-step flow, international proof-of-address flow, both-tier limits requirement, and stable international Top-tier requirement keys with the latest CI production build (run `51816913940`, commit `094129976192c14e2d343dce4882aad7ab2e49d9`). Full TypeScript type-checking, automated tests, and browser/device visual QA remain release gates.
 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
 
