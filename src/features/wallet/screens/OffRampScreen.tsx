@@ -1,5 +1,5 @@
 import { fetchFiatLimits, limitFor } from '../../../shared/api/fiatLimits';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { type Screen, type Asset } from '../../../shared/data/mockData';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
@@ -31,8 +31,8 @@ import { SetTransactionPinSheet } from '../../../shared/components/SetTransactio
 import { EnterPinFullScreen } from '../../../shared/components/PinFullScreen';
 import { ApiError } from '../../../shared/api/types';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
-import { localFiatForCountry } from '../../../shared/lib/countryFiat';
-import { getRate } from '../../../shared/rates/fx';
+import { COUNTRY_TO_FIAT } from '../../../shared/lib/countryFiat';
+import { newIdempotencyKey } from '../../../shared/api/client';
 
 interface OffRampScreenProps {
   goBack: () => void;
@@ -56,7 +56,7 @@ function friendlyOfframpError(code: string, raw: string): string {
 }
 
 export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenProps) {
-  const { assets: cryptoAssets } = useWalletAssets();
+  const { assets: cryptoAssets, loading: assetsLoading } = useWalletAssets();
   const { currency, format } = useCurrency();
   const { userId } = useAuth();
   const gates = useAccountGates();
@@ -69,35 +69,43 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
   const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [bankAccountsError, setBankAccountsError] = useState<string | null>(null);
   const [eligibility, setEligibility] = useState<{
     canOfframp?: boolean;
     kycStatus?: string;
     action?: string;
   } | null>(null);
 
-  const [selectedAsset, setSelectedAsset] = useState<Asset>(
-    () =>
-      cryptoAssets.find((a) => a.symbol === 'USDT') ||
-      cryptoAssets[0] ||
-      ({
-        id: 'loading',
-        symbol: '…',
-        name: 'Loading',
-        price: 0,
-        change24h: 0,
-        balance: 0,
-        valueUSD: 0,
-        color: 'var(--muted-foreground)',
-        bgColor: 'var(--muted)',
-        chains: [],
-        sparkline: [],
-      } as Asset),
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(
+    () => cryptoAssets.find((asset) => asset.symbol === 'USDT') || cryptoAssets[0] || null,
   );
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [limits, setLimits] = useState<Awaited<ReturnType<typeof fetchFiatLimits>> | null>(null);
+  const [limitsLoading, setLimitsLoading] = useState(true);
+  const [limitsError, setLimitsError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<Awaited<ReturnType<typeof fiatApi.localOfframpQuote>> | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<{
+    status: 'completed' | 'processing' | 'manual_review' | 'failed' | 'reversed' | 'unknown';
+    fiatAmount: number;
+    withdrawalId?: string;
+    reference?: string;
+    message?: string;
+  } | null>(null);
+  const offrampIdempotencyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    void fetchFiatLimits().then(setLimits).catch(() => undefined);
+    setLimitsLoading(true);
+    setLimitsError(null);
+    void fetchFiatLimits()
+      .then(setLimits)
+      .catch(() => {
+        setLimits(null);
+        setLimitsError('Fiat limits are unavailable. Selling is disabled until Convia can verify the current limits.');
+      })
+      .finally(() => setLimitsLoading(false));
   }, []);
   const [step, setStep] = useState<Step>('form');
   const [showTokenDropdown, setShowTokenDropdown] = useState(false);
@@ -108,10 +116,11 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
       setBankAccounts([]);
       return;
     }
+    setBankAccountsError(null);
     banksApi
       .listBankAccounts(userId)
       .then((list) => setBankAccounts(Array.isArray(list) ? list : []))
-      .catch(() => setBankAccounts([]));
+      .catch(() => { setBankAccounts([]); setBankAccountsError('Could not load saved bank accounts. Try again before selling.'); });
     fiatApi.offrampEligibility(userId).then(setEligibility).catch(() => setEligibility(null));
   }, [userId]);
 
@@ -126,16 +135,17 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
   }, [presetSymbol, cryptoAssets]);
 
   useEffect(() => {
-    if (!cryptoAssets.length) return;
-    const still = cryptoAssets.find((a) => a.symbol === selectedAsset.symbol);
-    if (still) setSelectedAsset(still);
-    else setSelectedAsset(cryptoAssets.find((a) => a.symbol === 'USDT') || cryptoAssets[0]);
+    if (!cryptoAssets.length) {
+      setSelectedAsset(null);
+      return;
+    }
+    const still = cryptoAssets.find((asset) => asset.symbol === selectedAsset?.symbol);
+    setSelectedAsset(still || cryptoAssets.find((asset) => asset.symbol === 'USDT') || cryptoAssets[0]);
   }, [cryptoAssets]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sell always settles in the user's *country* fiat — never the display/picker currency (e.g. USD).
-  const countryCode = (profile?.country || gates.country || 'NG').toString().toUpperCase().slice(0, 2);
-  const payCode = localFiatForCountry(countryCode, 'NGN');
-  const payRate = getRate(payCode) || 1;
+  const countryCode = (profile?.country || gates.country || '').toString().toUpperCase().slice(0, 2);
+  const payCode = COUNTRY_TO_FIAT[countryCode] || '';
   const FIAT_META: Record<string, { symbol: string; name: string; flag: string }> = {
     NGN: { symbol: '₦', name: 'Nigerian Naira', flag: '🇳🇬' },
     GHS: { symbol: 'GH₵', name: 'Ghanaian Cedi', flag: '🇬🇭' },
@@ -143,7 +153,7 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
     ZAR: { symbol: 'R', name: 'South African Rand', flag: '🇿🇦' },
     UGX: { symbol: 'USh', name: 'Ugandan Shilling', flag: '🇺🇬' },
   };
-  const meta = FIAT_META[payCode] || { symbol: payCode, name: payCode, flag: '🏳️' };
+  const meta = FIAT_META[payCode] || { symbol: payCode, name: payCode, flag: '' };
   const FLAG_BY_COUNTRY: Record<string, string> = {
     NG: '🇳🇬', GH: '🇬🇭', KE: '🇰🇪', ZA: '🇿🇦', UG: '🇺🇬', TZ: '🇹🇿', EG: '🇪🇬',
   };
@@ -152,19 +162,52 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
     code: payCode,
     name: meta.name,
     symbol: meta.symbol,
-    rate: payRate,
+    rate: Number(quote?.rate.effectiveRate) || 0,
     flag: countryFlag,
   };
 
-  const fee = Number(amount) * selectedAsset.price * 0.015;
-  const youGet = Math.max(0, (Number(amount) * selectedAsset.price - fee) * payRate);
-  const offrampMin = limitFor(limits, payCode).offrampMin;
-  const belowOfframpMin = offrampMin > 0 && youGet > 0 && youGet < offrampMin;
+  const limitRow = limitFor(limits, payCode);
+  const offrampMin = limitRow?.offrampMin ?? null;
+  const fee = Number(quote?.feeAmount || 0);
+  const youGet = Number(quote?.localAmount || 0);
+  const belowOfframpMin = offrampMin !== null && youGet > 0 && youGet < offrampMin;
   const selectedAccount = bankAccounts.find((a) => a.id === selectedAccountId);
-  const rateLabel =
-    selectedAsset.price > 0 && payRate > 0
-      ? `1 ${selectedAsset.symbol} ≈ ${meta.symbol}${(selectedAsset.price * payRate).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-      : undefined;
+  const effectiveRate = Number(quote?.rate.effectiveRate || 0);
+  const rateLabel = selectedAsset && effectiveRate > 0
+    ? `1 ${selectedAsset.symbol} ≈ ${meta.symbol}${effectiveRate.toLocaleString(undefined, { maximumFractionDigits: 4 })}`
+    : undefined;
+
+  useEffect(() => {
+    setQuote(null);
+    setQuoteError(null);
+    if (!userId || !selectedAsset || !payCode || !amount || !(Number(amount) > 0) || !limits || offrampMin === null || Number(amount) > Number(selectedAsset.balance)) {
+      setQuoteLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setQuoteLoading(true);
+    const timer = window.setTimeout(() => {
+      void fiatApi.localOfframpQuote({
+        asset: selectedAsset.symbol,
+        amount: String(amount),
+        fiatCurrency: payCode,
+        userId,
+      }).then((result) => {
+        if (!cancelled) setQuote(result);
+      }).catch((err) => {
+        if (!cancelled) {
+          setQuote(null);
+          setQuoteError(err instanceof ApiError ? err.body.message || err.message : 'Could not load a live sell quote.');
+        }
+      }).finally(() => {
+        if (!cancelled) setQuoteLoading(false);
+      });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [userId, selectedAsset?.symbol, selectedAsset?.balance, amount, payCode, limits, offrampMin]);
 
   const goBackStep = () => {
     if (step === 'form') goBack();
@@ -178,6 +221,15 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
     setPinError(null);
     if (!userId) {
       setApiError({ message: 'Sign in to sell' });
+      return;
+    }
+    if (!selectedAsset || !payCode || !limits || !limitRow) {
+      setApiError({ message: limitsError || 'Your country and current fiat limits must be verified before selling.' });
+      return;
+    }
+    if (!quote || Date.parse(quote.expiresAt) <= Date.now()) {
+      setQuoteError('Your sell quote is missing or expired. Change the amount to request a fresh quote.');
+      setStep('form');
       return;
     }
     if (!gates.canOfframp) return;
@@ -200,19 +252,37 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
   };
 
   const submitOfframp = async (pin: string) => {
-    if (!userId || !selectedAccountId || submitting) return;
+    if (!userId || !selectedAccountId || !selectedAsset || !quote?.quoteId || submitting) return;
     setSubmitting(true);
     setPinError(null);
     setApiError(null);
     setStep('processing');
     try {
-      await fiatApi.localOfframp({
+      offrampIdempotencyRef.current ||= newIdempotencyKey();
+      const result = await fiatApi.localOfframp({
         userId,
         asset: selectedAsset.symbol,
         amount: String(amount),
         fiatCurrency: payCode,
         bankAccountId: selectedAccountId,
         pin,
+        quoteId: quote.quoteId,
+        idempotencyKey: offrampIdempotencyRef.current,
+      });
+      const rawStatus = String(result.status || result.payout?.status || '').toLowerCase();
+      const status: NonNullable<typeof outcome>['status'] =
+        rawStatus === 'completed' ? 'completed'
+          : rawStatus === 'failed' ? 'failed'
+            : rawStatus === 'reversed' ? 'reversed'
+              : rawStatus === 'manual_review' ? 'manual_review'
+                : ['pending', 'processing', 'queued'].includes(rawStatus) ? 'processing'
+                  : 'unknown';
+      setOutcome({
+        status,
+        fiatAmount: Number(result.fiatAmount ?? quote.localAmount) || 0,
+        withdrawalId: result.withdrawalId,
+        reference: result.reference || result.payout?.reference,
+        message: result.message || result.payout?.failureReason,
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
@@ -232,14 +302,40 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
       if (/pin/i.test(code + raw)) {
         setPinError(msg);
         setStep('pin');
-      } else {
+      } else if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        offrampIdempotencyRef.current = null;
         setApiError({ code, message: msg });
-        setStep('review');
+        if (code === 'quote_stale' || code === 'invalid_quote') {
+          setQuote(null);
+          setQuoteError('The sell quote expired or changed. Get a new quote before continuing.');
+          setStep('form');
+        } else {
+          setStep('review');
+        }
+      } else {
+        setOutcome({
+          status: 'unknown',
+          fiatAmount: Number(quote?.localAmount || 0),
+          message: 'We could not confirm the payout status. Do not submit another sell. Check History or contact support.',
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        setStep('done');
       }
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (!selectedAsset) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center px-6 text-center" style={{ background: 'var(--background)' }}>
+        <PageTop />
+        <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>{assetsLoading ? 'Loading supported assets…' : 'No supported assets are available for selling right now.'}</p>
+        <button type="button" onClick={goBack} className="mt-5 h-11 px-6 rounded-full font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Back</button>
+      </div>
+    );
+  }
 
   if (step === 'pin') {
     return (
@@ -298,6 +394,10 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
               detail={apiError.code}
             />
           )}
+          {!payCode && <FeatureAlert reason="generic" message="Your account country is missing or not supported for local sell payouts. Complete your profile before selling." />}
+          {limitsError && <FeatureAlert reason="generic" message={limitsError} />}
+          {bankAccountsError && <FeatureAlert reason="generic" message={bankAccountsError} />}
+
           {eligibility?.action === 'add_payment_details' && (
             <FeatureAlert
               reason="generic"
@@ -341,8 +441,11 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
               onAddAccount={() => navigate?.('payment-methods')}
               fee={fee}
               youGet={youGet}
+              quoteReady={Boolean(quote && Date.parse(quote.expiresAt) > Date.now())}
+              quoteLoading={quoteLoading || limitsLoading}
+              quoteError={quoteError || (limitsLoading ? 'Loading fiat limits…' : limitsError)}
               onPreview={() => {
-                if (!gates.canOfframp) return;
+                if (!gates.canOfframp || !quote || Date.parse(quote.expiresAt) <= Date.now()) return;
     if (belowOfframpMin) {
       setApiError({
         message: `Minimum sell payout is ${offrampMin.toLocaleString()} ${payCode}`,
@@ -383,11 +486,15 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
           {step === 'done' && (
             <OffRampDoneStep
               currency={payoutCurrency}
-              youGet={youGet}
+              youGet={outcome?.fiatAmount ?? youGet}
               bankName={selectedAccount?.bankName}
               amount={amount}
               symbol={selectedAsset.symbol}
               countryFlag={countryFlag}
+              status={outcome?.status || 'unknown'}
+              message={outcome?.message}
+              withdrawalId={outcome?.withdrawalId}
+              reference={outcome?.reference}
               onDone={goBack}
             />
           )}
