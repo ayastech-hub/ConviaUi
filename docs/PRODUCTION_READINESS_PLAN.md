@@ -11,8 +11,7 @@ This work is split into five ordered implementation sessions. Each session must 
 
 - Google and Apple sign-in are intentionally excluded for security reasons. Do not restore them or add placeholder social-auth buttons.
 - Email signup uses the backend email OTP send/verify routes, followed by account registration.
-- Phone signup uses the backend phone OTP send/verify routes. Successful phone verification returns the session tokens and creates/resolves the user; it does not require a password.
-- Provider on-ramp orders require a real email address. Phone-only accounts must add and verify an email before creating those orders; the frontend must never synthesize one.
+- Email is the only active account identifier. Phone-number signup, phone-based account discovery, and phone-number P2P recipient resolution are isolated as dormant code; provider-required beneficiary phone numbers for airtime/data and supported mobile-money payouts remain separate transaction details.
 - A successful signup requires a successful OTP verification response. Missing, unavailable, or failing OTP endpoints must fail closed.
 - Never report a payment, withdrawal, swap, bill, or other money movement as successful based on client-side calculations or optimistic state.
 
@@ -91,7 +90,7 @@ Status: implementation complete; corrected profile, avatar, and tiered KYC UI pa
 - [x] Correct notification preference loading and persistence to match the live array response and `{ channel, enabled }` PUT contract. Mirror the backend default of enabled when no preference row exists.
 - [x] Implement separate Nigerian and international KYC journeys: Nigeria Basic uses one of NIN/BVN plus legal name, date of birth and live selfie; Nigeria Top requires the opposite identity number. International verification uses government ID, proof of address and live selfie. Final submission remains disabled until the tier-aware backend contract is deployed.
 - [x] Reconcile profile/security API coverage in `docs/PROFILE_API_GAPS.md` and define the required tier-aware KYC contract in `docs/BACKEND_KYC_TIERS_SPEC.md`.
-- [x] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, notification delivery providers, account-level preference persistence, and missing tiered KYC routes/limits.
+- [x] Complete account/profile/security route audit, including email-change requirements, MFA, whitelist enforcement status, notification delivery providers, account-level preference persistence, and missing tiered KYC routes/limits.
 - [x] Validate restored Recently used shortcuts, Convia default avatars, the dedicated Nigerian three-step flow, international proof-of-address flow, both-tier limits requirement, and stable international Top-tier requirement keys with the latest CI production build (run `51816913940`, commit `094129976192c14e2d343dce4882aad7ab2e49d9`). Full TypeScript type-checking, automated tests, and browser/device visual QA remain release gates.
 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
@@ -128,7 +127,7 @@ Status: source-level implementation complete; source-contract checks and product
 - [x] Require explicit backend `ok === true` before showing deposit reconciliation or confirmed support-tool actions as complete.
 - [x] Remove fabricated giveaway claims/remaining amounts and swallowed list/detail/cancellation errors. Reuse the same idempotency key when a claim is retried with the same code.
 - [x] Remove superseded generic KYC components and their misleading local success/review copy after the Nigeria/international KYC flow replaced them.
-- [x] Update Help Center guidance for email/phone signup, Nigeria NIN/BVN verification, international proof of address, Basic/Top limits and the current Pay navigation.
+- [x] Update Help Center guidance for email-only signup, Nigeria NIN/BVN verification, international proof of address, Basic/Top limits and the current Pay navigation.
 - [x] Remove unqualified instant-settlement and instant-swap marketing claims from Explore, Pay and Home promotional copy; label sample giveaway-card values as preview-only.
 - [x] Restore browser zoom support on mobile and keep decorative product accents consistent with the monochrome design direction.
 - [x] Replace stale architecture documentation with the current feature/domain structure and support/KYC ownership.
@@ -161,8 +160,7 @@ The following items are not ready for production use. Do not simulate them. Keep
 
 | Feature | Frontend evidence / current gap | Required backend contract before enabling |
 |---|---|---|
-| Phone-only profile initialization | Phone OTP verification creates a user and session but does not create a `UserProfile` row. `GET /profiles/me` and `PATCH /profiles/me` then return not-found, so the frontend cannot complete names/username. | Backend must create a profile during phone verification or expose an authenticated profile-bootstrap route with validated name/username fields. Keep profile editing unavailable until then. |
-| Email linking for phone-only accounts | No complete account-linking flow exists. The current email verification send service returns HTTP 503 because delivery is not configured, and verification only marks the current user email as verified; it does not bind a new email. On-ramp provider orders require a real email. | Implement delivery and a secure authenticated add/verify/change-email contract before exposing the flow or allowing phone-only accounts to create provider orders. Never synthesize an email address. |
+| Phone-number account identity and contact discovery | Intentionally excluded from the active product. Phone OTP, phone-based Convia contact matching, and phone recipient discovery are preserved only under `src/features/dormant/phone/`. | No backend work is required unless product ownership explicitly approves reactivation. Re-review privacy, account enumeration, contact permissions, abuse controls, and account recovery first. |
 | Avatar upload | No authenticated avatar media-upload route exists. All profile surfaces use the Convia default avatar when no saved photo URL exists; upload remains unavailable. | Add an authenticated avatar upload contract with file validation, storage policy, moderation/abuse handling, and persisted URL. |
 | Tiered KYC — Nigeria | Current KYC endpoint accepts generic document+selfie submissions only; it cannot validate NIN/BVN or determine which identity source was used at Basic tier. | Implement Nigeria Basic with one of NIN/BVN and Nigeria Top with the opposite identity source, plus identity-provider, DOB/name, face/liveness, consent, status, and audit handling. See `docs/BACKEND_KYC_TIERS_SPEC.md`. |
 | Tiered KYC — international | Current KYC endpoint does not connect government ID, proof of address, selfie, country policy, and tier progression. | Implement international identity-document + proof-of-address + selfie submission and backend-defined Top upgrade requirements. See `docs/BACKEND_KYC_TIERS_SPEC.md`. |
@@ -200,7 +198,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Remove client-side success fallback from local payments.
 - [x] Require successful email OTP verification before signup.
 - [x] Remove Google/Apple sign-in UI and its fake navigation handler; these providers remain intentionally excluded.
-- [x] Wire phone signup to the existing backend phone OTP send/verify routes; successful verification establishes the session.
+- [x] Remove phone-number registration from active auth screens and API orchestration. Preserve phone OTP UI/API and contact-discovery code under `src/features/dormant/phone/`, with no production imports.
 - [x] Remove local-only security toggles and show unsupported controls as unavailable.
 - [x] Remove local-success fallbacks from password changes and session revocation.
 - [x] Remove hardcoded Dollar Vault balances/activity and disable the Vault screen until backend routes exist.
