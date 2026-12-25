@@ -11,7 +11,7 @@ src/
 │   ├── navigation.ts           # In-app stack synchronized with browser history
 │   └── providers/              # Query, auth, theme and application providers
 ├── features/
-│   ├── auth/                   # Email/password login, email OTP and phone OTP signup
+│   ├── auth/                   # Email/password login and email OTP
 │   ├── onboarding/
 │   ├── home/
 │   ├── explore/
@@ -68,7 +68,7 @@ src/
 
 - Google and Apple sign-in are intentionally not offered.
 - Email signup uses email OTP verification and password-based registration.
-- Phone signup uses phone OTP verification and the session returned by the backend.
+- Active account authentication is email-only: email/password login and email OTP signup. Phone OTP and phone-based account discovery are preserved under `src/features/dormant/phone/` and are not imported by production flows.
 - Do not add social-auth placeholders or local authentication fallbacks.
 
 ## KYC ownership
