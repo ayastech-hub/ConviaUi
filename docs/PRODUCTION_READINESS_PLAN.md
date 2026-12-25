@@ -144,6 +144,17 @@ Status: source-level implementation complete; source-contract checks and product
 
 Acceptance: all visible actions are functional or explicitly unavailable; no demo state can be mistaken for real account or financial data. Session 5 source changes may be considered implemented, but the product is not release-approved until every manual and automated release gate above passes.
 
+## Post-session refinement — KYC, support, cache and feedback
+
+The following source refinements were added after the five-session pass; they do not close Session 1 acceptance or manual release QA:
+
+- KYC camera now guides the user through looking forward, turning left, turning right, and smiling before capturing one final still image. This is a guided sequence only, not face tracking or proof of liveness. Provider-backed liveness and presentation-attack detection remain mandatory backend dependencies.
+- Support Centre now opens on a dedicated help hub with a prominent support-assistant entry, issue categories, searchable support requests, clear request tracking, and a separate new-case flow. The existing AI assistant and human case APIs remain the only support channels exposed.
+- Query cache retention is extended to reduce repeated full-screen loading when users revisit screens. Service catalogue prefetch now derives country from the authenticated profile and skips the warm-up when country is unavailable; it no longer guesses Nigeria.
+- Toasts are positioned above the mobile navigation on phones and at the top-right on larger screens, with accessible error announcements.
+
+These changes require a fresh CI run and visual/device QA before acceptance. The face movement prompts must not be described as verified liveness until the backend/provider returns an authoritative result.
+
 ## Backend dependency register
 
 The following items are not ready for production use. Do not simulate them. Keep them disabled or absent until the backend owner confirms the route, request/response schema, authorization, and error semantics. Backend routes were checked against the connected `coviaBackend` main branch on 25 December 2026.
