@@ -27,6 +27,7 @@ export function WithdrawSuccessView({
   const reversed = receiptTx?.status === 'reversed';
   const unknown = receiptTx?.status === 'unknown';
   const processing = receiptTx?.status === 'processing' || receiptTx?.status === 'pending';
+  const isTransfer = receiptTx?.type === 'send';
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
@@ -35,13 +36,13 @@ export function WithdrawSuccessView({
         <div className="w-24 h-24 rounded-full mx-auto mb-6 flex items-center justify-center" style={{ background: 'var(--muted)' }}>
           {completed ? <CheckCircle2 size={52} style={{ color: 'var(--positive)' }} /> : failed ? <XCircle size={52} style={{ color: 'var(--destructive)' }} /> : <Clock3 size={52} style={{ color: reversed ? 'var(--warning)' : 'var(--muted-foreground)' }} />}
         </div>
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, marginBottom: 8, fontSize: 22 }}>{completed ? t('withdraw.submitted') : failed ? 'Withdrawal failed' : reversed ? 'Withdrawal reversed' : unknown ? 'Withdrawal status unknown' : processing ? 'Withdrawal processing' : 'Withdrawal submitted'}</h2>
+        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, marginBottom: 8, fontSize: 22 }}>{completed ? (isTransfer ? 'Transfer completed' : t('withdraw.submitted')) : failed ? (isTransfer ? 'Transfer failed' : 'Withdrawal failed') : reversed ? (isTransfer ? 'Transfer reversed' : 'Withdrawal reversed') : unknown ? (isTransfer ? 'Transfer status unknown' : 'Withdrawal status unknown') : processing ? (isTransfer ? 'Transfer processing' : 'Withdrawal processing') : (isTransfer ? 'Transfer submitted' : 'Withdrawal submitted')}</h2>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 14, marginBottom: 4 }}>{amount} {symbol} · {chain}</p>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontFamily: 'monospace', marginBottom: 4 }}>
           {address.length > 24 ? `${address.slice(0, 14)}…${address.slice(-8)}` : address}
         </p>
         <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginBottom: 28 }}>
-          {completed ? 'The withdrawal has been confirmed.' : failed ? 'The withdrawal could not be completed. Check your transaction history for details.' : reversed ? 'The backend reports that this withdrawal was reversed. Check your balance and transaction history.' : unknown ? 'We could not confirm the final status. Do not submit another withdrawal; check History before taking further action.' : 'Processing on-chain. You will be notified when it completes.'}
+          {completed ? (isTransfer ? 'The transfer has been confirmed.' : 'The withdrawal has been confirmed.') : failed ? 'The request could not be completed. Check your transaction history for details.' : reversed ? (isTransfer ? 'The backend reports that this transfer was reversed. Check your balance and transaction history.' : 'The backend reports that this withdrawal was reversed. Check your balance and transaction history.') : unknown ? (isTransfer ? 'We could not confirm the final status. Do not submit another transfer; check History before taking further action.' : 'We could not confirm the final status. Do not submit another withdrawal; check History before taking further action.') : (isTransfer ? 'Your transfer is processing. Check History for the latest status.' : 'Processing on-chain. You will be notified when it completes.')}
         </p>
 
         <motion.button
