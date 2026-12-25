@@ -22,7 +22,7 @@ interface AuthScreenProps {
   switchTab: (s: Screen) => void;
 }
 
-type Step = 'credentials' | 'otp';
+type Step = 'credentials' | 'otp' | 'mfa';
 
 export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProps) {
 
@@ -63,6 +63,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   const [error, setError] = useState('');
   const [step, setStep] = useState<Step>('credentials');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [signupToken, setSignupToken] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   const strength = useMemo(() => passwordStrength(password), [password]);
@@ -167,6 +168,13 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
       setSuccess(true);
       setTimeout(() => finishAuth(), 300);
     } catch (err) {
+      if (err instanceof ApiError && (err.code === 'totp_required' || err.body?.code === 'totp_required')) {
+        setOtp(['', '', '', '', '', '']);
+        setStep('mfa');
+        setError('Enter the 6-digit code from your authenticator app.');
+        setLoading(false);
+        return;
+      }
       // Never reveal whether email or password was wrong; never surface infra messages
       if (err instanceof ApiError) {
         const code = String(err.code || err.body?.code || '').toLowerCase();
@@ -193,7 +201,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     }
   };
 
-  const completeSignup = async () => {
+  const completeSignupWithToken = async (verifiedSignupToken: string) => {
     setLoading(true);
     setError('');
     try {
@@ -210,6 +218,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
         },
         username.trim() || undefined,
         referralCode.trim() || undefined,
+        verifiedSignupToken,
       );
       setSuccess(true);
       setTimeout(() => finishAuth(), 300);
@@ -235,8 +244,9 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     setLoading(true);
     try {
       const code = otp.join('');
-      await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
-      await completeSignup();
+      const verification = await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
+      setSignupToken(verification.signupToken);
+      await completeSignupWithToken(verification.signupToken);
     } catch (err) {
       const msg = err instanceof ApiError ? (err.body.message || err.code) : 'Verification failed';
       setError(String(msg));
