@@ -142,6 +142,8 @@ Extend the existing private KYC media upload contract to support explicit media 
 - \`proof_of_address\`
 - \`selfie\`
 
+For international Top-tier requirements, return stable keys that the frontend can map to verified inputs. Current supported keys are `identity_document`, `proof_of_address`, `selfie`, `legal_name`, and `date_of_birth`. Each requirement must include `key`, `label`, and `required`. If a required key is not supported by the UI, the Top-tier review action remains disabled until the UI and backend are upgraded together.
+
 Return opaque media IDs for submission, not public permanent URLs. Enforce MIME/file-size limits, malware scanning where available, private storage, short-lived access, ownership checks, retention/deletion policy, and encryption at rest. The backend must not trust a client-provided media purpose or MIME type without inspecting the actual file.
 
 ## Security, privacy, and abuse controls
