@@ -29,7 +29,7 @@
 | Swap | Quote then execute using the quote ID and a stable `Idempotency-Key`. The execution response must include transaction ID, explicit status, actual input/output amounts, rate, fee, and creation time. |
 | Internal transfer | `POST /payments/send` with a stable `Idempotency-Key`; return ledger transaction ID, explicit status, recipient identity, actual amount, and timestamp. |
 | Bill payment | `GET /bills/billers` and variation/customer validation are country-specific. `POST /bills/pay` accepts a stable `Idempotency-Key` and returns Convia payment ID, provider reference, local amount/currency, crypto debit, and explicit provider status. |
-| Payment invoice | Create and pay endpoints accept stable `Idempotency-Key` values. `GET /request-links/:code` is the authoritative public status lookup. |
+| Payment invoice | Create and pay endpoints accept stable `Idempotency-Key` values. `GET /request-links/code/:code` is the authoritative public status lookup. |
 | Transaction history | Return stable transaction ID, asset, amount, type, explicit status, chain/network, created/updated timestamps, and USD valuation only when actually computed. |
 
 ## Backend work required before release
