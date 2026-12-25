@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 interface PageHeaderProps {
   title: string;
@@ -6,6 +6,7 @@ interface PageHeaderProps {
   leading?: ReactNode;
   trailing?: ReactNode;
   className?: string;
+  style?: CSSProperties;
 }
 
 export function PageHeader({
@@ -14,9 +15,11 @@ export function PageHeader({
   leading,
   trailing,
   className,
+  style,
 }: PageHeaderProps) {
   return (
     <header
+      style={style}
       className={['flex min-w-0 items-center gap-3 px-5 pb-4', className]
         .filter(Boolean)
         .join(' ')}
