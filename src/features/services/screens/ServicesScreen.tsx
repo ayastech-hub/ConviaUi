@@ -95,6 +95,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setCountry(nextCountry.toUpperCase());
     setSelectedProvider(null);
     setSelectedBillerCode(null);
+    setBillers([]);
     setProviderImage(null);
     setProductCode(null);
     setSelectedAmount(null);
@@ -197,7 +198,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
 
   const category = activeService ? toCategory(activeService) : '';
   const billersQuery = useQuery({
-    queryKey: queryKeys.billers(country || 'NG', category || 'airtime'),
+    queryKey: queryKeys.billers(country || 'none', category || 'airtime'),
     queryFn: async () => {
       const res = await billsApi.listBillers(country, category);
       const list = res.billers || [];
@@ -250,7 +251,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
 
 
   const variationsQuery = useQuery({
-    queryKey: queryKeys.variations(selectedBillerCode || '', country || 'NG'),
+    queryKey: queryKeys.variations(selectedBillerCode || '', country || 'none'),
     queryFn: () => billsApi.listVariations(selectedBillerCode!, country),
     enabled:
       step === 'detail' &&
