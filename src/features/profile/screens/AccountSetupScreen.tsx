@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Check, Lock, Landmark, ShieldCheck } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { SetPinFullScreen } from '../../../shared/components/PinFullScreen';
 import { useAccountSetup, type SetupStepId } from '../../../shared/hooks/useAccountSetup';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -65,21 +66,18 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 pb-2">
-        <BackButton onClick={goBack} />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-[17px] font-bold truncate" style={{ color: 'var(--foreground)' }}>
-            Account setup
-          </h1>
-          <p className="text-[12px]" style={{ color: 'var(--muted-foreground)' }}>
-            {loading
-              ? 'Loading…'
-              : allDone
-                ? 'All requirements complete'
-                : `${doneCount} of ${total} complete · ${percent}%`}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Account setup"
+        subtitle={
+          loading
+            ? 'Loading…'
+            : allDone
+              ? 'All requirements complete'
+              : `${doneCount} of ${total} complete · ${percent}%`
+        }
+        leading={<BackButton onClick={goBack} />}
+        className="pb-2"
+      />
 
       <div className="flex-1 overflow-y-auto px-5 pb-4">
         <div className="flex justify-center py-5">
