@@ -39,8 +39,7 @@ export function ChangePasswordFlow({ onBack }: Props) {
       if (err instanceof ApiError) {
         setError({ code: err.code, message: err.body?.message || err.message });
       } else {
-        // Mock / offline success for demo
-        setDone(true);
+        setError({ message: 'Could not confirm the password update. Please try again.' });
       }
     } finally {
       setLoading(false);
