@@ -347,7 +347,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
         /* fall through */
       }
 
-      // 2) Optional status route (when Railway has deployed it)
+      // 2) Check the authoritative status for this exact order
       if (order?.orderId) {
         try {
           const st = await getLocalOnrampOrder(order.orderId);
@@ -359,7 +359,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
             return;
           }
         } catch {
-          /* Status lookup is optional until the backend deploys the route. */
+          /* Keep the payment pending if the exact-order status lookup fails. */
         }
       }
 
