@@ -10,6 +10,7 @@ import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert } from '../../../shared/components/FeatureAlert';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { SupportAgentChat } from '../components/SupportAgentChat';
 
 interface SupportCenterScreenProps {
@@ -370,18 +371,13 @@ function Header({
   subtitle?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 px-5 mb-4">
-      <BackButton onClick={onBack} />
-      <div className="flex-1 min-w-0">
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18 }} className="truncate">
-          {title}
-        </h2>
-        {subtitle && (
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 11, textTransform: 'capitalize' }}>{subtitle}</p>
-        )}
-      </div>
-      {right}
-    </div>
+    <PageHeader
+      title={title}
+      subtitle={subtitle}
+      leading={<BackButton onClick={onBack} />}
+      trailing={right}
+      className="mb-4"
+    />
   );
 }
 
