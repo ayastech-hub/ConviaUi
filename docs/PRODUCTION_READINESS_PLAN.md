@@ -12,7 +12,6 @@ This work is split into five ordered implementation sessions. Each session must 
 - Google and Apple sign-in are intentionally excluded for security reasons. Do not restore them or add placeholder social-auth buttons.
 - Email signup uses the backend email OTP send/verify routes, followed by account registration.
 - Phone signup uses the backend phone OTP send/verify routes. Successful phone verification returns the session tokens and creates/resolves the user; it does not require a password.
-- Google and Apple remain excluded. Do not add social-auth controls or route them to a fake destination.
 - A successful signup requires a successful OTP verification response. Missing, unavailable, or failing OTP endpoints must fail closed.
 - Never report a payment, withdrawal, swap, bill, or other money movement as successful based on client-side calculations or optimistic state.
 
@@ -43,7 +42,7 @@ Acceptance: shared patterns look and behave consistently, with one canonical imp
 - Rework profile information hierarchy and settings navigation.
 - Consolidate PIN setup/change/challenge into one flow and OTP into one accessible input.
 - Connect security settings only to verified backend endpoints.
-- Keep unsupported 2FA, biometric, notification-preference, and phone-auth controls disabled or absent until their backend/native contracts exist.
+- Keep unsupported 2FA, biometric, and notification-preference controls disabled or absent until their backend/native contracts exist.
 - Keep address whitelist operations server-backed; do not infer enforcement state from a local toggle.
 - Ensure errors, retries, loading, and saved states are explicit.
 
