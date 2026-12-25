@@ -27,6 +27,8 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
     isKycPending,
     allDone,
     nextIncomplete,
+    pinStatusUnavailable,
+    bankStatusUnavailable,
     refresh,
   } = useAccountSetup();
 
@@ -53,8 +55,8 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
     if (nextIncomplete.id === 'kyc') {
       return nextIncomplete.pending ? 'View verification status' : 'Continue to verification';
     }
-    if (nextIncomplete.id === 'bank') return 'Continue to bank account';
-    if (nextIncomplete.id === 'pin') return 'Set transaction PIN';
+    if (nextIncomplete.id === 'bank') return bankStatusUnavailable ? 'Check saved bank accounts' : 'Continue to bank account';
+    if (nextIncomplete.id === 'pin') return pinStatusUnavailable ? 'Check PIN status in Security' : 'Set transaction PIN';
     return 'Continue';
   })();
 
