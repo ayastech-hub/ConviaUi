@@ -35,6 +35,7 @@ import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { FilterChip } from '../../../shared/components/FilterChip';
+import { EmptyState } from '../../../shared/components/EmptyState';
 
 interface NotificationsScreenProps {
   goBack: () => void;
@@ -546,55 +547,26 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
         )}
 
         {!loading && !error && visible.length === 0 && (
-          <div className="flex flex-col items-center py-12 text-center">
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3"
-              style={{ background: 'var(--muted)' }}
-            >
-              <BellOff
-                size={22}
-                style={{ color: 'var(--muted-foreground)' }}
-              />
-            </div>
-
-            <p
-              style={{
-                color: 'var(--foreground)',
-                fontWeight: 700,
-                fontSize: 15,
-              }}
-            >
-              Nothing here
-            </p>
-
-            <p
-              className="mt-1 px-6"
-              style={{
-                color: 'var(--muted-foreground)',
-                fontSize: 13,
-                lineHeight: 1.45,
-              }}
-            >
-              {filter === 'all'
+          <EmptyState
+            icon={BellOff}
+            title="Nothing here"
+            description={
+              filter === 'all'
                 ? 'Deposits, swaps, withdrawals, and security alerts will show up here.'
-                : 'No notifications in this filter.'}
-            </p>
-
-            {filter !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setFilter('all')}
-                className="mt-4"
-                style={{
-                  color: 'var(--primary)',
-                  fontSize: 13,
-                  fontWeight: 700,
-                }}
-              >
-                Show all
-              </button>
-            )}
-          </div>
+                : 'No notifications in this filter.'
+            }
+            action={
+              filter !== 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Show all
+                </button>
+              ) : undefined
+            }
+          />
         )}
 
         {!loading &&
