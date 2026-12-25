@@ -2,7 +2,6 @@ import { motion } from 'motion/react';
 
 interface OtpStepProps {
   destination: string;
-  channel: 'email' | 'phone';
   otp: string[];
   setOtp: (otp: string[]) => void;
   loading: boolean;
@@ -11,13 +10,13 @@ interface OtpStepProps {
   onResend?: () => void;
 }
 
-export function OtpStep({ destination, channel, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
+export function OtpStep({ destination, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
   const code = otp.join('').slice(0, 6);
 
   return (
     <motion.div key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
       <p className="text-center mb-1" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 17 }}>
-        {channel === 'email' ? 'Verify your email' : 'Verify your phone number'}
+        Verify your email
       </p>
       <p className="text-center mb-6" style={{ color: 'var(--muted-foreground)', fontSize: 13, lineHeight: 1.45 }}>
         Enter the 6-digit code sent to
