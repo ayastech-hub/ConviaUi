@@ -51,7 +51,7 @@ export function WithdrawOnChainForm({
   const received = Math.max(0, amt - feeNative);
   const belowMin = minWithdraw !== null && minWithdraw > 0 && amt > 0 && amt < minWithdraw;
   const over = amt > bal && amt > 0;
-  const canGo = amt > 0 && !!address.trim() && !!selectedChain && !minWithdrawLoading && minWithdraw !== null && !belowMin && !over && !error;
+  const canGo = amt > 0 && !!address.trim() && !!selectedChain && !minWithdrawLoading && minWithdraw !== null && !quoting && feeQuote !== null && !belowMin && !over && !error;
 
   const setMax = () => {
     const max = Math.max(0, bal);
@@ -134,7 +134,7 @@ export function WithdrawOnChainForm({
         </p>
         {minWithdraw === null && !minWithdrawLoading && (
           <p style={{ color: 'var(--destructive)', fontSize: 12, marginBottom: 8 }}>
-            Minimum withdrawal could not be verified. Please retry the network selection.
+            Minimum withdrawal could not be verified. Please go back and try again later.
           </p>
         )}
         {amt > 0 && belowMin && (
@@ -146,6 +146,11 @@ export function WithdrawOnChainForm({
           <p style={{ color: 'var(--destructive)', fontSize: 12, marginBottom: 8 }}>Insufficient balance</p>
         )}
         {error && <p style={{ color: 'var(--destructive)', fontSize: 12, marginBottom: 8 }}>{error}</p>}
+        {amt > 0 && !quoting && !feeQuote && (
+          <p style={{ color: 'var(--destructive)', fontSize: 12, marginBottom: 8 }}>
+            The network fee quote is unavailable. You cannot continue until a current quote is loaded.
+          </p>
+        )}
 
         <div className="mt-6 space-y-3">
           <div className="flex justify-between">
