@@ -25,6 +25,7 @@ import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/Fea
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { ensureTransactionPin } from '../../../shared/security/ensureTransactionPin';
 import { SetTransactionPinSheet } from '../../../shared/components/SetTransactionPinSheet';
 import { EnterPinFullScreen } from '../../../shared/components/PinFullScreen';
@@ -312,12 +313,11 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
       )}
 
       {step !== 'processing' && step !== 'done' && (
-        <div className="flex items-center gap-3 px-5 mb-4">
-          <BackButton onClick={goBackStep} />
-          <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18 }}>
-            {step === 'review' ? 'Review' : 'Sell crypto'}
-          </h2>
-        </div>
+        <PageHeader
+          title={step === 'review' ? 'Review' : 'Sell crypto'}
+          leading={<BackButton onClick={goBackStep} />}
+          className="mb-1"
+        />
       )}
 
       <div className={`flex-1 ${step === 'form' ? 'overflow-y-auto px-5' : 'flex flex-col min-h-0'}`}>
