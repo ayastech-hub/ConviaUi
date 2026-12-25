@@ -127,7 +127,7 @@ export function CredentialsStep({
             />
           </div>
         )}
-        {isSignup && signupMethod === 'email' && setMiddleName && (
+        {isSignup && setMiddleName && (
           <Field
             icon={<User size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type="text"
