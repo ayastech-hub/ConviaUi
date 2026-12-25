@@ -1,50 +1,51 @@
-# Profile feature ↔ API coverage
+# Profile, account, and security API coverage
+
+Backend route source was checked on 25 December 2026. Treat route handlers and service behavior as authoritative; older frontend integration notes may be stale.
 
 ## Implemented against live API
 
-| UI | API |
+| UI / flow | Backend contract |
 |---|---|
-| Profile card (name, handle, KYC badge) | `GET /profiles/:username`, `GET /compliance/:userId/kyc` |
-| Edit profile (displayName, bio, country, currency, avatarUrl) | `PATCH /profiles/me` |
+| Current profile | `GET /profiles/me` |
+| Public profile fallback | `GET /profiles/:username` |
+| Edit legal name and bio | `PATCH /profiles/me` |
 | Sign out | `POST /auth/logout` |
-| Active sessions list | `GET /security/:userId/sessions` |
-| Transaction PIN set/change | `POST/PUT /security/:userId/transaction-pin` |
-| Recovery phrase reveal | `POST /security/:userId/recovery-phrase/reveal` |
-| Withdrawal whitelist | `GET/POST/DELETE /security/:userId/withdrawal-whitelist` |
-| KYC submit | `POST /compliance/:userId/kyc/submit` |
-| Referral code banner | `GET /referrals/:userId/code` |
+| Active sessions | `GET /security/:userId/sessions` |
+| Revoke an individual session | `DELETE /security/:userId/sessions/:sessionId` |
+| Transaction PIN status / set / change | `GET /security/:userId/transaction-pin/status`, `POST/PUT /security/:userId/transaction-pin` |
+| Anti-phishing code | `GET /security/:userId/anti-phishing-code` |
+| Withdrawal whitelist entries | `GET/POST/DELETE /security/:userId/withdrawal-whitelist` |
+| KYC media upload | `POST /compliance/:userId/kyc/upload` |
+| KYC submission and status | `POST/GET /compliance/:userId/kyc` (submit path: `/compliance/:userId/kyc/submit`) |
+| Notification channel preferences | `GET/PUT /notifications/:userId/preferences` |
+| Referral code | `GET /referrals/:userId/code` |
 
-Username is stored on register in the local session (backend login does not return username; there is no `GET /profiles/me`).
+The profile endpoint returns the authenticated user's email, profile fields, freeze state, and KYC name-lock status. Login also returns the username; phone OTP verification may not return all profile fields, so the profile endpoint remains the source of truth.
 
-## No dedicated backend API (or incomplete) — still UI-only / limited
+## Unavailable or incomplete — do not simulate
 
-| Feature | Notes |
-|---|---|
-| **Change email / phone on Edit Profile** | No profile endpoints for email/phone; auth has phone OTP / email verify separately, not wired to edit form |
-| **Username change** | No API to rename username after registration |
-| **Avatar file upload** | API only accepts `avatarUrl` (https URL). No media upload service — local file picker cannot persist |
-| **KYC document/selfie binary upload** | Submit requires **hosted image URLs**; no upload endpoint — UI still captures locally but sends placeholder URLs until an upload service exists |
-| **Revoke individual session** | List only; no `DELETE /security/.../sessions/:id` (only current session logout) |
-| **MFA enroll/confirm UI** | Backend has `/auth/mfa/*` but Security screen has no MFA enrollment flow wired |
-| **Anti-phishing code UI** | `GET /security/:userId/anti-phishing-code` exists, not shown in UI |
-| **API keys management UI** | `/security/:userId/api-keys` exists, no screen |
-| **Address proof (compliance address)** | `POST/GET /compliance/:userId/address` exists, not in KYC UI |
-| **Privacy visibility control UI** | `PUT /profiles/me/privacy` exists, no settings toggle wired |
-| **Payment methods (cards)** | Bank accounts API exists (`/users/:userId/bank-accounts`); saved **cards** are local context only — no card vault API |
-| **Currency picker as preferences** | Can use `preferredCurrency` on PATCH me; Settings currency picker may still be local `CurrencyContext` only |
-| **Notifications badge count on Profile** | Notifications API exists but Profile badge still static |
-| **Rewards points badge on Profile row** | `GET /rewards/:userId` exists; Profile list badge still hard-coded until Rewards screen is wired |
+| Feature | Current state | Required contract before enabling |
+|---|---|---|
+| Change email / phone | No complete authenticated account-linking/change flow is exposed in the profile UI. | Verified add/change flow, ownership checks, OTP challenge, session/security-change policy, and recovery behavior. |
+| Username change | Username is registration-time only. | Authenticated rename endpoint with uniqueness and reserved-name validation. |
+| Avatar upload | Profile PATCH accepts an HTTPS `avatarUrl`; no avatar media-upload endpoint exists. The edit screen displays the saved image but does not offer a fake local upload. | Authenticated image upload, file validation, private/public storage policy, and persisted URL contract. |
+| Two-factor authentication | Backend MFA endpoints exist, but enrollment, QR/secret handling, confirmation, challenge, recovery, and disable flows are not connected end-to-end. The control remains unavailable. | Complete tested TOTP enrollment and login/step-up challenge contract. |
+| Biometric unlock | No native device-bound credential enrollment or server session policy is connected. | Native secure storage/device binding and server-side session policy; never store biometric secrets in app storage. |
+| Event-specific login/transaction alerts | Channel-level preferences are live; event-specific alert controls are not. | Event-specific preference schema and enforcement. |
+| Whitelist enforcement status | List/add/remove are live. The UI does not infer that adding an address means enforcement is enabled. | Authenticated policy/status contract describing whether enforcement is active and how changes affect withdrawals. |
+| NIN/BVN-only verification | The backend KYC submit route requires a document image URL and selfie image URL; it does not accept NIN/BVN verification payloads. The Nigeria NIN/BVN-only path is not enabled. | Dedicated identity-provider contract with validation, consent, status, and audit semantics. |
+| Address proof UI | `POST/GET /compliance/:userId/address` exists; no complete user flow is connected. | Address submission/status UX and clear review states. |
+| Privacy visibility controls | `PUT /profiles/me/privacy` exists; no UI is connected. | Confirm read semantics and provide a persisted, server-loaded setting. |
+| API key management UI | Backend list/create/revoke endpoints exist; no user-facing screen is connected. | Secure one-time secret display, confirmation, revocation, and recovery UX. |
+| Saved payment cards | Bank-account APIs exist; there is no card vault API. | A compliant provider-backed card-tokenization contract. Do not store card data locally. |
+| Display currency preference | Current picker persists in local device storage. It does not yet persist `preferredCurrency` through `PATCH /profiles/me`. | Load and save the account preference, with an explicit device-vs-account precedence rule. |
+| Theme preference | Theme selection is currently controlled by app-level state; account-level persistence is not confirmed. | Persist and load `themePreference` through the profile API or clearly document device-only behavior. |
 
-Prefer route source code over backend README when extending.
+## Security and behavior rules
 
-
-## Updated (profile continuation + services)
-
-Also wired:
-- Anti-phishing code on Security menu
-- Settings push/email prefs → notification preferences API
-- Currency picker → preferredCurrency on profile
-- Payment methods bank list/add/remove
-- Services bills billers + pay
-- Notifications inbox
-- Rewards points from GET /rewards/:userId
+- A failed PIN-status request must never be interpreted as “PIN not set.” The PIN flow blocks changes until the server status can be loaded.
+- A session disappears from the UI only after the backend confirms revocation.
+- Whitelist entries are not described as enforced unless the backend policy confirms enforcement.
+- KYC files are uploaded to the backend's private storage route before submission. A failed upload blocks KYC submission; local previews are not submission URLs.
+- Notification preference rows absent from the database are treated by the backend as enabled. The Settings UI mirrors that default and writes preferences using the documented `{ channel, enabled }` request.
+- Keep unsupported controls absent or visibly unavailable. Never use a local toggle to imply a security setting was saved.
