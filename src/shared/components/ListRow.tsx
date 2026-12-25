@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { ChevronRight } from 'lucide-react';
 
 interface ListRowProps {
-  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  icon: LucideIcon;
   label: string;
   desc?: string;
   onClick?: () => void;
