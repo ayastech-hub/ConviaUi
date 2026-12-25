@@ -15,6 +15,7 @@ import { SupportAgentChat } from '../components/SupportAgentChat';
 
 interface SupportCenterScreenProps {
   goBack: () => void;
+  navigate?: (screen: 'help-center') => void;
 }
 
 const CATEGORIES = [
@@ -33,7 +34,7 @@ function statusColor(s: string) {
 }
 
 /** User enterprise support centre — cases, thread chat, image/file upload. */
-export function SupportCenterScreen({ goBack }: SupportCenterScreenProps) {
+export function SupportCenterScreen({ goBack, navigate }: SupportCenterScreenProps) {
   const { status: authStatus } = useAuth();
   const [cases, setCases] = useState<SupportCase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,7 +175,10 @@ export function SupportCenterScreen({ goBack }: SupportCenterScreenProps) {
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] opacity-70"><Headphones size={13} /> Convia support</span>
                 <h2 className="text-[25px] leading-tight font-bold mt-3 tracking-tight">How can we help?</h2>
                 <p className="text-[13px] leading-relaxed mt-2 opacity-70 max-w-[300px]">Find an answer, check a request, or talk to our support assistant.</p>
-                <button type="button" onClick={() => setView('agent')} className="mt-5 h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-bold" style={{ background: 'var(--background)', color: 'var(--foreground)' }}><MessageSquare size={16} /> Chat with support <ChevronRight size={15} /></button>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setView('agent')} className="h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-bold" style={{ background: 'var(--background)', color: 'var(--foreground)' }}><MessageSquare size={16} /> Chat with support <ChevronRight size={15} /></button>
+                  <button type="button" onClick={() => navigate?.('help-center')} className="h-11 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.12)', color: 'var(--background)', border: '1px solid rgba(255,255,255,0.22)' }}><BookOpen size={15} /> Help articles</button>
+                </div>
               </div>
             </section>
             <label className="h-12 rounded-2xl px-4 flex items-center gap-3 mb-5" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
