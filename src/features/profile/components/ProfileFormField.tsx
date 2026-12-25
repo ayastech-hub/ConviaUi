@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { FormField } from '../../../shared/components/FormField';
+import { Input } from '../../../shared/components/ui/input';
+import { Textarea } from '../../../shared/components/ui/textarea';
 
 interface ProfileFormFieldProps {
   label: string;
-  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  icon: LucideIcon;
   value: string;
-  onChange: (v: string) => void;
+  onChange: (value: string) => void;
   type?: string;
   placeholder?: string;
   hint?: string;
@@ -16,7 +20,6 @@ interface ProfileFormFieldProps {
   maxLength?: number;
 }
 
-/** Labeled input used on Edit Profile. */
 export function ProfileFormField({
   label,
   icon: Icon,
@@ -32,48 +35,50 @@ export function ProfileFormField({
   multiline,
   maxLength,
 }: ProfileFormFieldProps) {
+  const id = useId();
   const locked = readOnly || disabled;
+
   return (
-    <div>
-      <label style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8, display: 'block' }}>
-        {label}
-      </label>
+    <FormField label={label} htmlFor={id} hint={hint}>
       <div
-        className={`flex gap-3 p-3.5 rounded-[14px] ${multiline ? 'items-start' : 'items-center'}`}
+        className={['flex min-w-0 gap-3 rounded-[14px] p-3.5', multiline ? 'items-start' : 'items-center']
+          .filter(Boolean)
+          .join(' ')}
         style={{
           background: locked ? 'var(--muted)' : 'var(--card)',
           border: `1px solid ${borderColor ?? 'var(--border)'}`,
         }}
       >
-        <Icon size={18} style={{ color: 'var(--muted-foreground)', marginTop: multiline ? 2 : 0, flexShrink: 0 }} />
+        <Icon
+          size={18}
+          className="shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
         {multiline ? (
-          <textarea
+          <Textarea
+            id={id}
             value={value}
             readOnly={locked}
             maxLength={maxLength}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(event) => onChange(event.target.value)}
             placeholder={placeholder}
             rows={3}
-            className="flex-1 bg-transparent outline-none resize-none"
-            style={{ color: 'var(--foreground)', fontSize: 15, fontWeight: 500, lineHeight: 1.45 }}
+            className="min-h-20 flex-1 resize-none border-0 bg-transparent p-0 text-[15px] font-medium leading-relaxed shadow-none focus-visible:ring-0"
           />
         ) : (
-          <input
+          <Input
+            id={id}
             type={type}
             value={value}
             readOnly={locked}
             maxLength={maxLength}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(event) => onChange(event.target.value)}
             placeholder={placeholder}
-            className="flex-1 bg-transparent outline-none"
-            style={{ color: 'var(--foreground)', fontSize: 15, fontWeight: 500 }}
+            className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-[15px] font-medium shadow-none focus-visible:ring-0"
           />
         )}
         {trailing}
       </div>
-      {hint && (
-        <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginTop: 6, marginLeft: 4 }}>{hint}</p>
-      )}
-    </div>
+    </FormField>
   );
 }
