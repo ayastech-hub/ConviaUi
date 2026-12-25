@@ -133,6 +133,8 @@ Status: source-level implementation complete; source-contract CI and production 
 - [x] Restore browser zoom support on mobile and keep decorative product accents consistent with the monochrome design direction.
 - [x] Replace stale architecture documentation with the current feature/domain structure and support/KYC ownership.
 - [x] Add dependency-free Node source-contract regression checks and run them in GitHub Actions before the production build.
+- [x] Harden rewards task/badge/referral response validation, avoid invented zero referral counts, and require explicit successful reward-claim confirmation.
+- [x] Respect operating-system reduced-motion settings and add a consistent visible keyboard-focus outline for custom controls.
 - [ ] Complete responsive visual QA on small/large Android, iPhone safe areas, tablet and desktop, in both light and dark themes.
 - [ ] Complete keyboard-only and screen-reader checks for navigation, forms, dialogs, status updates and error recovery.
 - [ ] Add/run end-to-end journeys for signup/login, public invoice resume, PIN, deposit, withdrawal, swap, bill payment and payment-status reconciliation. Source-contract checks are not substitutes for E2E.
