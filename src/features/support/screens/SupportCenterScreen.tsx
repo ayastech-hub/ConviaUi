@@ -77,6 +77,7 @@ export function SupportCenterScreen({ goBack }: SupportCenterScreenProps) {
   }, [messages]);
 
   const openCase = async (c: SupportCase) => {
+    setError(null);
     setActive(c);
     setView('thread');
     try {
@@ -310,6 +311,7 @@ export function SupportCenterScreen({ goBack }: SupportCenterScreenProps) {
             subtitle={`${active.status} · ${active.category}`}
           />
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3">
+            {error && <FeatureAlert reason="generic" message={error} />}
             {messages.map((m) => (
               <MessageBubble key={m.id} message={m} mine={m.senderRole === 'user'} />
             ))}
