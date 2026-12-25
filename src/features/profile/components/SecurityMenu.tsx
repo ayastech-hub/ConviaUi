@@ -68,7 +68,7 @@ export function SecurityMenu({
     setMfaBusy(true);
     setMfaMessage('');
     try {
-      const result = await securityApi.enrollMfa();
+      const result = await securityApi.enrollMfa(userId!);
       setMfaSecret(result.secret);
       setMfaMessage('Add this secret to your authenticator app, then enter its current 6-digit code to confirm.');
     } catch {
@@ -85,7 +85,7 @@ export function SecurityMenu({
     }
     setMfaBusy(true);
     try {
-      await securityApi.confirmMfa(mfaCode);
+      await securityApi.confirmMfa(userId!, mfaCode);
       setMfaEnabled(true);
       setMfaSecret('');
       setMfaCode('');
@@ -104,7 +104,7 @@ export function SecurityMenu({
     }
     setMfaBusy(true);
     try {
-      await securityApi.disableMfa(mfaCode);
+      await securityApi.disableMfa(userId!, mfaCode);
       setMfaEnabled(false);
       setMfaCode('');
       setMfaMessage('Two-factor authentication has been disabled.');
