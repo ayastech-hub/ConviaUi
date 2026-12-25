@@ -2,9 +2,6 @@ import { formatTokenAmountPrecise } from '../utils/formatAmount';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
   ArrowUpRight,
   ArrowDownLeft,
   RefreshCw,
@@ -33,6 +30,7 @@ import { useCurrency } from '../context/CurrencyContext';
 import { createCase } from '../api/support';
 import { useToast } from '../context/ToastContext';
 import { MessageCircleWarning } from 'lucide-react';
+import { StatusBadge, type AppStatus } from './StatusBadge';
 
 interface TransactionReceiptProps {
   tx: Transaction | null;
@@ -143,10 +141,10 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
   const Icon = meta.icon;
 
   const status = useMemo(() => {
-    if (!tx) return { label: '', color: '', Icon: Clock };
-    if (tx.status === 'confirmed') return { label: 'Completed', color: 'var(--positive)', Icon: CheckCircle2 };
-    if (tx.status === 'pending') return { label: 'Pending', color: '#F59E0B', Icon: Clock };
-    return { label: 'Failed', color: 'var(--destructive)', Icon: AlertCircle };
+    if (!tx) return { label: '', key: 'pending' as AppStatus };
+    if (tx.status === 'confirmed') return { label: 'Completed', key: 'completed' as AppStatus };
+    if (tx.status === 'pending') return { label: 'Pending', key: 'pending' as AppStatus };
+    return { label: 'Failed', key: 'failed' as AppStatus };
   }, [tx]);
 
   const explorerUrl = useMemo(() => {
@@ -257,7 +255,6 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
     finally { setShareState('idle'); }
   };
 
-  const StatusIcon = status.Icon;
 
   return (
     <AnimatePresence>
@@ -301,9 +298,8 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
                 <p className="tabular-nums mt-1" style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 26, letterSpacing: -0.5 }}>
                   {amountHero}
                 </p>
-                <div className="flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full" style={{ background: 'var(--muted)' }}>
-                  <StatusIcon size={13} style={{ color: status.color }} />
-                  <span style={{ color: status.color, fontSize: 12, fontWeight: 700 }}>{status.label}</span>
+                <div className="mt-2">
+                  <StatusBadge status={status.key} label={status.label} />
                 </div>
               </div>
 
