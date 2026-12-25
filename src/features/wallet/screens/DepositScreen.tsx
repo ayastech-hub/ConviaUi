@@ -51,7 +51,10 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
     if (!asset) return [] as string[];
     try {
       const keys = chainKeysForSymbol?.(asset.symbol, 'deposit') || [];
-      if (keys.length) return keys;
+      const supported = keys.flatMap((key) => {
+        try { return [resolveChain(key).chainKey]; } catch { return []; }
+      });
+      if (supported.length) return supported;
     } catch {
       /* */
     }
