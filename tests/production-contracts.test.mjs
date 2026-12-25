@@ -80,6 +80,16 @@ test('support reconciliation and confirmed actions require explicit backend succ
   assert.doesNotMatch(support, /r\.error \|\| 'Done\.'/);
 });
 
+test('rewards counts and claims are not fabricated from missing API fields', async () => {
+  const rewards = await source('src/features/rewards/screens/RewardsScreen.tsx');
+  const tabs = await source('src/features/rewards/components/RewardsTabs.tsx');
+  assert.match(rewards, /Array\.isArray\(taskRes\.tasks\)/);
+  assert.match(rewards, /Array\.isArray\(badgeRes\.badges\)/);
+  assert.match(rewards, /res\.claimed !== true/);
+  assert.doesNotMatch(rewards, /verifiedCount \?\? 0/);
+  assert.match(tabs, /referredCount == null \? '—'/);
+});
+
 test('unused local chat/payment prototype is not shipped', async () => {
   assert.equal(await missing('src/features/support/screens/ChatScreen.tsx'), true);
   assert.equal(await missing('src/features/support/components/chat/PaymentSheet.tsx'), true);
