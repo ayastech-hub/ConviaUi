@@ -1,5 +1,5 @@
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { ArrowLeft, Loader, Lock } from 'lucide-react';
@@ -16,6 +16,7 @@ import type { Biller } from '../../../shared/api/bills';
 import { cacheProviderLogos, getCachedLogo } from '../../../shared/utils/logoCache';
 import { queryKeys } from '../../../shared/query/queryClient';
 import { ApiError } from '../../../shared/api/types';
+import { newIdempotencyKey } from '../../../shared/api/client';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { WalletFeatureBanner } from '../../../shared/components/WalletFeatureBanner';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
@@ -70,6 +71,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
   const [billerCurrency, setBillerCurrency] = useState('');
   const [loadingBillers, setLoadingBillers] = useState(false);
   const [paying, setPaying] = useState(false);
+  const billIdempotencyRef = useRef<string | null>(null);
   const [networkSheetOpen, setNetworkSheetOpen] = useState(false);
   const [manualNetwork, setManualNetwork] = useState(false);
   const [prefixMismatch, setPrefixMismatch] = useState(false);
@@ -372,6 +374,8 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setPinError('');
     setApiError(null);
     try {
+      // Reuse one key for this payment intent so an uncertain retry cannot create a second debit.
+      billIdempotencyRef.current ||= newIdempotencyKey();
       // Backend recomputes crypto debit from localAmount via token→USDT→FX
       const res = await billsApi.payBill({
         userId,
@@ -392,11 +396,20 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
           activeService === 'electricity' || activeService === 'bills'
             ? contactPhone || phoneNumber || undefined
             : undefined,
+        idempotencyKey: billIdempotencyRef.current,
       });
 
       const st = String(res.status || '').toLowerCase();
       const status: ServiceSuccessInfo['status'] =
-        st === 'completed' || st === 'success' ? 'completed' : st === 'processing' || st === 'pending' ? 'processing' : 'failed';
+        ['completed', 'success', 'successful'].includes(st)
+          ? 'completed'
+          : st === 'failed' || st === 'rejected'
+            ? 'failed'
+            : st === 'reversed'
+              ? 'reversed'
+              : ['processing', 'pending', 'pending_provider_reconciliation', 'queued'].includes(st)
+                ? 'processing'
+                : 'unknown';
 
       setSuccessInfo({
         label: activeItem?.label ?? activeService,
@@ -406,13 +419,15 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
         cryptoAmount: res.amount,
         cryptoAsset: res.asset || payAsset,
         status,
+        paymentId: res.id || undefined,
         externalRef: res.externalRef || undefined,
         failureReason: res.failureReason || undefined,
         customerRef,
       });
       setStep('success');
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        billIdempotencyRef.current = null;
         if (err.code?.includes('pin') || /pin/i.test(err.message)) {
           setPinError(err.message || 'Incorrect PIN');
         } else {
@@ -420,8 +435,27 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
           setStep('detail');
         }
       } else {
-        setApiError({ message: 'Payment failed. Try again.' });
-        setStep('detail');
+        const uncertain = err instanceof ApiError
+          ? err.code === 'pending_provider_reconciliation'
+            ? 'processing'
+            : 'unknown'
+          : 'unknown';
+        const paymentId = err instanceof ApiError && err.body?.billPaymentId
+          ? String(err.body.billPaymentId)
+          : undefined;
+        setSuccessInfo({
+          label: activeItem?.label ?? activeService ?? 'Bill payment',
+          provider: selectedProvider || '',
+          localAmount: localAmountStr,
+          localCurrency,
+          status: uncertain,
+          paymentId,
+          failureReason: err instanceof Error ? err.message : 'Payment status could not be confirmed.',
+          customerRef,
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        setStep('success');
       }
     } finally {
       setPaying(false);
@@ -440,6 +474,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setContactPhone('');
     setLiveVariations([]);
     setSuccessInfo(null);
+    billIdempotencyRef.current = null;
     setApiError(null);
     setPin(Array(6).fill(''));
     setPinError('');
