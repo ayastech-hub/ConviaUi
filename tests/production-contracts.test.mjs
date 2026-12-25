@@ -64,6 +64,13 @@ test('Nigerian and international KYC requirements remain distinct and tier-aware
   assert.match(kyc, /Submission is disabled until the backend/);
 });
 
+test('KYC document selections are retained as File objects, not base64 strings', async () => {
+  const kyc = await source('src/features/profile/screens/KYCScreen.tsx');
+  assert.match(kyc, /type LocalFile = File/);
+  assert.doesNotMatch(kyc, /new FileReader\(\)/);
+  assert.doesNotMatch(kyc, /dataUrl: reader\.result/);
+});
+
 test('giveaway mapping does not fabricate claims or successful claim details', async () => {
   const store = await source('src/features/gifts/store.ts');
   const api = await source('src/shared/api/giveaways.ts');
