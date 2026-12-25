@@ -915,10 +915,12 @@ export function OnRampDoneStep({
 }: {
   youGet: number;
   symbol: string;
-  status: 'completed' | 'processing';
+  status: 'completed' | 'processing' | 'failed' | 'unknown';
   onDone: () => void;
 }) {
   const completed = status === 'completed';
+  const failed = status === 'failed';
+  const unknown = status === 'unknown';
 
   return (
     <div className="flex flex-col h-full min-h-0 overflow-hidden" style={{ background: 'var(--background)' }}>
@@ -936,18 +938,24 @@ export function OnRampDoneStep({
           >
             {completed
               ? <CheckCircle2 size={26} strokeWidth={2.2} style={{ color: 'var(--positive)' }} />
-              : <Clock size={26} strokeWidth={2.2} style={{ color: 'var(--muted-foreground)' }} />}
+              : failed
+                ? <AlertTriangle size={26} strokeWidth={2.2} style={{ color: 'var(--destructive)' }} />
+                : <Clock size={26} strokeWidth={2.2} style={{ color: 'var(--muted-foreground)' }} />}
           </motion.div>
           <p style={{ color: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            {completed ? 'Payment confirmed' : 'Payment processing'}
+            {completed ? 'Payment confirmed' : failed ? 'Payment failed' : unknown ? 'Payment status unknown' : 'Payment processing'}
           </p>
           <p className="tabular-nums mt-2" style={{ color: 'var(--foreground)', fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>
-            {completed ? '+' : ''}{youGet.toLocaleString(undefined, { maximumFractionDigits: 6 })} {symbol}
+            {completed ? '+' : ''}{youGet > 0 ? youGet.toLocaleString(undefined, { maximumFractionDigits: 6 }) : '—'} {symbol}
           </p>
           <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 6 }}>
             {completed
               ? 'Credited to your wallet.'
-              : 'Your payment is being verified. Your wallet will update only after confirmation.'}
+              : failed
+                ? 'The payment provider reported a failure. No wallet credit was confirmed.'
+                : unknown
+                  ? 'We could not confirm the final payment status. Do not create another purchase; check History or contact support.'
+                  : 'Your payment is being verified. Your wallet will update only after confirmation.'}
           </p>
         </div>
       </div>
