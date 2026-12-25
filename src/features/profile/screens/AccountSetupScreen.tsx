@@ -181,7 +181,6 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
           {nextLabel}
         </motion.button>
       </div>
-}
     </div>
   );
 }
