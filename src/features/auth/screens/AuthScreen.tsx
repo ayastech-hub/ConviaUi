@@ -334,6 +334,13 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
           {step === 'credentials' && (
             <CredentialsStep
               mode={mode}
+              signupMethod={signupMethod}
+              setSignupMethod={setSignupMethod}
+              phoneNational={phoneNational}
+              setPhoneNational={setPhoneNational}
+              phoneCountry={phoneCountry}
+              setPhoneCountry={setPhoneCountry}
+              onPhoneE164={setPhoneE164}
               email={email} setEmail={setEmail}
               firstName={firstName} setFirstName={setFirstName}
               middleName={middleName} setMiddleName={setMiddleName}
@@ -359,7 +366,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
           )}
 
           {step === 'otp' && (
-            <OtpStep email={email} otp={otp} setOtp={setOtp} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
+            <OtpStep destination={signupMethod === 'phone' ? phoneE164 : email} channel={signupMethod} otp={otp} setOtp={setOtp} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
           )}
         </AnimatePresence>
       </div>
