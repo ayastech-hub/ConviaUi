@@ -180,6 +180,11 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
   useEffect(() => {
     setQuote(null);
     setQuoteError(null);
+    if (payCode && limits && offrampMin === null) {
+      setQuoteError('Convia did not return a sell limit for this currency. Selling is unavailable until the limit is configured.');
+      setQuoteLoading(false);
+      return;
+    }
     if (!userId || !selectedAsset || !payCode || !amount || !(Number(amount) > 0) || !limits || offrampMin === null || Number(amount) > Number(selectedAsset.balance)) {
       setQuoteLoading(false);
       return;
