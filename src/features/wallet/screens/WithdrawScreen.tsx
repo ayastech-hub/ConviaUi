@@ -103,7 +103,9 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
     } catch {
       /* fall */
     }
-    return (selectedAsset.chains || []).map((c) => resolveChain(c).chainKey);
+    return (selectedAsset.chains || []).flatMap((chain) => {
+      try { return [resolveChain(chain).chainKey]; } catch { return []; }
+    });
   }, [selectedAsset, chainKeysForSymbol]);
 
   const handleSelectAsset = (asset: Asset) => {
