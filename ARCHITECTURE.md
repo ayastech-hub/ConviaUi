@@ -57,7 +57,7 @@ src/
     │   ├── CameraCapture.tsx
     │   └── ReferralModal.tsx
     ├── context/                # CurrencyContext, PaymentMethodsContext
-    ├── data/                   # mockData.ts (types + seed data — see note below)
+    ├── data/                   # mockData.ts (shared domain types; legacy filename)
     └── utils/                  # qrPayload.ts
 ```
 
@@ -236,17 +236,10 @@ is now an orchestrator holding only the state/business logic that has
 to live above its steps (derived values, handlers, which step is
 active); every step's markup lives in its own file.
 
-**A deliberate non-merge, worth knowing about:** `DepositScreen` and
-`ReceiveScreen` each had their own near-identical `generateAddress()` /
-`NETWORKS` / `AssetDropdown`, but the two address-hash formulas are
-actually different (`h * 31 + charCode` in Receive vs. `h * +charCode`
-in Deposit), so they produce different mock addresses for the same
-asset+network. Rather than silently unifying them into one shared
-version — which would have changed one screen's generated addresses —
-each kept its own copy (`components/deposit/types.ts` and
-`components/receive/types.ts`), with a comment noting the discrepancy.
-Worth a real decision (which formula is "correct") next time someone
-touches either screen, but not something to fix silently mid-refactor.
+The legacy deterministic receive-address generator was removed.
+Deposit addresses must come only from the authenticated wallet API; a
+client-generated address is never a valid deposit destination. The
+receive screen is not a source of generated wallet addresses.
 
 With this, every screen in **wallet, profile, onboarding, auth, home,
 and services** now follows the `screens/` + `components/` pattern. What's
@@ -347,11 +340,7 @@ anymore.
 
 
 
-1. **Split `mockData.ts`** (currently ~20KB of types + seed data in one file)
-   into `shared/data/types.ts` (interfaces: `Screen`, `Transaction`, `Asset`…)
-   and `shared/data/mock/*.ts` (the actual seed arrays), so screens that only
-   need a type don't pull in mock data, and so mock data is easy to later
-   swap for real API calls.
+1. **Domain types:** `shared/data/mockData.ts` currently contains shared types only. Its legacy filename should be renamed in a dedicated import-only refactor; it must not become a home for seed or demo data.
 2. **Introduce a real router.** `react-router` is already a dependency but
    unused — the app drives navigation with a hand-rolled stack in
    `app/navigation.ts`. That's fine for a prototype, but it means no
