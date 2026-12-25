@@ -80,7 +80,6 @@ function SettingRow({
       desc={sub}
       onClick={onClick}
       trailing={trailing}
-      iconSize={20}
     />
   );
 }
