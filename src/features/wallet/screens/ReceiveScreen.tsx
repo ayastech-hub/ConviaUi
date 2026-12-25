@@ -21,6 +21,7 @@ import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface ReceiveScreenProps {
   goBack: () => void;
@@ -150,22 +151,19 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
     <div className="flex flex-col h-full relative" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton
-          onClick={() => {
-            setSelectedAsset(null);
-            setAddress('');
-          }}
-        />
-        <div>
-          <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 20, lineHeight: 1.1 }}>
-            Receive {asset.symbol}
-          </h2>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
-            {address ? 'Live custodial address · QR on device' : 'Select network'}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={`Receive ${asset.symbol}`}
+        subtitle={address ? 'Live custodial address · QR on device' : 'Select network'}
+        leading={
+          <BackButton
+            onClick={() => {
+              setSelectedAsset(null);
+              setAddress('');
+            }}
+          />
+        }
+        className="mb-1"
+      />
 
       <div className="flex-1 overflow-y-auto px-5 pb-6">
         {status === 'anonymous' && (
