@@ -147,7 +147,7 @@ export function OffRampReviewStep({
           )}
           <div className="flex justify-between px-4 py-3">
             <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Settlement</span>
-            <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>Usually within minutes</span>
+            <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>Timing depends on the payout provider and receiving bank</span>
           </div>
         </div>
 
