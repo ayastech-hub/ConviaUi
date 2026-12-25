@@ -8,6 +8,7 @@ export type NotificationRow = {
   body?: string;
   message?: string;
   readAt?: string | null;
+  read?: boolean;
   createdAt?: string;
   [key: string]: unknown;
 };
@@ -23,7 +24,7 @@ export async function listNotifications(userId: string, limit = 30): Promise<Not
   if (raw && Array.isArray((raw as { items?: NotificationRow[] }).items)) {
     return (raw as { items: NotificationRow[] }).items;
   }
-  return [];
+  throw new Error('The notifications service returned an unsupported response.');
 }
 
 export function markNotificationRead(notificationId: string) {
@@ -40,7 +41,7 @@ export async function getNotificationPreferences(
   if (raw && Array.isArray((raw as { preferences?: unknown[] }).preferences)) {
     return (raw as { preferences: Array<{ channel: string; enabled: boolean }> }).preferences;
   }
-  return [];
+  throw new Error('The notification preferences service returned an unsupported response.');
 }
 
 export function setNotificationPreference(userId: string, channel: 'in_app' | 'email' | 'sms' | 'push', enabled: boolean) {
@@ -57,7 +58,7 @@ export const fetchNotifications = listNotifications;
 export async function markAllNotificationsRead(userId: string): Promise<void> {
   const rows = await listNotifications(userId, 100);
   await Promise.all(
-    rows.filter((n) => !n.readAt).map((n) => markNotificationRead(n.id).catch(() => undefined)),
+    rows.filter((n) => !n.readAt && n.read !== true).map((n) => markNotificationRead(n.id)),
   );
 }
 
