@@ -57,7 +57,7 @@ src/
     │   ├── CameraCapture.tsx
     │   └── ReferralModal.tsx
     ├── context/                # CurrencyContext, PaymentMethodsContext
-    ├── data/                   # mockData.ts (shared domain types; legacy filename)
+    ├── data/                   # mockData.ts (domain types only; legacy filename, no fixtures)
     └── utils/                  # qrPayload.ts
 ```
 
