@@ -179,6 +179,8 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
     if (!userId || !gates.canOnramp) return;
     setSubmitting(true);
     setApiError(null);
+    setPaymentOutcome('processing');
+    setCardConfirming(false);
     try {
       if (paymentMethod === 'card') {
         // PaymentIntent — no PAN on Convia; Flutterwave/Monnify open overlay on this page
@@ -471,7 +473,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
                 Securing your {selectedAsset.symbol}
               </p>
               <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 8, maxWidth: 280 }}>
-                Payment received — crediting your wallet. This usually takes a few seconds.
+                Waiting for provider confirmation. Your wallet will update after the payment is verified.
               </p>
             </div>
           )}
