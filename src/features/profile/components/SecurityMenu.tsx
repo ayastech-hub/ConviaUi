@@ -79,7 +79,7 @@ export function SecurityMenu({
           <ListRow
             icon={Shield}
             label="Two-factor authentication"
-            desc="Unavailable until enrollment and verification are supported by the backend."
+            desc="Unavailable until the complete enrollment and challenge flow is connected."
             trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
           />
           <ListRow
@@ -90,8 +90,8 @@ export function SecurityMenu({
           />
           <ListRow
             icon={Bell}
-            label="Security notifications"
-            desc="Notification preferences will appear when server-side settings are available."
+            label="Login and transaction alerts"
+            desc="Event-specific alerts are not available yet. Manage delivery channels in Settings."
             trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
           />
         </ListSection>
