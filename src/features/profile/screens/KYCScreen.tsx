@@ -1,370 +1,297 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useAuth } from '../../../shared/context/AuthContext';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ArrowRight, BadgeCheck, CalendarDays, Check, Clock3, FileCheck2, FileText, Fingerprint, IdCard, Loader, MapPin, ShieldCheck, Upload, UserRound } from 'lucide-react';
+import { ScreenHeader } from '../../../shared/components/ScreenHeader';
+import { CameraCapture } from '../../../shared/components/CameraCapture';
 import { useKycStatus } from '../../../shared/hooks/useKycStatus';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { useSupportedCountries } from '../../../shared/hooks/useSupportedCountries';
-import * as securityApi from '../../../shared/api/security';
-import { ApiError } from '../../../shared/api/types';
-import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
-import { motion, AnimatePresence } from 'motion/react';
-import { Loader } from 'lucide-react';
-import { CameraCapture } from '../../../shared/components/CameraCapture';
-import { ScreenHeader } from '../../../shared/components/ScreenHeader';
-import { PersonalInfoStep } from '../components/kyc/PersonalInfoStep';
-import { DocumentUploadStep } from '../components/kyc/DocumentUploadStep';
-import { SelfieVerificationStep } from '../components/kyc/SelfieVerificationStep';
-import { ReviewStep } from '../components/kyc/ReviewStep';
-import { SuccessView } from '../components/kyc/SuccessView';
-import { KycStatusView } from '../components/kyc/KycStatusView';
-import { CountryPickStep } from '../components/kyc/CountryPickStep';
-import {
-  KYC_STEPS,
-  DOC_TYPES,
-  COUNTRIES,
-  validatePersonalInfo,
-  stepsForCountry,
-  type Country,
-  type DocType,
-  type UploadedFile,
-} from '../components/kyc/types';
-import { useLanguage } from '../../../shared/context/LanguageContext';
+import { COUNTRIES, type Country } from '../components/kyc/types';
 
-interface KYCScreenProps {
-  goBack: () => void;
+type NigerianId = 'nin' | 'bvn';
+type InternationalId = 'passport' | 'national_id' | 'drivers_license';
+type LocalFile = { name: string; type: string; size: number; dataUrl: string };
+type TierLimits = Record<string, string | number>;
+
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <label className="block mb-4">
+      <span className="block mb-2 text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{label}</span>
+      {children}
+      {hint && <span className="block mt-1.5 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{hint}</span>}
+    </label>
+  );
 }
 
-export function KYCScreen({ goBack }: KYCScreenProps) {
-  const { t } = useLanguage();
-  const { userId } = useAuth();
-  const {
-    isApproved,
-    isPending,
-    isRejected,
-    kycStatus,
-    loading: kycLoading,
-    invalidate: invalidateKyc,
-    refresh: refreshKyc,
-  } = useKycStatus();
+const inputClass = "w-full h-12 rounded-xl px-3.5 outline-none text-sm";
+const inputStyle = { background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' };
+
+function FilePicker({ label, description, file, onChange }: {
+  label: string;
+  description: string;
+  file: LocalFile | null;
+  onChange: (file: LocalFile | null) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const readFile = (selected?: File) => {
+    if (!selected) return;
+    if (selected.size > 10 * 1024 * 1024) {
+      setError('File must be 10MB or smaller.');
+      return;
+    }
+    if (!selected.type.startsWith('image/') && selected.type !== 'application/pdf') {
+      setError('Choose a JPG, PNG or PDF file.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onChange({ name: selected.name, type: selected.type, size: selected.size, dataUrl: reader.result });
+        setError('');
+      }
+    };
+    reader.onerror = () => setError('Could not read this file. Try another one.');
+    reader.readAsDataURL(selected);
+  };
+  return (
+    <div className="mb-4">
+      <p className="text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>{label}</p>
+      <button type="button" onClick={() => inputRef.current?.click()} className="w-full rounded-2xl p-4 flex items-center gap-3 text-left" style={{ background: 'var(--muted)', border: '1px dashed var(--border)' }}>
+        <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--card)' }}><Upload size={18} /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-semibold truncate" style={{ color: 'var(--foreground)' }}>{file?.name || 'Choose a file'}</span>
+          <span className="block text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB · selected` : description}</span>
+        </span>
+        {file && <Check size={18} style={{ color: 'var(--positive)' }} />}
+      </button>
+      <input ref={inputRef} type="file" accept="image/*,.pdf,application/pdf" className="hidden" onChange={(event) => { readFile(event.target.files?.[0]); event.target.value = ''; }} />
+      {file && <button type="button" onClick={() => onChange(null)} className="mt-2 text-xs font-semibold" style={{ color: 'var(--destructive)' }}>Remove file</button>}
+      {error && <p role="alert" className="mt-2 text-xs" style={{ color: 'var(--destructive)' }}>{error}</p>}
+    </div>
+  );
+}
+
+function TierCard({ tier, active, title, subtitle, limits, onClick, locked }: {
+  tier: 'basic' | 'top'; active: boolean; title: string; subtitle: string;
+  limits?: TierLimits; onClick?: () => void; locked?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} disabled={locked || !onClick} className="w-full rounded-2xl p-4 text-left disabled:cursor-default" style={{ background: active ? 'var(--muted)' : 'var(--card)', border: active ? '1.5px solid var(--foreground)' : '1px solid var(--border)' }}>
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--background)' }}>{tier === 'basic' ? <ShieldCheck size={19} /> : <BadgeCheck size={19} />}</span>
+        <span className="flex-1 min-w-0">
+          <span className="flex items-center gap-2">
+            <span className="font-bold text-sm" style={{ color: 'var(--foreground)' }}>{title}</span>
+            {active && <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--positive)' }}>Selected</span>}
+            {locked && <span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Completed</span>}
+          </span>
+          <span className="block text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>{subtitle}</span>
+        </span>
+        {active && <Check size={18} />}
+      </div>
+      <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+        <p className="text-[10px] font-semibold uppercase tracking-wide mb-2" style={{ color: 'var(--muted-foreground)' }}>Account limits</p>
+        {limits && Object.keys(limits).length ? (
+          <div className="grid grid-cols-2 gap-2">
+            {Object.entries(limits).map(([key, value]) => (
+              <div key={key}>
+                <p className="text-[10px]" style={{ color: 'var(--muted-foreground)' }}>{key.replace(/([A-Z])/g, ' $1')}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>{String(value)}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Limits will be shown here when supplied by Convia.</p>
+        )}
+      </div>
+    </button>
+  );
+}
+
+export function KYCScreen({ goBack }: { goBack: () => void }) {
+  const { kyc, loading, isPending, isApproved, isRejected, refresh } = useKycStatus();
   const { profile } = useMyProfile();
   const { countries } = useSupportedCountries();
-  const [forceForm, setForceForm] = useState(false);
-  const [tier2, setTier2] = useState(false);
-  const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
-
-  const [activeStep, setActiveStep] = useState(0);
-  const [direction, setDirection] = useState(1);
-
+  const [country, setCountry] = useState<Country | null>(null);
+  const [idType, setIdType] = useState<NigerianId>('nin');
+  const [internationalId, setInternationalId] = useState<InternationalId>('passport');
+  const [identityNumber, setIdentityNumber] = useState('');
   const [fullName, setFullName] = useState('');
   const [dob, setDob] = useState('');
-  const [country, setCountry] = useState<Country | null>(null);
-  const [address1, setAddress1] = useState('');
-  const [address2, setAddress2] = useState('');
-  const [city, setCity] = useState('');
-  const [postalCode, setPostalCode] = useState('');
-  const [personalErrors, setPersonalErrors] = useState<Record<string, string>>({});
-
-
-  const [docType, setDocType] = useState<DocType | null>(null);
-  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
-  const [docErrors, setDocErrors] = useState<Record<string, string>>({});
-
-  const [selfieCaptured, setSelfieCaptured] = useState(false);
-  const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
-  const [documentStoragePath, setDocumentStoragePath] = useState<string | null>(null);
-  const [selfieStoragePath, setSelfieStoragePath] = useState<string | null>(null);
-  const [showSelfieCamera, setShowSelfieCamera] = useState(false);
-  const [selfieErrors, setSelfieErrors] = useState<Record<string, string>>({});
-
+  const [identityFile, setIdentityFile] = useState<LocalFile | null>(null);
+  const [addressFile, setAddressFile] = useState<LocalFile | null>(null);
+  const [selfie, setSelfie] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
   const countryOptions = useMemo(() => {
-    const live = countries.map((c) => ({ code: c.code, name: c.name || c.code }));
-    if (live.length) return live;
-    return COUNTRIES;
+    const live = countries.map((item) => ({ code: item.code.toUpperCase(), name: item.name || item.code }));
+    return live.length ? live : COUNTRIES;
   }, [countries]);
 
-  const isNG = (country?.code || profile?.country || '').toUpperCase() === 'NG';
-  const flowSteps = useMemo(
-    () => stepsForCountry(tier2 ? (country?.code || profile?.country || 'NG') : country?.code, tier2),
-    [country?.code, profile?.country, tier2],
-  );
-
   useEffect(() => {
-    if (!profile) return;
-    if (!fullName && (profile.displayName || profile.username)) {
-      setFullName(profile.displayName || profile.username || '');
-    }
-    if (!country && profile.country) {
+    if (!country && profile?.country) {
       const code = String(profile.country).toUpperCase();
-      const match = countryOptions.find((c) => c.code === code) || { code, name: code };
-      setCountry(match);
+      setCountry(countryOptions.find((item) => item.code === code) || { code, name: code });
     }
-  }, [profile, countryOptions, fullName, country]);
+  }, [country, countryOptions, profile?.country]);
 
-  // Tier-2 starts at 0; country change mid-flow returns to country only if user cleared
-  useEffect(() => {
-    if (tier2) setActiveStep(0);
-  }, [tier2]);
+  const isNigeria = country?.code === 'NG';
+  const currentTier = Number(kyc?.tier || 0);
+  const targetTier: 'basic' | 'top' = currentTier >= 1 ? 'top' : 'basic';
+  const verifiedIdentityType = String(kyc?.identityType || '').toLowerCase();
+  const requiredUpgradeId: NigerianId | null = verifiedIdentityType === 'nin' ? 'bvn' : verifiedIdentityType === 'bvn' ? 'nin' : null;
+  const rawLimits = (kyc as { limits?: Record<string, TierLimits> } | null)?.limits;
+  const basicLimits = rawLimits?.basic;
+  const topLimits = rawLimits?.top;
+  const limitsLoaded = Boolean(basicLimits || topLimits);
 
-  const nextStep = () => {
-    setDirection(1);
-    setActiveStep((prev) => Math.min(prev + 1, flowSteps.length - 1));
-  };
-  const prevStep = () => {
-    setDirection(-1);
-    setActiveStep((prev) => Math.max(prev - 1, 0));
-  };
-
-  const clearPersonalError = (field: string) => setPersonalErrors((prev) => ({ ...prev, [field]: '' }));
-  const clearDocError = (field: string) => setDocErrors((prev) => ({ ...prev, [field]: '' }));
-
-  const currentId = flowSteps[activeStep]?.id;
-
-  const handleNext = () => {
-    if (currentId === 'country') {
-      if (!country) return;
-      setDirection(1);
-      setActiveStep(1); // second step of country-specific flow
-      return;
-    }
-    if (currentId === 'personal') {
-      const errors = validatePersonalInfo({ fullName, dob, country, address1, address2, city, postalCode });
-      setPersonalErrors(errors);
-      if (Object.keys(errors).length > 0) return;
-    }
-    if (currentId === 'document' || currentId === 'utility') {
-      const errors: Record<string, string> = {};
-      if (currentId === 'document' && !docType) errors.docType = 'Select a document type';
-      if (!uploadedFile) errors.uploadedFile = currentId === 'utility' ? 'Upload a utility bill' : 'Upload your document';
-      setDocErrors(errors);
-      if (Object.keys(errors).length > 0) return;
-    }
-    if (currentId === 'selfie' && !selfieCaptured) {
-      setSelfieErrors({ selfie: 'Capture a selfie to continue' });
-      return;
-    }
-    nextStep();
+  const chooseCountry = (code: string) => {
+    const selected = countryOptions.find((item) => item.code === code);
+    setCountry(selected || null);
+    setNotice('');
   };
 
-  const handleSelfieCapture = (dataUrl: string) => {
-    setShowSelfieCamera(false);
-    setSelfieCaptured(true);
-    setSelfieDataUrl(dataUrl);
-    setSelfieErrors({});
+  const handleFaceCapture = (dataUrl: string) => {
+    setSelfie(dataUrl);
+    setShowCamera(false);
   };
 
-  const handleSubmit = async () => {
-    if (!userId) {
-      setApiError({ message: 'Sign in required to submit KYC' });
-      return;
-    }
-    const mapDoc =
-      docType === 'passport'
-        ? 'passport'
-        : docType === 'license'
-          ? 'drivers_license'
-          : 'national_id';
+  const isBasicNigerian = isNigeria && targetTier === 'basic';
+  const isUpgradeNigerian = isNigeria && targetTier === 'top';
+  const isInternationalBasic = !isNigeria && targetTier === 'basic';
+  const isInternationalUpgrade = !isNigeria && targetTier === 'top';
 
-    setSubmitting(true);
-    setApiError(null);
-    try {
-      let docUrl =
-        uploadedFile?.dataUrl && /^https?:\/\//i.test(uploadedFile.dataUrl) ? uploadedFile.dataUrl : null;
-      let selfieUrl =
-        selfieDataUrl && /^https?:\/\//i.test(selfieDataUrl) ? selfieDataUrl : null;
+  const canContinue = Boolean(country && fullName.trim() && dob && selfie && (
+    isNigeria
+      ? /^\d{11}$/.test(identityNumber)
+      : identityFile && (targetTier === 'basic' || addressFile)
+  ));
 
-      // Upload local captures to private Supabase bucket via backend (returns signed HTTPS URL)
-      let docPath = documentStoragePath;
-      let selfPath = selfieStoragePath;
-
-      if (!docUrl && uploadedFile?.dataUrl) {
-        const up = await securityApi.uploadKycMedia(userId, {
-          kind: tier2 ? 'utility' : 'document',
-          dataBase64: uploadedFile.dataUrl,
-          contentType: uploadedFile.type || 'image/jpeg',
-        });
-        docUrl = up.url;
-        docPath = up.path;
-        setDocumentStoragePath(up.path);
-      }
-      if (!selfieUrl && selfieDataUrl) {
-        const up = await securityApi.uploadKycMedia(userId, {
-          kind: 'selfie',
-          dataBase64: selfieDataUrl,
-          contentType: 'image/jpeg',
-        });
-        selfieUrl = up.url;
-        selfPath = up.path;
-        setSelfieStoragePath(up.path);
-      }
-
-      if (!docUrl) throw new Error('Document image required — upload failed or not deployed yet');
-      if (!selfieUrl) throw new Error('Selfie required — upload failed or not deployed yet');
-
-      await securityApi.submitKyc(userId, {
-        documentType: mapDoc,
-        documentImageUrl: docUrl,
-        selfieImageUrl: selfieUrl || docUrl,
-        documentStoragePath: docPath || undefined,
-        selfieStoragePath: selfPath || undefined,
-        declaredCountry: country?.code?.length === 2 ? country.code.toUpperCase() : undefined,
-      });
-      invalidateKyc();
-      await refreshKyc();
-      setSubmitted(true);
-    } catch (err) {
-      if (err instanceof ApiError) setApiError({ code: err.code, message: err.body?.message || err.message });
-      else setApiError({ message: (err as Error).message || 'Could not submit KYC' });
-    } finally {
-      setSubmitting(false);
-    }
+  const requestVerification = () => {
+    setNotice('Your details are ready for the new KYC workflow. Submission is disabled until the backend provides the tier-aware identity verification and limits endpoints.');
   };
 
-  if (kycLoading) {
-    return (
-      <div className="flex flex-col h-full items-center justify-center" style={{ background: 'var(--background)' }}>
-        <Loader className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
-      </div>
-    );
-  }
-
-  if (submitted) {
-    return <SuccessView onDone={goBack} />;
-  }
-
-  if ((isApproved || isPending) && !forceForm) {
-    return (
-      <KycStatusView
-        mode={isApproved ? 'approved' : isPending ? 'pending' : 'rejected'}
-        statusLabel={String(kycStatus || (isApproved ? 'approved' : isPending ? 'pending' : 'rejected'))}
-        onBack={goBack}
-        onResubmit={() => {
-          setForceForm(true);
-          if (isNG && isApproved) setTier2(true);
-        }}
-      />
-    );
+  if (loading) {
+    return <div className="h-full flex items-center justify-center" style={{ background: 'var(--background)' }}><Loader className="animate-spin" style={{ color: 'var(--muted-foreground)' }} /></div>;
   }
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
-      <ScreenHeader title="Verify" onBack={goBack} marginBottom={8} />
-
-      {apiError && (
-        <div className="px-5">
-          <FeatureAlert reason={mapApiCodeToReason(apiError.code)} message={apiError.message} detail={apiError.code} />
+      <ScreenHeader title="Identity verification" subtitle="Basic and Top verification tiers" onBack={goBack} />
+      <div className="flex-1 overflow-y-auto px-5 pb-10">
+        <div className="rounded-2xl p-4 mb-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+          <div className="flex items-center gap-2 mb-2"><ShieldCheck size={18} /><p className="font-bold text-sm" style={{ color: 'var(--foreground)' }}>Your verification level</p></div>
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
+            Complete Basic verification first. Upgrade to Top when you need higher account limits. Your available limits are controlled by Convia and must be returned by the backend.
+          </p>
+          {isPending && <p className="mt-3 text-xs font-semibold flex items-center gap-2" style={{ color: 'var(--warning)' }}><Clock3 size={14} /> Your verification is being reviewed.</p>}
+          {isApproved && <p className="mt-3 text-xs font-semibold flex items-center gap-2" style={{ color: 'var(--positive)' }}><BadgeCheck size={14} /> Your current verification is approved.</p>}
+          {isRejected && <p className="mt-3 text-xs font-semibold flex items-center gap-2" style={{ color: 'var(--destructive)' }}><AlertCircle size={14} /> Your previous verification was not approved. Review your details before resubmitting.</p>}
         </div>
-      )}
-      <div className="flex-1 overflow-y-auto px-5 pb-4">
-        <AnimatePresence mode="wait" custom={direction}>
-          <motion.div
-            key={`${currentId}-${activeStep}`}
-            custom={direction}
-            initial={{ opacity: 0, x: direction * 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: direction * -24 }}
-            transition={{ duration: 0.22 }}
-          >
-            {currentId === 'country' && (
-              <CountryPickStep
-                options={countryOptions}
-                selected={country}
-                onSelect={setCountry}
-                onContinue={handleNext}
-              />
-            )}
-            {currentId === 'personal' && (
-              <PersonalInfoStep
-                fullName={fullName}
-                setFullName={setFullName}
-                dob={dob}
-                setDob={setDob}
-                country={country}
-                setCountry={setCountry}
-                address1={address1}
-                setAddress1={setAddress1}
-                address2={address2}
-                setAddress2={setAddress2}
-                city={city}
-                setCity={setCity}
-                postalCode={postalCode}
-                setPostalCode={setPostalCode}
-                errors={personalErrors}
-                clearError={clearPersonalError}
-                onContinue={handleNext}
-                countryOptions={countryOptions}
-              />
-            )}
-            {(currentId === 'document' || currentId === 'utility') && (
-              <DocumentUploadStep
-                docType={docType || (currentId === 'utility' ? 'id' : null)}
-                setDocType={(d) => {
-                  setDocType(d);
-                  if (currentId === 'utility') setDocType('id');
-                }}
-                uploadedFile={uploadedFile}
-                setUploadedFile={setUploadedFile}
-                errors={docErrors}
-                clearError={clearDocError}
-                onContinue={handleNext}
-                onBack={prevStep}
-              />
-            )}
-            {currentId === 'selfie' && (
-              <SelfieVerificationStep
-                selfieCaptured={selfieCaptured}
-                selfieDataUrl={selfieDataUrl}
-                onStartCapture={() => setShowSelfieCamera(true)}
-                onRetake={() => {
-                  setSelfieCaptured(false);
-                  setSelfieDataUrl(null);
-                }}
-                errors={selfieErrors}
-                onBack={prevStep}
-                onContinue={handleNext}
-              />
-            )}
-            {currentId === 'review' && (
-              <ReviewStep
-                fullName={fullName}
-                dob={dob}
-                country={country}
-                address1={address1}
-                address2={address2}
-                city={city}
-                postalCode={postalCode}
-                docTypeLabel={
-                  tier2
-                    ? 'Utility bill'
-                    : DOC_TYPES.find((d) => d.id === docType)?.label || 'Document'
-                }
-                uploadedFile={uploadedFile}
-                submitting={submitting}
-                onEditStep={(s) => {
-                  setDirection(s < activeStep ? -1 : 1);
-                  setActiveStep(s);
-                }}
-                onBack={prevStep}
-                onSubmit={() => void handleSubmit()}
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
+
+        <div className="grid grid-cols-1 gap-3 mb-5">
+          <TierCard tier="basic" title="Basic tier" subtitle="Identity details and face verification." active={targetTier === 'basic'} locked={currentTier >= 1} limits={basicLimits} />
+          <TierCard tier="top" title="Top tier" subtitle="Additional verification for higher limits." active={targetTier === 'top'} locked={currentTier >= 2} limits={topLimits} />
+        </div>
+
+        {!limitsLoaded && (
+          <div className="rounded-xl p-3 mb-5 flex items-start gap-2" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+            <AlertCircle size={16} style={{ color: 'var(--muted-foreground)', flexShrink: 0, marginTop: 1 }} />
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>The current KYC response does not yet provide both tier limits. No limits are estimated or displayed as real values.</p>
+          </div>
+        )}
+
+        <div className="rounded-2xl p-4 mb-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+          <h2 className="font-bold text-base mb-1" style={{ color: 'var(--foreground)' }}>{targetTier === 'basic' ? 'Start Basic verification' : 'Upgrade to Top tier'}</h2>
+          <p className="text-xs mb-4" style={{ color: 'var(--muted-foreground)' }}>Choose your country to see the correct verification requirements.</p>
+          <Field label="Country of residence">
+            <select className={inputClass} style={inputStyle} value={country?.code || ''} onChange={(event) => chooseCountry(event.target.value)}>
+              <option value="">Select country</option>
+              {countryOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+            </select>
+          </Field>
+
+          {isNigeria && (
+            <>
+              <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                <div className="flex items-center gap-2 mb-1"><Fingerprint size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Nigeria identity verification</p></div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
+                  Basic requires either your NIN or BVN. To upgrade, you must provide the other identity number.
+                </p>
+              </div>
+              {isUpgradeNigerian && !requiredUpgradeId && (
+                <div className="rounded-xl p-3 mb-4" style={{ border: '1px solid var(--warning)', background: 'var(--muted)' }}>
+                  <p className="text-xs" style={{ color: 'var(--foreground)' }}>The backend must return which identity type was verified at Basic tier before the app can determine the other number required for upgrade.</p>
+                </div>
+              )}
+              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>Identity number</p>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {(['nin', 'bvn'] as const).map((type) => {
+                  const disabled = isUpgradeNigerian && requiredUpgradeId ? type !== requiredUpgradeId : isUpgradeNigerian && !requiredUpgradeId;
+                  const selected = idType === type;
+                  return <button key={type} type="button" disabled={disabled} onClick={() => setIdType(type)} className="h-11 rounded-xl text-sm font-semibold disabled:opacity-40" style={{ background: selected ? 'var(--foreground)' : 'var(--muted)', color: selected ? 'var(--background)' : 'var(--foreground)', border: '1px solid var(--border)' }}>{type.toUpperCase()}{isUpgradeNigerian && type === requiredUpgradeId ? ' · Required' : ''}</button>;
+                })}
+              </div>
+              <Field label={`${idType.toUpperCase()} number`} hint="Enter the 11-digit number issued to you.">
+                <input className={inputClass} style={inputStyle} inputMode="numeric" autoComplete="off" maxLength={11} value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="11-digit number" />
+              </Field>
+            </>
+          )}
+
+          {!isNigeria && country && (
+            <>
+              <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                <div className="flex items-center gap-2 mb-1"><FileCheck2 size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>International verification</p></div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Upload a valid government-issued identity document. Proof of address is required for the Top tier.</p>
+              </div>
+              <Field label="Identity document type">
+                <select className={inputClass} style={inputStyle} value={internationalId} onChange={(event) => setInternationalId(event.target.value as InternationalId)}>
+                  <option value="passport">Passport</option>
+                  <option value="national_id">National identity card</option>
+                  <option value="drivers_license">Driver's licence</option>
+                </select>
+              </Field>
+              <FilePicker label="Government-issued identity document" description="Passport, national ID or driver's licence · JPG, PNG or PDF" file={identityFile} onChange={setIdentityFile} />
+              {isInternationalUpgrade && <FilePicker label="Proof of address" description="Recent bank statement, utility bill or official address document" file={addressFile} onChange={setAddressFile} />}
+            </>
+          )}
+
+          {country && (
+            <>
+              <Field label="Full legal name" hint="Use the name on your identity record.">
+                <input className={inputClass} style={inputStyle} autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Full name" />
+              </Field>
+              <Field label="Date of birth">
+                <input className={inputClass} style={inputStyle} type="date" value={dob} onChange={(event) => setDob(event.target.value)} />
+              </Field>
+              <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                <div className="flex items-center gap-2 mb-1"><UserRound size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Face verification</p></div>
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Capture a live selfie to match your identity record.</p>
+                {selfie ? (
+                  <div className="mt-3 flex items-center gap-3">
+                    <img src={selfie} alt="Selfie preview" className="w-16 h-16 rounded-full object-cover" />
+                    <span className="text-xs font-semibold" style={{ color: 'var(--positive)' }}>Selfie captured</span>
+                    <button type="button" className="ml-auto text-xs font-semibold" style={{ color: 'var(--foreground)' }} onClick={() => setShowCamera(true)}>Retake</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setShowCamera(true)} className="w-full h-11 rounded-xl mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: 'var(--foreground)', color: 'var(--background)' }}><UserRound size={16} /> Start face verification</button>
+                )}
+              </div>
+            </>
+          )}
+
+          {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
+          <button type="button" disabled={!canContinue || submitting || isPending || (isUpgradeNigerian && !requiredUpgradeId)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            {submitting ? <Loader size={17} className="animate-spin" /> : null}
+            {isPending ? 'Verification in review' : 'Continue'} <ArrowRight size={16} />
+          </button>
+          <p className="text-[11px] text-center mt-3 leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Backend integration is pending. This screen does not transmit or submit identity documents or personal identity numbers yet.</p>
+        </div>
       </div>
 
-      <AnimatePresence>
-        {showSelfieCamera && (
-          <CameraCapture
-            onCapture={handleSelfieCapture}
-            onClose={() => setShowSelfieCamera(false)}
-            title="Selfie"
-            subtitle="Center your face in the oval"
-            guideShape="oval"
-            facingMode="user"
-          />
-        )}
-      </AnimatePresence>
+      {showCamera && <CameraCapture onCapture={handleFaceCapture} onClose={() => setShowCamera(false)} title="Face verification" subtitle="Center your face in the frame" guideShape="oval" facingMode="user" />}
     </div>
   );
 }
