@@ -5,7 +5,6 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from './ui/sheet';
@@ -84,7 +83,7 @@ export function ConfirmSheet({
           </p>
         )}
 
-        <SheetFooter className="mt-5 grid grid-cols-2 gap-2.5 p-0">
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
           <Button
             type="button"
             variant="outline"
@@ -105,7 +104,7 @@ export function ConfirmSheet({
           >
             {busy ? 'Please wait…' : confirmLabel}
           </Button>
-        </SheetFooter>
+        </div>
       </SheetContent>
     </Sheet>
   );
