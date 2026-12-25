@@ -416,13 +416,7 @@ export function SettingsScreen({
                 <SettingRow
                   icon={themePref === 'light' ? Sun : themePref === 'dark' ? Moon : Monitor}
                   label="Theme"
-                  sub={
-                    themePref === 'system'
-                      ? 'System'
-                      : themePref === 'light'
-                        ? 'Light'
-                        : 'Dark'
-                  }
+                  sub={`${themePref === 'system' ? 'System' : themePref === 'light' ? 'Light' : 'Dark'} · This device`}
                   trailing={
                     <div className="flex gap-1">
                       {(['system', 'light', 'dark'] as const).map((p) => (
@@ -455,13 +449,13 @@ export function SettingsScreen({
                 <SettingRow
                   icon={Globe}
                   label="Display currency"
-                  sub={currency.code}
+                  sub={`${currency.code} · This device`}
                   onClick={() => setShowCurrencyPicker(true)}
                 />
                 <SettingRow
                   icon={hideBalance ? EyeOff : Eye}
                   label="Hide balances"
-                  sub="On home and account"
+                  sub="On this device, across home and account"
                   trailing={<ToggleSwitch checked={hideBalance} onChange={toggleHideBalance} />}
                 />
               </Card>
