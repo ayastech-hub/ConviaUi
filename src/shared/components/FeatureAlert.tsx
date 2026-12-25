@@ -109,11 +109,6 @@ interface FeatureAlertProps {
   floating?: boolean;
 }
 
-/**
- * Enterprise feature-block / error banner.
- * Absolute-safe: dismiss does not reflow surrounding content when floating.
- * Inline mode uses reserved min-height so dismiss doesn't jump UI.
- */
 export function FeatureAlert({
   reason,
   message,
