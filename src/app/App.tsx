@@ -325,7 +325,7 @@ export default function App() {
         // Merged into Home hub — same UI as home
         return (
           <motion.div key="wallet" {...fadeIn} className="absolute inset-0 flex flex-col" style={{ paddingBottom: LAYOUT.bottomNav }}>
-            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} notificationCount={0} />
+            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} />
           </motion.div>
         );
       case 'profile':
@@ -546,23 +546,21 @@ export default function App() {
             </FeatureGated>
           </motion.div>
         );
-      case 'services':
-        // Legacy deep link → airtime
+      case 'services': {
+        const legacyService =
+          navParam === 'bills' || navParam === 'tv'
+            ? 'bills'
+            : navParam === 'data' || navParam === 'electricity' || navParam === 'betting' || navParam === 'airtime'
+              ? navParam
+              : 'airtime';
         return (
           <motion.div key="services-legacy" {...slideRight} className="absolute inset-0 flex flex-col">
-            <ServicesScreen
-              navigate={navigate}
-              goBack={goBack}
-              serviceId={
-                navParam === 'bills' || navParam === 'tv'
-                  ? 'bills'
-                  : navParam === 'data' || navParam === 'electricity' || navParam === 'betting' || navParam === 'airtime'
-                    ? navParam
-                    : 'airtime'
-              }
-            />
+            <FeatureGated screen={legacyService} goBack={goBack}>
+              <ServicesScreen navigate={navigate} goBack={goBack} serviceId={legacyService} />
+            </FeatureGated>
           </motion.div>
         );
+      }
       case 'edit-profile':
         return (
           <motion.div key="edit-profile" {...slideRight} className="absolute inset-0">
