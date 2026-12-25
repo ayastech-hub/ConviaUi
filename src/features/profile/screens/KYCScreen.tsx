@@ -10,7 +10,7 @@ import { COUNTRIES, type Country } from '../components/kyc/types';
 type NigerianId = 'nin' | 'bvn';
 type InternationalId = 'passport' | 'national_id' | 'drivers_license';
 type LocalFile = { name: string; type: string; size: number; dataUrl: string };
-type TierLimits = Record<string, string | number>;
+type TierLimits = { currency?: string; items?: Array<{ key?: string; label: string; value: string | number; currency?: string; period?: string }> };
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -93,10 +93,11 @@ function TierCard({ tier, active, title, subtitle, limits, onClick, locked }: {
         <p className="text-[10px] font-semibold uppercase tracking-wide mb-2" style={{ color: 'var(--muted-foreground)' }}>Account limits</p>
         {limits && Object.keys(limits).length ? (
           <div className="grid grid-cols-2 gap-2">
-            {Object.entries(limits).map(([key, value]) => (
-              <div key={key}>
-                <p className="text-[10px]" style={{ color: 'var(--muted-foreground)' }}>{key.replace(/([A-Z])/g, ' $1')}</p>
-                <p className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>{String(value)}</p>
+            {limits.currency && <p className="col-span-2 text-[10px]" style={{ color: 'var(--muted-foreground)' }}>Currency: {limits.currency}</p>}
+            {(limits.items || []).map((item, index) => (
+              <div key={item.key || `${item.label}-${index}`}>
+                <p className="text-[10px]" style={{ color: 'var(--muted-foreground)' }}>{item.label}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--foreground)' }}>{String(item.value)}{item.currency ? ` ${item.currency}` : ''}{item.period ? ` / ${item.period}` : ''}</p>
               </div>
             ))}
           </div>
@@ -142,7 +143,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const targetTier: 'basic' | 'top' = isApproved && currentTier >= 1 ? 'top' : 'basic';
   const verifiedIdentityType = String(kyc?.identityType || '').toLowerCase();
   const requiredUpgradeId: NigerianId | null = verifiedIdentityType === 'nin' ? 'bvn' : verifiedIdentityType === 'bvn' ? 'nin' : null;
-  const rawLimits = (kyc as { limits?: Record<string, TierLimits> } | null)?.limits;
+  const rawLimits = (kyc as { limitsByTier?: Record<string, TierLimits> } | null)?.limitsByTier;
   const basicLimits = rawLimits?.basic;
   const topLimits = rawLimits?.top;
   const limitsLoaded = Boolean(basicLimits || topLimits);
@@ -159,7 +160,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   };
 
   const isUpgradeNigerian = isNigeria && targetTier === 'top';
-  const isInternationalUpgrade = !isNigeria && targetTier === 'top';
+  const isTopApproved = isApproved && currentTier >= 2;
 
   const canContinue = Boolean(country && fullName.trim() && dob && selfie && (
     isNigeria
@@ -201,6 +202,12 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
           </div>
         )}
 
+        {isTopApproved ? (
+          <div className="rounded-2xl p-4 mb-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+            <div className="flex items-center gap-2 mb-2"><BadgeCheck size={20} style={{ color: 'var(--positive)' }} /><h2 className="font-bold text-base" style={{ color: 'var(--foreground)' }}>Top tier approved</h2></div>
+            <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Your account is currently approved at the highest available verification tier.</p>
+          </div>
+        ) : (
         <div className="rounded-2xl p-4 mb-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
           <h2 className="font-bold text-base mb-1" style={{ color: 'var(--foreground)' }}>{targetTier === 'basic' ? 'Start Basic verification' : 'Upgrade to Top tier'}</h2>
           <p className="text-xs mb-4" style={{ color: 'var(--muted-foreground)' }}>Choose your country to see the correct verification requirements.</p>
@@ -287,6 +294,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
           </button>
           <p className="text-[11px] text-center mt-3 leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Backend integration is pending. This screen does not transmit or submit identity documents or personal identity numbers yet.</p>
         </div>
+        )}
       </div>
 
       {showCamera && <CameraCapture onCapture={handleFaceCapture} onClose={() => setShowCamera(false)} title="Live selfie capture" subtitle="Center your face in the frame" guideShape="oval" facingMode="user" />}
