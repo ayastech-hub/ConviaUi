@@ -143,7 +143,10 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
   const status = useMemo(() => {
     if (!tx) return { label: '', key: 'pending' as AppStatus };
     if (tx.status === 'confirmed') return { label: 'Completed', key: 'completed' as AppStatus };
+    if (tx.status === 'processing') return { label: 'Processing', key: 'processing' as AppStatus };
     if (tx.status === 'pending') return { label: 'Pending', key: 'pending' as AppStatus };
+    if (tx.status === 'unknown') return { label: 'Status unknown', key: 'review' as AppStatus };
+    if (tx.status === 'reversed') return { label: 'Reversed', key: 'reversed' as AppStatus };
     return { label: 'Failed', key: 'failed' as AppStatus };
   }, [tx]);
 
