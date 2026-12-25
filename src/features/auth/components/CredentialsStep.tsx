@@ -137,7 +137,7 @@ export function CredentialsStep({
             autoComplete="additional-name"
           />
         )}
-        {isSignup && signupMethod === 'email' && setUsername && (
+        {isSignup && setUsername && (
           <Field
             icon={<User size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type="text"
@@ -148,7 +148,7 @@ export function CredentialsStep({
           />
         )}
 
-        {isSignup && signupMethod === 'email' && setUsername && usernameStatus !== 'idle' && (
+        {isSignup && setUsername && usernameStatus !== 'idle' && (
           <p className="px-1 -mt-2" style={{ fontSize: 12, fontWeight: 600, color:
             usernameStatus === 'available' ? 'var(--positive)' :
             usernameStatus === 'checking' ? 'var(--muted-foreground)' :
@@ -182,7 +182,7 @@ export function CredentialsStep({
           />
         )}
 
-        {isSignup && signupMethod === 'email' && (
+        {isSignup && (
           <>
             <Field
               icon={<Lock size={17} style={{ color: 'var(--muted-foreground)' }} />}
