@@ -51,7 +51,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   const [referredCount, setReferredCount] = useState(0);
   const [verifiedCount, setVerifiedCount] = useState(0);
   const [unverifiedCount, setUnverifiedCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [badges, setBadges] = useState<Badge[]>([])
 
@@ -238,7 +238,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
             {loadError}
           </InlineAlert>
         )}
-        {!loadError && activeTab === 'overview' && (
+        {!loadError && points !== null && activeTab === 'overview' && (
           <OverviewTab
             points={points ?? 0}
             referredCount={referredCount}
@@ -249,9 +249,9 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
           />
         )}
         {!loadError && activeTab === 'tasks' && (
-          <TasksTab tasks={tasks} onClaim={(id) => void claimTask(id)} claimingId={claimingId} />
+          <TasksTab tasks={tasks} onClaim={(id) => void claimTask(id)} claimingId={claimingId} loading={loading} />
         )}
-        {!loadError && activeTab === 'badges' && <BadgesTab badges={badges} />}
+        {!loadError && activeTab === 'badges' && <BadgesTab badges={badges} loading={loading} />}
         {!userId && (
           <p className="text-center text-sm mt-6" style={{ color: 'var(--muted-foreground)' }}>
             Sign in to load rewards and referral code.
