@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { Search } from 'lucide-react';
 import type { Asset } from '../../../../shared/data/mockData';
 import { AssetIcon } from '../../../../shared/components/AssetIcon';
 import { useCurrency } from '../../../../shared/context/CurrencyContext';
