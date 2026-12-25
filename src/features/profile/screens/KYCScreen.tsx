@@ -303,7 +303,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
                 <>
                   <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                     <div className="flex items-center gap-2 mb-1"><UserRound size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Face verification</p></div>
-                    <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Capture a clear live selfie. The backend integration must perform liveness and identity matching before verification can be approved.</p>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Follow the guided face movements and capture one clear final image. A trusted verification provider must still validate liveness and match your identity before approval.</p>
                     {selfie ? (
                       <div className="mt-3 flex items-center gap-3">
                         <img src={selfie} alt="Selfie preview" className="w-16 h-16 rounded-full object-cover" />
@@ -366,7 +366,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
               </Field>
               <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2 mb-1"><UserRound size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Live selfie capture</p></div>
-                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Capture a selfie. The backend will perform identity matching and liveness checks after integration.</p>
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Follow the guided face movements and capture one clear final image. A trusted verification provider must still validate liveness and match your identity before approval.</p>
                 {selfie ? (
                   <div className="mt-3 flex items-center gap-3">
                     <img src={selfie} alt="Selfie preview" className="w-16 h-16 rounded-full object-cover" />
@@ -397,7 +397,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
         )}
       </div>
 
-      {showCamera && <CameraCapture onCapture={handleFaceCapture} onClose={() => setShowCamera(false)} title="Live selfie capture" subtitle="Center your face in the frame" guideShape="oval" facingMode="user" />}
+      {showCamera && <CameraCapture onCapture={handleFaceCapture} onClose={() => setShowCamera(false)} title="Live face check" subtitle="Complete each movement prompt, then capture one image" guideShape="oval" facingMode="user" livenessGuide />}
     </div>
   );
 }
