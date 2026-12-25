@@ -35,17 +35,12 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
   const [lastName, setLastName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
-  const [country, setCountry] = useState('');
-  const [currency, setCurrencyCode] = useState('NGN');
   const [avatar, setAvatar] = useState<string | null>(null);
   const [orig, setOrig] = useState({
     firstName: '',
     middleName: '',
     lastName: '',
-    displayName: '',
     bio: '',
-    country: '',
-    currency: 'NGN',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -62,18 +57,13 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
         firstName: p.firstName || '',
         middleName: p.middleName || '',
         lastName: p.lastName || '',
-        displayName: p.displayName || '',
         bio: p.bio || '',
-        country: (p.country || '').toUpperCase(),
-        currency: (p.preferredCurrency || 'NGN').toUpperCase(),
       };
       setFirstName(next.firstName);
       setMiddleName(next.middleName);
       setLastName(next.lastName);
       setDisplayName(next.displayName);
       setBio(next.bio);
-      setCountry(next.country);
-      setCurrencyCode(next.currency);
       setAvatar(p.avatarUrl || null);
       setOrig(next);
       setNameLocked(Boolean(p.nameLocked) || p.kycStatus === 'approved');
@@ -128,10 +118,7 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
         firstName: firstName.trim(),
         middleName: middleName.trim(),
         lastName: lastName.trim(),
-        displayName: composed,
         bio: bio.trim(),
-        country: orig.country,
-        currency: orig.currency,
       });
       setSaved(true);
     } catch (err) {
