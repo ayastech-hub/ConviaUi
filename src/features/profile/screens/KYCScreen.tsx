@@ -175,13 +175,11 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
       return;
     }
     const mapDoc =
-      isNG && !tier2
-        ? 'national_id'
-        : docType === 'passport'
-          ? 'passport'
-          : docType === 'license'
-            ? 'drivers_license'
-            : 'national_id';
+      docType === 'passport'
+        ? 'passport'
+        : docType === 'license'
+          ? 'drivers_license'
+          : 'national_id';
 
     setSubmitting(true);
     setApiError(null);
@@ -217,9 +215,7 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
       }
 
       if (!docUrl) throw new Error('Document image required — upload failed or not deployed yet');
-      if (!isNG || tier2) {
-        if (!selfieUrl) throw new Error('Selfie required — upload failed or not deployed yet');
-      }
+      if (!selfieUrl) throw new Error('Selfie required — upload failed or not deployed yet');
 
       await securityApi.submitKyc(userId, {
         documentType: mapDoc,
