@@ -46,8 +46,11 @@ export function SecurityMenu({
   };
 
   useEffect(() => {
-    if (!userId) return;
     void loadAntiPhishingCode();
+    if (!userId) {
+      setHasPin(null);
+      return;
+    }
     securityApi
       .getTransactionPinStatus(userId)
       .then((s) => setHasPin(Boolean(s.hasPin ?? s.isSet ?? s.set)))
