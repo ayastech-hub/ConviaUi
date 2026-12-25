@@ -26,7 +26,7 @@ export const SCREEN_FEATURE: Record<string, string> = {
 export function useFeatureGates() {
   const { profile } = useMyProfile();
   const account = useAccountGates();
-  const country = (profile?.country || account.country || 'NG').toUpperCase();
+  const country = String(profile?.country || account.country || '').trim().toUpperCase();
 
   const q = useQuery({
     queryKey: ['feature-gates', country],
