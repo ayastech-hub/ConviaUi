@@ -62,7 +62,7 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
       setFirstName(next.firstName);
       setMiddleName(next.middleName);
       setLastName(next.lastName);
-      setDisplayName(next.displayName);
+      setDisplayName(p.displayName || '');
       setBio(next.bio);
       setAvatar(p.avatarUrl || null);
       setOrig(next);
