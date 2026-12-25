@@ -11,7 +11,7 @@ This work is split into five ordered implementation sessions. Each session must 
 
 - Google and Apple sign-in are intentionally excluded for security reasons. Do not restore them or add placeholder social-auth buttons.
 - Email signup uses the backend email OTP send/verify routes, followed by account registration.
-- Email is the only active account identifier. Phone-number signup, phone-based account discovery, and phone-number P2P recipient resolution are isolated as dormant code; provider-required beneficiary phone numbers for airtime/data and supported mobile-money payouts remain separate transaction details.
+- Email is the only active account identifier in the frontend. Phone-number signup, phone-based account discovery, and phone-number P2P recipient resolution are isolated as dormant code; provider-required beneficiary phone numbers for airtime/data and supported mobile-money payouts remain separate transaction details. Backend unregistration of `/auth/phone/*` and `/contacts/match` is proposed in `ayastech-hub/coviaBackend` PR #2 and must be reviewed before deployment.
 - A successful signup requires a successful OTP verification response. Missing, unavailable, or failing OTP endpoints must fail closed.
 - Never report a payment, withdrawal, swap, bill, or other money movement as successful based on client-side calculations or optimistic state.
 
