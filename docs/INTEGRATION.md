@@ -1,6 +1,6 @@
 # Going fully live (senior integration plan)
 
-This UI shipped as a high-fidelity Figma Make prototype with **local mock data**. The backend (`coviaBackend`) is a real Fastify + Prisma + ledger system. This document is the path from mock → production.
+This UI is integrated with the Convia backend (`coviaBackend`). Production screens must use live API contracts and must not fall back to simulated account or financial data.
 
 **Backend README drift:** several README sections still mention social/OTC/trading and older payload shapes. Always verify against `src/routes/*.ts` and services before wiring a screen. Home/Wallet are wired to the real portfolio + transaction-history handlers.
 
@@ -11,7 +11,7 @@ This UI shipped as a high-fidelity Figma Make prototype with **local mock data**
 3. **Feature modules map 1:1 to backend domains** — `api/auth.ts`, `api/wallet.ts`, `api/swap.ts`, …
 4. **Idempotency at the edge of money movement** — generate UUID keys in the client for withdraw, swap execute, bills pay, fiat orders.
 5. **Optimistic UI only where rollback is safe** — never optimistically debit balances; wait for ledger confirmation.
-6. **Mocks become fallbacks, then die** — `VITE_USE_MOCKS=true` keeps demo mode; default is live.
+6. **No mock fallbacks** — API/provider failures must render explicit error or unavailable states; never simulate financial results.
 
 ## Recommended architecture
 
@@ -69,7 +69,7 @@ Never commit secrets. Access tokens live in memory; refresh token + sessionId in
 | **5** | Fiat on/off-ramp + bank accounts | Buy/Sell live where providers configured |
 | **6** | Crypto withdraw + whitelist + security sessions | Send live with server-side limits |
 | **7** | Bills + rewards + notifications | Services hub fully live |
-| **8** | Remove mockData usage from screens | `VITE_USE_MOCKS` deleted |
+| **8** | Remove legacy mock/demo data from executable screens | No mock-mode environment flag or runtime fallback remains |
 
 ## Onboarding rule (product)
 
@@ -94,7 +94,7 @@ Never commit secrets. Access tokens live in memory; refresh token + sessionId in
 - Never log access tokens.
 - Clear `convia.session` on logout and on refresh reuse.
 - All money POSTs must send `Idempotency-Key`.
-- Trust **server** balances; client mock balances are display-only until Phase 2.
+- Trust **server** balances only; never display client-generated balances as account funds.
 
 ## Local backend
 
