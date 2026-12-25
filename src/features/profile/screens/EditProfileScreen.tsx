@@ -91,6 +91,10 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
     bio.trim() !== orig.bio;
 
   const save = async () => {
+    if (!nameLocked && (!firstName.trim() || !lastName.trim())) {
+      setError({ message: 'First and last name are required.' });
+      return;
+    }
     setSaving(true);
     setError(null);
     setSaved(false);
