@@ -192,7 +192,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                   letterSpacing: -0.35,
                 }}
               >
-                Trusted addresses
+                Saved withdrawal addresses
               </h1>
 
               <p
@@ -236,7 +236,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                     fontWeight: 750,
                   }}
                 >
-                  Add trusted address
+                  Add withdrawal address
                 </p>
 
                 <p
@@ -519,7 +519,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                           }}
                         >
                           <Check size={11} />
-                          Trusted
+                          Saved
                         </span>
                       </div>
 
