@@ -23,6 +23,7 @@ This document defines the shared UI building blocks for screen migrations. New a
 | Form label, hint, validation | `FormField` | Associate labels and messages with the input using `htmlFor` and `aria-describedby`. |
 | Decimal amount input | `AmountField` | Keep the value as user-entered text; parse and validate it in the feature/domain layer. |
 | Search | `SearchField` | Provide an accessible label and an explicit clear action. |
+| Searchable dropdown | `SearchableSelect` | Use backend-supplied options; expose loading, disabled, selected, and empty states. Never invent fallback options. |
 | Filter option | `FilterChip` | Use `aria-pressed`; selected state is high-contrast neutral, not an accent-coloured fill. |
 | Transaction/account state | `StatusBadge` | Use explicit status values; processing, pending, failed, reversed, and completed remain distinct. |
 | Persistent feedback | `InlineAlert` | Use for actionable or important messages that must remain visible. |
@@ -56,7 +57,7 @@ The components above are the canonical foundation, but adding a primitive does n
 4. Remove the old implementation only after the last call site is migrated.
 5. Check light/dark themes, keyboard behavior, narrow screens, and loading/error states.
 
-`ScreenHeader` is retained as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. `HistoryScreen` uses the shared search, empty-state, page-header, and filter-chip primitives. `RequestLinkScreen` uses `PageHeader`; `VaultScreen` uses `PageShell` and `PageHeader`; About, Help Center, and Rates also use `PageHeader`; `ServiceAmountInput` uses `AmountField` for custom payment amounts; `ProfileFormField` composes `FormField`, `Input`, and `Textarea`. Do not remove either until all callers have been migrated and each screen's parent layout has been checked.
+`ScreenHeader` is retained as a compatibility wrapper around `PageHeader`; `PageTop` remains the shared safe-area spacer. `HistoryScreen` uses the shared search, empty-state, page-header, and filter-chip primitives. `RequestLinkScreen` uses `PageHeader`; `VaultScreen` uses `PageShell` and `PageHeader`; About, Help Center, Rates, and Notifications also use `PageHeader`; the payout bank picker uses `SearchableSelect` with the supported-country API's bank list; `ServiceAmountInput` uses `AmountField` for custom payment amounts; `ProfileFormField` composes `FormField`, `Input`, and `Textarea`. Do not remove either until all callers have been migrated and each screen's parent layout has been checked.
 
 ## No-mock rule
 
