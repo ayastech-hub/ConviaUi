@@ -254,6 +254,26 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     }
   };
 
+  const handleMfaSubmit = async () => {
+    if (otp.length !== 6 || otp.some((digit) => !digit)) {
+      setError('Enter the 6-digit code from your authenticator app');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await login(email.trim().toLowerCase(), password, otp.join(''));
+      setSuccess(true);
+      setTimeout(() => finishAuth(), 300);
+    } catch (err) {
+      const code = err instanceof ApiError ? String(err.code || err.body?.code || '') : '';
+      setError(code === 'totp_invalid' ? 'That authenticator code is incorrect. Try again.' : 'Could not verify your authenticator code. Try again.');
+      setOtp(['', '', '', '', '', '']);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleResendOtp = async () => {
     setError('');
     try {
@@ -331,6 +351,17 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
 
           {step === 'otp' && (
             <OtpStep destination={email} otp={otp} setOtp={(next) => { setOtp(next); setError(''); }} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
+          )}
+          {step === 'mfa' && (
+            <OtpStep
+              destination="your authenticator app"
+              otp={otp}
+              setOtp={(next) => { setOtp(next); setError(''); }}
+              loading={loading}
+              error={error}
+              onSubmit={handleMfaSubmit}
+              onResend={() => { setOtp(['', '', '', '', '', '']); setError('Enter the current code from your authenticator app.'); }}
+            />
           )}
         </AnimatePresence>
       </div>
