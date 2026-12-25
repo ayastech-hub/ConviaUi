@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
 import { MessageCircle } from 'lucide-react';
 import { allArticles, type HelpArticle } from '../components/helpcenter/articleData';
 import { CategoryGrid } from '../components/helpcenter/CategoryGrid';
