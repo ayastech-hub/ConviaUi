@@ -92,7 +92,7 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
                   You got
                 </span>
               </div>
-              <span className="tabular-nums" style={{ color: 'var(--positive)', fontWeight: 800, fontSize: 14 }}>
+              <span className="tabular-nums" style={{ color: completed ? 'var(--positive)' : 'var(--foreground)', fontWeight: 800, fontSize: 14 }}>
                 {completed ? `${formatAmount(amountOut, toSymbol)} ${toSymbol}` : 'Not confirmed'}
               </span>
             </div>
