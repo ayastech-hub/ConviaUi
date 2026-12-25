@@ -50,7 +50,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate the profile form-field component to shared `FormField`, `Input`, and `Textarea` primitives.
 - [x] Migrate About, Help Center, Rates, and Notifications page headings to `PageHeader` (including the Notifications selection-action slot).
 - [x] Migrate payout bank selection to the shared searchable select, using only banks returned by the supported-country API.
-- [x] Migrate Settings groups to `ListSection` and rows to `ListRow`; trailing toggles now sit outside navigation buttons, removing nested interactive controls.
+- [x] Migrate Settings groups to `ListSection`, rows to `ListRow`, and the Settings panel heading to `PageHeader`; trailing toggles now sit outside navigation buttons, removing nested interactive controls.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
