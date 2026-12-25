@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: Session 1 in progress; Session 2 implementation complete; Session 3 implementation complete  
+Status: Session 1 in progress; Session 2 implementation complete; Session 3 correction in progress; Session 4 not started  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -81,22 +81,24 @@ Acceptance: common repeated patterns use one canonical implementation and identi
 Status: implementation complete; production build passed. TypeScript checking and visual/device QA remain release gates.
 
 - [x] Rework the profile identity hierarchy to show the account display name and handle clearly.
-- [x] Remove fabricated fallback shortcuts from Recently used; show an honest empty state until a real local activity exists.
+- [x] Preserve the Recently used shortcuts, including default navigation shortcuts when no local recent history exists. These are navigation links, not fabricated activity or transaction records.
 - [x] Make profile loading failures visible and retryable instead of silently presenting an empty form.
-- [x] Remove the profile-photo picker because there is no avatar upload endpoint; retain only the server-saved avatar URL.
+- [x] Keep profile-photo upload unavailable until a backend upload route exists; show the Convia default avatar consistently for users without a saved photo.
 - [x] Consolidate signup OTP into one accessible, paste-ready six-digit input.
 - [x] Consolidate PIN entry into one accessible input with a segmented visual indicator, shared by PIN setup and money-action challenges.
 - [x] Make PIN status checks fail closed. A status error must not be interpreted as an unset PIN; retry is required before setting/changing it.
 - [x] Route Account Setup PIN actions through the Security Center PIN flow instead of a second set-only implementation.
 - [x] Correct notification preference loading and persistence to match the live array response and `{ channel, enabled }` PUT contract. Mirror the backend default of enabled when no preference row exists.
-- [x] Require both uploaded document and selfie URLs for KYC submission, matching the backend schema. The Nigeria NIN/BVN-only path is not rendered because no direct NIN/BVN verification contract exists.
+- [ ] Implement separate Nigerian and international KYC journeys: Nigeria Basic uses one of NIN/BVN plus legal name, date of birth and live selfie; Nigeria Top requires the opposite identity number. International verification uses government ID, proof of address and live selfie. Final submission remains disabled until the tier-aware backend contract is deployed.
 - [x] Reconcile profile/security API coverage in `docs/PROFILE_API_GAPS.md`; document unavailable features and backend dependencies.
 - [x] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, notification delivery providers, and account-level preference persistence; document all missing contracts.
-- [x] Complete source-level acceptance review and validate Session 3 changes with the available CI production build (run 51810039239, commit `a4a2bcad1fc42f6149dd9fe9331809c685edb977`). TypeScript type-checking, automated tests, and browser/device visual QA are not configured/run and remain release gates.
+- [ ] Validate the corrected Session 3 profile/avatar/KYC UI with the available CI production build. TypeScript type-checking, automated tests, and browser/device visual QA remain release gates.
 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
 
 ### Session 4 — Wallet, money movement, and services
+Status: not started; begin after the corrected Session 3 changes pass source review and CI.
+
 - Standardize deposit, receive, withdraw, swap, on/off-ramp, bill-pay, local-payments, payment links, and transaction history.
 - Use backend-provided deposit addresses, rates, fees, limits, quotes, and transaction statuses only.
 - Remove generated addresses and demo transactions from executable user journeys.
@@ -122,7 +124,7 @@ The following items are not ready for production use. Do not simulate them. Keep
 |---|---|---|
 | Phone-only profile initialization | Phone OTP verification creates a user and session but does not create a `UserProfile` row. `GET /profiles/me` and `PATCH /profiles/me` then return not-found, so the frontend cannot complete names/username. | Backend must create a profile during phone verification or expose an authenticated profile-bootstrap route with validated name/username fields. Keep profile editing unavailable until then. |
 | Email linking for phone-only accounts | No complete account-linking flow exists. The current email verification send service returns HTTP 503 because delivery is not configured, and verification only marks the current user email as verified; it does not bind a new email. On-ramp provider orders require a real email. | Implement delivery and a secure authenticated add/verify/change-email contract before exposing the flow or allowing phone-only accounts to create provider orders. Never synthesize an email address. |
-| Avatar upload | `PATCH /profiles/me` accepts an HTTPS `avatarUrl`, but no avatar media-upload route exists. The profile screen no longer offers a local-only upload. | Add an authenticated avatar upload contract with file validation and storage policy. |
+| Avatar upload | No authenticated avatar media-upload route exists. All profile surfaces use the Convia default avatar when no saved photo URL exists; upload remains unavailable. | Add an authenticated avatar upload contract with file validation, storage policy, moderation/abuse handling, and persisted URL. |
 | Nigeria NIN/BVN-only KYC | The KYC submit route requires document and selfie URLs and does not accept NIN/BVN verification payloads. The frontend uses the supported document+selfie flow instead. | Add a dedicated identity-provider verification contract before exposing NIN/BVN-only onboarding. |
 | Two-factor enrollment | Backend routes exist (`/auth/mfa/enroll`, `/auth/mfa/confirm`, `/auth/mfa/verify`, `/auth/mfa/disable`), but the frontend enrollment/challenge flow is not wired. | Implement the complete TOTP enrollment and verification UX; keep the current menu item unavailable until that flow is complete. |
 | Biometric unlock preference | Local toggle was removed; native device authentication and persisted device binding are not wired. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
@@ -171,7 +173,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [ ] Complete the full source-level audit for any remaining mock/demo UI and executable mock fallbacks. Initial repository path audit confirms there are no mock/MSW directories, no runtime mock-mode helper, no mock environment flags, and no demo credentials in README. The only remaining path containing `mock` is the legacy-named `src/shared/data/mockData.ts`, which has been inspected and contains domain types only. Continue reviewing feature-level fallback branches before marking this complete.
 - [ ] Complete Session 1 acceptance checks.
 - [x] Complete Session 2 source migrations and acceptance checks; production build passed on the final application-code commit. Cross-device visual, keyboard, and screen-reader QA remains in Session 5.
-- [ ] Complete Sessions 3–5 in order.
+- [ ] Complete the corrected Session 3, then Sessions 4–5 in order.
 - [ ] Run TypeScript, production build, automated tests, and device/browser QA.
 
 ## Session 2 changes already applied
