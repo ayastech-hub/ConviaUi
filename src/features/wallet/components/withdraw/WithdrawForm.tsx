@@ -6,6 +6,7 @@ import { useCurrency } from '../../../../shared/context/CurrencyContext';
 import { PageTop } from '../../../../shared/components/PageTop';
 import { useState } from 'react';
 import { BackButton } from '../../../../shared/components/BackButton';
+import { PageHeader } from '../../../../shared/components/PageHeader';
 
 interface WithdrawFormProps {
   asset: Asset;
@@ -40,7 +41,6 @@ function shortChain(key: string, labels?: Record<string, string>) {
   return map[key.toLowerCase()] || key;
 }
 
-/** Enterprise withdraw form — amount-first, compact network, sticky CTA. */
 export function WithdrawForm({
   asset,
   selectedChain,
@@ -69,13 +69,13 @@ export function WithdrawForm({
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-4">
-        <BackButton onClick={onBack} />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22 }}>Withdraw</h2>
-      </div>
+      <PageHeader
+        title="Withdraw"
+        leading={<BackButton onClick={onBack} />}
+        className="mb-1"
+      />
 
       <div className="flex-1 overflow-y-auto px-5 pb-28">
-        {/* Asset */}
         <button
           type="button"
           onClick={onChangeAsset}
@@ -92,7 +92,6 @@ export function WithdrawForm({
           <span style={{ color: 'var(--primary)', fontSize: 13, fontWeight: 600 }}>Change</span>
         </button>
 
-        {/* Network — single row + sheet */}
         <button
           type="button"
           onClick={() => setNetOpen(true)}
@@ -108,7 +107,6 @@ export function WithdrawForm({
           <ChevronDown size={16} style={{ color: 'var(--muted-foreground)' }} />
         </button>
 
-        {/* Amount hero */}
         <div
           className="rounded-[24px] p-5 mb-3"
           style={{ background: 'var(--card)', border: '1px solid var(--border)' }}

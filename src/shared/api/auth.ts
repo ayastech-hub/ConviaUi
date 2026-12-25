@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { LoginResponse, RegisterResponse, SessionTokens } from './types';
+import type { LoginResponse, RegisterResponse } from './types';
 
 export async function register(input: {
   email: string;
@@ -20,14 +20,6 @@ export async function login(input: {
 
 export async function logout(sessionId: string): Promise<void> {
   await api.post<void>('/auth/logout', { sessionId }, { auth: false });
-}
-
-export async function sendPhoneOtp(phone: string): Promise<void> {
-  await api.post('/auth/phone/send-otp', { phone }, { auth: false });
-}
-
-export async function verifyPhoneOtp(phone: string, code: string): Promise<SessionTokens> {
-  return api.post<SessionTokens>('/auth/phone/verify-otp', { phone, code }, { auth: false });
 }
 
 export async function sendMagicLink(email: string): Promise<void> {

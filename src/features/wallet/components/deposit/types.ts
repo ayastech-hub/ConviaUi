@@ -208,5 +208,3 @@ export interface DepositRecord {
   confirmations: number;
   needed: number;
 }
-
-export const MOCK_DEPOSITS: DepositRecord[] = [];

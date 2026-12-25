@@ -27,6 +27,9 @@ interface OffRampFormStepProps {
   onAddAccount: () => void;
   fee: number;
   youGet: number;
+  quoteReady: boolean;
+  quoteLoading: boolean;
+  quoteError?: string | null;
   onPreview: () => void;
 }
 
@@ -54,13 +57,16 @@ export function OffRampFormStep({
   onAddAccount,
   fee,
   youGet,
+  quoteReady,
+  quoteLoading,
+  quoteError,
   onPreview,
 }: OffRampFormStepProps) {
   const bal = selectedAsset.balance || 0;
   const amtNum = Number(amount) || 0;
   const over = amtNum > bal && amtNum > 0;
   const belowMin = minLocal > 0 && amtNum > 0 && youGet > 0 && youGet < minLocal;
-  const canContinue = amtNum > 0 && !over && !belowMin && !!selectedAccountId;
+  const canContinue = amtNum > 0 && !over && !belowMin && !!selectedAccountId && quoteReady && !quoteLoading;
 
   const bankLine = selectedAccount
     ? `${selectedAccount.bankName || 'Bank'} · ${(selectedAccount.accountNumber || selectedAccount.last4 || '').toString().slice(-4)}`
@@ -127,6 +133,8 @@ export function OffRampFormStep({
             Exceeds available balance
           </p>
         )}
+        {amtNum > 0 && quoteLoading && <p className="mt-2 text-xs" style={{ color: 'var(--muted-foreground)' }}>Fetching a live sell quote…</p>}
+        {amtNum > 0 && quoteError && <p role="alert" className="mt-2 text-xs" style={{ color: 'var(--destructive)' }}>{quoteError}</p>}
 
         <div className="flex gap-2 mt-4">
           {QUICK_PCT.map((p) => {
@@ -270,12 +278,16 @@ export function OffRampFormStep({
         className="rounded-[20px] px-4 py-3.5 mb-4 space-y-2.5"
         style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
       >
+        {quoteReady && fee > 0 && (
+          <div className="flex justify-between text-xs">
+            <span style={{ color: 'var(--muted-foreground)' }}>Fee</span>
+            <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{fee.toLocaleString(undefined, { maximumFractionDigits: 8 })} {selectedAsset.symbol}</span>
+          </div>
+        )}
         <div className="flex justify-between pt-2" style={{ borderTop: '1px solid var(--border)' }}>
           <span style={{ color: 'var(--foreground)', fontSize: 14, fontWeight: 700 }}>You receive</span>
           <span className="tabular-nums" style={{ color: 'var(--primary)', fontSize: 15, fontWeight: 800 }}>
-            {youGet > 0
-              ? `${currency.symbol}${youGet.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-              : `${currency.symbol}0`}
+            {youGet > 0 ? `${currency.symbol}${youGet.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '—'}
           </span>
         </div>
       </div>
@@ -307,7 +319,11 @@ export function OffRampFormStep({
               ? 'Insufficient balance'
               : !selectedAccountId
                 ? 'Select a saved bank account'
-                : 'Continue'}
+                : quoteLoading
+                  ? 'Getting live quote…'
+                  : !quoteReady
+                    ? 'Quote unavailable'
+                    : 'Continue'}
         </motion.button>
       </div>
     </motion.div>

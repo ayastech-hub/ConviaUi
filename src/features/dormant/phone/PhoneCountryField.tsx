@@ -1,6 +1,10 @@
+/**
+ * DORMANT FEATURE — intentionally not imported by production screens.
+ * Preserve for possible future product re-evaluation; do not expose or activate without security and backend review.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { PHONE_COUNTRIES, countryFromIso, buildE164, type PhoneCountry } from './phoneCountries';
+import { PHONE_COUNTRIES, buildE164, type PhoneCountry } from './phoneCountries';
 
 interface Props {
   national: string;
@@ -26,34 +30,6 @@ export function PhoneCountryField({
     onE164Change?.(buildE164(country.dial, national));
   }, [country.dial, national, onE164Change]);
 
-  // Auto-detect country from IP (best effort, non-blocking)
-  useEffect(() => {
-    let cancelled = false;
-    const detect = async () => {
-      try {
-        const r = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(4000) });
-        if (!r.ok) throw new Error('geo');
-        const data = (await r.json()) as { country_code?: string };
-        if (cancelled || !data.country_code) return;
-        onCountryChange(countryFromIso(data.country_code));
-      } catch {
-        try {
-          const r2 = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(4000) });
-          if (!r2.ok) return;
-          const data2 = (await r2.json()) as { country_code?: string };
-          if (!cancelled && data2.country_code) onCountryChange(countryFromIso(data2.country_code));
-        } catch {
-          /* keep default NG */
-        }
-      }
-    };
-    void detect();
-    return () => {
-      cancelled = true;
-    };
-    // only once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {

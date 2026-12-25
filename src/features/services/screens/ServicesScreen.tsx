@@ -1,5 +1,5 @@
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { ArrowLeft, Loader, Lock } from 'lucide-react';
@@ -16,9 +16,10 @@ import type { Biller } from '../../../shared/api/bills';
 import { cacheProviderLogos, getCachedLogo } from '../../../shared/utils/logoCache';
 import { queryKeys } from '../../../shared/query/queryClient';
 import { ApiError } from '../../../shared/api/types';
+import { newIdempotencyKey } from '../../../shared/api/client';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { WalletFeatureBanner } from '../../../shared/components/WalletFeatureBanner';
-import { useCurrency } from '../../../shared/context/CurrencyContext';
+import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import { PageTop } from '../../../shared/components/PageTop';
 import { PinBoxes } from '../../../shared/components/PinBoxes';
@@ -46,7 +47,7 @@ function toCategory(serviceId: string): string {
 export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenProps) {
   const { t } = useLanguage();
   const { userId } = useAuth();
-  const { currency } = useCurrency();
+  const { profile } = useMyProfile();
   const resolvedId = serviceId === 'tv' ? 'bills' : serviceId;
   const [activeService, setActiveService] = useState<string | null>(resolvedId);
   useEffect(() => { setActiveService(resolvedId); }, [resolvedId]);
@@ -67,9 +68,10 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
   const [step, setStep] = useState<'detail' | 'confirm' | 'success'>('detail');
   const [successInfo, setSuccessInfo] = useState<ServiceSuccessInfo | null>(null);
   const [billers, setBillers] = useState<Biller[]>([]);
-  const [billerCurrency, setBillerCurrency] = useState('NGN');
+  const [billerCurrency, setBillerCurrency] = useState('');
   const [loadingBillers, setLoadingBillers] = useState(false);
   const [paying, setPaying] = useState(false);
+  const billIdempotencyRef = useRef<string | null>(null);
   const [networkSheetOpen, setNetworkSheetOpen] = useState(false);
   const [manualNetwork, setManualNetwork] = useState(false);
   const [prefixMismatch, setPrefixMismatch] = useState(false);
@@ -77,7 +79,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
   const [pinError, setPinError] = useState('');
   const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
   const { countries: marketCountries } = useSupportedCountries();
-  const { assets: walletAssets } = useWalletAssets();
+  const { assets: walletAssets, loading: walletAssetsLoading } = useWalletAssets();
   const balanceFor = (sym: string) => {
     const row = (walletAssets || []).find((a: { symbol?: string; balance?: number | string }) =>
       String(a.symbol || '').toUpperCase() === sym,
@@ -85,11 +87,36 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     const n = Number(row?.balance ?? 0);
     return Number.isFinite(n) ? n : 0;
   };
+  const availablePayAssets = (['USDT', 'USDC', 'BTC'] as const).filter((symbol) => balanceFor(symbol) > 0);
+  useEffect(() => {
+    if (availablePayAssets.length && !availablePayAssets.includes(payAsset)) setPayAsset(availablePayAssets[0]);
+  }, [availablePayAssets.join(','), payAsset]);
   const [country, setCountry] = useState('');
 
   useEffect(() => {
-    if (marketCountries.length && !country) setCountry(marketCountries[0].code);
-  }, [marketCountries, country]);
+    if (!country && profile?.country) setCountry(String(profile.country).toUpperCase());
+  }, [country, profile?.country]);
+
+  const handleCountryChange = (nextCountry: string) => {
+    setCountry(nextCountry.toUpperCase());
+    setSelectedProvider(null);
+    setSelectedBillerCode(null);
+    setBillers([]);
+    setProviderImage(null);
+    setProductCode(null);
+    setSelectedAmount(null);
+    setCustomAmount('');
+    setPhoneNumber('');
+    setCustomerRef('');
+    setContactPhone('');
+    setEmail('');
+    setMinLocalAmount(null);
+    setLiveVariations([]);
+    setBillerCurrency('');
+    setApiError(null);
+    setManualNetwork(false);
+    setPrefixMismatch(false);
+  };
 
   /** Always open the fixed utility form (hub removed). */
   useEffect(() => {
@@ -112,28 +139,14 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setNetworkSheetOpen(false);
     setManualNetwork(false);
     setPrefixMismatch(false);
-    if (id === 'data') {
-      setSelectedBillerCode('mtn-data');
-      setSelectedProvider('MTN Data');
-      setProviderImage(getCachedLogo('mtn-data') || null);
-    } else if (id === 'airtime') {
-      setSelectedBillerCode('mtn');
-      setSelectedProvider('MTN');
-      setProviderImage(getCachedLogo('mtn') || null);
-    } else if (id === 'bills') {
-      setSelectedBillerCode('dstv');
-      setSelectedProvider('DStv');
-      setProviderImage(getCachedLogo('dstv') || null);
-    } else {
-      setSelectedProvider(null);
-      setSelectedBillerCode(null);
-      setProviderImage(null);
-    }
+    setSelectedProvider(null);
+    setSelectedBillerCode(null);
+    setProviderImage(null);
     setStep('detail');
   }, [serviceId]);
 
   const activeItem = SERVICE_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeService);
-  const localCurrency = (billerCurrency || currency.code || 'NGN').toUpperCase();
+  const localCurrency = billerCurrency.toUpperCase();
   const localAmountNum = (selectedAmount ?? parseFloat(customAmount)) || 0;
   const localAmountStr = String(localAmountNum);
 
@@ -155,24 +168,9 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       setNetworkSheetOpen(false);
       setManualNetwork(false);
       setPrefixMismatch(false);
-      // Defaults so packages load immediately (user can change at top)
-      if (item.id === 'data') {
-        setSelectedBillerCode('mtn-data');
-        setSelectedProvider('MTN Data');
-        setProviderImage(getCachedLogo('mtn-data') || null);
-      } else if (item.id === 'airtime') {
-        setSelectedBillerCode('mtn');
-        setSelectedProvider('MTN');
-        setProviderImage(getCachedLogo('mtn') || null);
-      } else if (item.id === 'bills') {
-        setSelectedBillerCode('dstv');
-        setSelectedProvider('DStv');
-        setProviderImage(getCachedLogo('dstv') || null);
-      } else {
-        setSelectedProvider(null);
-        setSelectedBillerCode(null);
-        setProviderImage(null);
-      }
+      setSelectedProvider(null);
+      setSelectedBillerCode(null);
+      setProviderImage(null);
       setStep('detail');
     } else {
       navigate(item.id as Screen);
@@ -181,9 +179,9 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
 
   const category = activeService ? toCategory(activeService) : '';
   const billersQuery = useQuery({
-    queryKey: queryKeys.billers(country || 'NG', category || 'airtime'),
+    queryKey: queryKeys.billers(country || 'none', category || 'airtime'),
     queryFn: async () => {
-      const res = await billsApi.listBillers(country || 'NG', category);
+      const res = await billsApi.listBillers(country, category);
       const list = res.billers || [];
       cacheProviderLogos(
         list.map((b) => ({
@@ -193,43 +191,53 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       );
       return res;
     },
-    enabled: step === 'detail' && !!activeService && !!category,
+    enabled: step === 'detail' && !!activeService && !!category && !!country,
     staleTime: 10 * 60_000,
   });
   useEffect(() => {
     if (billersQuery.data) {
       const list = billersQuery.data.billers || [];
       setBillers(list);
-      if (billersQuery.data.currency) setBillerCurrency(billersQuery.data.currency);
-      // Electricity etc: default first disco so form is usable without a list step
-      if (
-        (activeService === 'electricity' || activeService === 'betting') &&
-        !selectedBillerCode &&
-        list.length
-      ) {
-        const b = list[0];
-        const code = String(b.code || b.billerCode || '');
-        const name = String(b.name || code);
+      setBillerCurrency(String(billersQuery.data.currency || '').toUpperCase());
+      const selected = list.find((b) => String(b.code || b.billerCode || '') === selectedBillerCode);
+      const chosen = selected || list[0];
+      if (chosen) {
+        const code = String(chosen.code || chosen.billerCode || '');
+        const name = String(chosen.name || code);
         setSelectedBillerCode(code);
         setSelectedProvider(name);
-        setProviderImage((b as { image?: string }).image || getCachedLogo(code) || null);
-        const m = (b as { minAmount?: string }).minAmount != null ? Number((b as { minAmount?: string }).minAmount) : NaN;
-        if (Number.isFinite(m) && m > 0) setMinLocalAmount(m);
+        setProviderImage((chosen as { image?: string }).image || getCachedLogo(code) || null);
+        const minimum = chosen.minAmount != null ? Number(chosen.minAmount) : NaN;
+        setMinLocalAmount(Number.isFinite(minimum) && minimum > 0 ? minimum : null);
+      } else {
+        setSelectedBillerCode(null);
+        setSelectedProvider(null);
+        setProviderImage(null);
       }
     }
-    if (billersQuery.isError && billersQuery.error instanceof ApiError) {
-      setApiError({ code: billersQuery.error.code, message: billersQuery.error.message });
+    if (billersQuery.isError) {
+      setBillers([]);
+      setBillerCurrency('');
+      setSelectedBillerCode(null);
+      setSelectedProvider(null);
+      setProviderImage(null);
+      if (billersQuery.error instanceof ApiError) {
+        setApiError({ code: billersQuery.error.code, message: billersQuery.error.message });
+      } else {
+        setApiError({ message: 'Could not load providers for this country. Try again.' });
+      }
     }
     setLoadingBillers(billersQuery.isLoading && !billersQuery.data);
-  }, [billersQuery.data, billersQuery.isLoading, billersQuery.isError, billersQuery.error]);
+  }, [billersQuery.data, billersQuery.isLoading, billersQuery.isError, billersQuery.error, selectedBillerCode]);
 
 
   const variationsQuery = useQuery({
-    queryKey: queryKeys.variations(selectedBillerCode || '', country || 'NG'),
-    queryFn: () => billsApi.listVariations(selectedBillerCode!, country || 'NG'),
+    queryKey: queryKeys.variations(selectedBillerCode || '', country || 'none'),
+    queryFn: () => billsApi.listVariations(selectedBillerCode!, country),
     enabled:
       step === 'detail' &&
       !!selectedBillerCode &&
+      !!country &&
       (activeService === 'data' || activeService === 'bills'),
     staleTime: 10 * 60_000,
   });
@@ -246,13 +254,13 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
   }, [activeService, meterNumber, phoneNumber]);
 
   useEffect(() => {
-    if (step !== 'detail' || !selectedBillerCode || !customerRef) return;
+    if (step !== 'detail' || !country || !selectedBillerCode || !customerRef) return;
     if (activeService !== 'electricity' && activeService !== 'bills') return;
     let cancelled = false;
     const tmr = setTimeout(() => {
       billsApi
         .validateCustomer({
-          country: country || 'NG',
+          country,
           category: toCategory(activeService || ''),
           billerCode: selectedBillerCode,
           customerRef,
@@ -285,13 +293,23 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     }
     const map = activeService === 'data' ? DATA_BILLER : AIRTIME_BILLER;
     const suggested = map[op];
-    if (!suggested) return;
+    if (!suggested || !billersQuery.data) return;
+    const liveProvider = (billersQuery.data.billers || []).find(
+      (b) => String(b.code || b.billerCode || '') === suggested.code,
+    );
 
     if (!manualNetwork) {
+      if (!liveProvider) {
+        setSelectedBillerCode(null);
+        setSelectedProvider(null);
+        setProviderImage(null);
+        setPrefixMismatch(true);
+        return;
+      }
       if (selectedBillerCode !== suggested.code) {
         setSelectedBillerCode(suggested.code);
-        setSelectedProvider(suggested.name);
-        setProviderImage(getCachedLogo(suggested.code) || null);
+        setSelectedProvider(String(liveProvider.name || suggested.name));
+        setProviderImage((liveProvider as { image?: string }).image || getCachedLogo(suggested.code) || null);
         setProductCode(null);
         setSelectedAmount(null);
         setCustomAmount('');
@@ -299,12 +317,12 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       setPrefixMismatch(false);
       return;
     }
-    // User picked a different network than the number's original allocation
     setPrefixMismatch(selectedBillerCode !== suggested.code);
-  }, [phoneNumber, activeService, step, selectedBillerCode, manualNetwork]);
+  }, [phoneNumber, activeService, step, selectedBillerCode, manualNetwork, billersQuery.data, country]);
 
   const canPay = () => {
-    if (!(localAmountNum > 0 && selectedProvider && selectedBillerCode && customerRef && !paying)) return false;
+    const providerAvailable = Boolean(billersQuery.data?.billers?.some((b) => String(b.code || b.billerCode || '') === selectedBillerCode));
+    if (!(country && billerCurrency && providerAvailable && availablePayAssets.includes(payAsset) && !walletAssetsLoading && localAmountNum > 0 && selectedProvider && selectedBillerCode && customerRef && !paying)) return false;
     if ((activeService === 'data' || activeService === 'bills') && !productCode) return false;
     if (activeService === 'electricity' && contactPhone.replace(/\D/g, '').length < 10) return false;
     if (minLocalAmount != null && localAmountNum < minLocalAmount) return false;
@@ -329,17 +347,19 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       setPinError('Enter your 6-digit PIN');
       return;
     }
-    if (!userId || !selectedBillerCode || !activeService) return;
+    if (!userId || !country || !billerCurrency || !selectedBillerCode || !activeService || !availablePayAssets.includes(payAsset)) return;
 
     setPaying(true);
     setPinError('');
     setApiError(null);
     try {
+      // Reuse one key for this payment intent so an uncertain retry cannot create a second debit.
+      billIdempotencyRef.current ||= newIdempotencyKey();
       // Backend recomputes crypto debit from localAmount via token→USDT→FX
       const res = await billsApi.payBill({
         userId,
         pin: pinStr,
-        country: country || 'NG',
+        country,
         category: toCategory(activeService),
         billerCode: selectedBillerCode,
         customerRef,
@@ -355,11 +375,20 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
           activeService === 'electricity' || activeService === 'bills'
             ? contactPhone || phoneNumber || undefined
             : undefined,
+        idempotencyKey: billIdempotencyRef.current,
       });
 
       const st = String(res.status || '').toLowerCase();
       const status: ServiceSuccessInfo['status'] =
-        st === 'completed' || st === 'success' ? 'completed' : st === 'processing' || st === 'pending' ? 'processing' : 'failed';
+        ['completed', 'success', 'successful'].includes(st)
+          ? 'completed'
+          : st === 'failed' || st === 'rejected'
+            ? 'failed'
+            : st === 'reversed'
+              ? 'reversed'
+              : ['processing', 'pending', 'pending_provider_reconciliation', 'queued'].includes(st)
+                ? 'processing'
+                : 'unknown';
 
       setSuccessInfo({
         label: activeItem?.label ?? activeService,
@@ -369,13 +398,15 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
         cryptoAmount: res.amount,
         cryptoAsset: res.asset || payAsset,
         status,
+        paymentId: res.id || undefined,
         externalRef: res.externalRef || undefined,
         failureReason: res.failureReason || undefined,
         customerRef,
       });
       setStep('success');
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 409) {
+        billIdempotencyRef.current = null;
         if (err.code?.includes('pin') || /pin/i.test(err.message)) {
           setPinError(err.message || 'Incorrect PIN');
         } else {
@@ -383,8 +414,27 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
           setStep('detail');
         }
       } else {
-        setApiError({ message: 'Payment failed. Try again.' });
-        setStep('detail');
+        const uncertain = err instanceof ApiError
+          ? err.code === 'pending_provider_reconciliation'
+            ? 'processing'
+            : 'unknown'
+          : 'unknown';
+        const paymentId = err instanceof ApiError && err.body?.billPaymentId
+          ? String(err.body.billPaymentId)
+          : undefined;
+        setSuccessInfo({
+          label: activeItem?.label ?? activeService ?? 'Bill payment',
+          provider: selectedProvider || '',
+          localAmount: localAmountStr,
+          localCurrency,
+          status: uncertain,
+          paymentId,
+          failureReason: err instanceof Error ? err.message : 'Payment status could not be confirmed.',
+          customerRef,
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        setStep('success');
       }
     } finally {
       setPaying(false);
@@ -403,6 +453,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setContactPhone('');
     setLiveVariations([]);
     setSuccessInfo(null);
+    billIdempotencyRef.current = null;
     setApiError(null);
     setPin(Array(6).fill(''));
     setPinError('');
@@ -450,6 +501,19 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
         {step === 'detail' && activeItem && activeService && (
           <div className="flex flex-col gap-4">
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-5">
+                    <div className="rounded-2xl p-3.5" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+                      <label className="block text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>Country</label>
+                      <select
+                        value={country}
+                        onChange={(event) => handleCountryChange(event.target.value)}
+                        className="w-full h-11 rounded-xl px-3 outline-none text-sm"
+                        style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
+                      >
+                        <option value="">Select country</option>
+                        {marketCountries.map((item) => <option key={item.code} value={item.code.toUpperCase()}>{item.name}</option>)}
+                      </select>
+                      {!country && <p className="mt-2 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>Choose your country to load the correct service providers and local currency.</p>}
+                    </div>
                     {prefixMismatch && selectedProvider && (
                       <p
                         className="rounded-2xl px-3.5 py-2.5 text-[13px] leading-snug"
@@ -508,6 +572,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
                       >
                         PAY WITH
                       </p>
+                      {!walletAssetsLoading && availablePayAssets.length === 0 && <p className="text-xs mb-2" style={{ color: 'var(--muted-foreground)' }}>No supported crypto balance is available for this payment.</p>}
                       <div className="flex gap-2">
                         {(['USDT', 'USDC', 'BTC'] as const).map((sym) => {
                           const on = payAsset === sym;
@@ -517,6 +582,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
                               key={sym}
                               type="button"
                               onClick={() => setPayAsset(sym)}
+                              disabled={!availablePayAssets.includes(sym) || walletAssetsLoading}
                               className="flex-1 rounded-xl py-2.5 px-1 flex flex-col items-center gap-0.5"
                               style={{
                                 background: on
@@ -620,7 +686,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       {networkSheetOpen && (activeService === 'data' || activeService === 'airtime') && (
         <NetworkSheet
           open={networkSheetOpen}
-          mode={activeService === 'data' ? 'data' : 'airtime'}
+          providers={billers.map((b) => ({ code: String(b.code || b.billerCode || ''), name: String(b.name || b.code || '') }))}
           currentCode={selectedBillerCode}
           onClose={() => setNetworkSheetOpen(false)}
           onPick={(code, name) => {

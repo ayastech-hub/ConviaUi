@@ -1,6 +1,6 @@
 import { FeatureGated } from '../shared/components/FeatureGated';
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 
 import type { Screen } from '../shared/data/mockData';
 import { BottomNav } from '../shared/components/BottomNav';
@@ -40,7 +40,6 @@ import { AccountSetupScreen } from '../features/profile/screens/AccountSetupScre
 import { HelpCenterScreen } from '../features/support/screens/HelpCenterScreen';
 import { LegalDocumentScreen } from '../features/support/screens/LegalDocumentScreen';
 import { AboutScreen } from '../features/support/screens/AboutScreen';
-import { ChatScreen } from '../features/support/screens/ChatScreen';
 import { SupportCenterScreen } from '../features/support/screens/SupportCenterScreen';
 
 import { NotificationsScreen } from '../features/notifications/screens/NotificationsScreen';
@@ -72,76 +71,78 @@ const NAV_VISIBLE: Screen[] = [
  * App always loads immediately; if maintenance is on, we swap to the block screen.
  */
 function MaintenanceGate({ children }: { children: import('react').ReactNode }) {
-  const [maintenance, setMaintenance] = useState(false);
+  const [status, setStatus] = useState<'checking' | 'available' | 'maintenance' | 'unavailable'>('checking');
   const [message, setMessage] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    const load = () => {
-      void fetchPlatformStatus()
-        .then((s) => {
-          if (!alive) return;
-          if (s.maintenance) {
-            setMaintenance(true);
-            setMessage(
-              s.message || 'We are performing scheduled maintenance. Please try again shortly.',
-            );
-          } else {
-            setMaintenance(false);
-            setMessage(null);
-          }
-        })
-        .catch(() => {
-          /* fail open — keep app usable if status check fails */
-        });
-    };
-    // After paint — do not block first render
-    const t = window.setTimeout(load, 0);
-    const id = window.setInterval(load, 60_000);
-    return () => {
-      alive = false;
-      window.clearTimeout(t);
-      window.clearInterval(id);
-    };
+  const checkStatus = useCallback(async () => {
+    setChecking(true);
+    try {
+      const result = await fetchPlatformStatus();
+      setMessage(result.message || null);
+      setStatus(result.maintenance ? 'maintenance' : 'available');
+    } catch {
+      setMessage('We could not verify platform availability. Please check again before continuing.');
+      setStatus('unavailable');
+    } finally {
+      setChecking(false);
+    }
   }, []);
 
-  if (maintenance) {
-    return (
+  useEffect(() => {
+    void checkStatus();
+    const intervalId = window.setInterval(() => void checkStatus(), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [checkStatus]);
+
+  if (status === 'available') return <>{children}</>;
+
+  const title = status === 'maintenance' ? 'Under maintenance' : status === 'checking' ? 'Checking service availability' : 'Service status unavailable';
+  const description = message || (status === 'maintenance'
+    ? 'We are performing scheduled maintenance. Please try again shortly.'
+    : 'Convia checks platform availability before opening account features.');
+
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center px-8 text-center"
+      style={{ background: 'var(--background)', minHeight: '100dvh' }}
+      role={status === 'unavailable' ? 'alert' : 'status'}
+      aria-live="polite"
+    >
       <div
-        className="flex h-full w-full flex-col items-center justify-center px-8 text-center"
-        style={{ background: 'var(--background)', minHeight: '100dvh' }}
-        role="alert"
+        className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl"
+        style={{
+          background: 'color-mix(in oklab, var(--warning, #f59e0b) 16%, var(--card))',
+          border: '1px solid color-mix(in oklab, var(--warning, #f59e0b) 35%, var(--border))',
+        }}
       >
-        <div
-          className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl"
-          style={{
-            background: 'color-mix(in oklab, var(--warning, #f59e0b) 16%, var(--card))',
-            border: '1px solid color-mix(in oklab, var(--warning, #f59e0b) 35%, var(--border))',
-          }}
-        >
-          <span style={{ fontSize: 28 }} aria-hidden>
-            🛠️
-          </span>
-        </div>
-        <p style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, letterSpacing: -0.3 }}>
-          Under maintenance
-        </p>
-        <p
-          className="mt-3 max-w-sm"
-          style={{ color: 'var(--muted-foreground)', fontSize: 14.5, lineHeight: 1.55 }}
-        >
-          {message}
-        </p>
-        <p className="mt-8" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
-          This page refreshes automatically when service returns.
-        </p>
+        <span style={{ fontSize: 28 }} aria-hidden>⏳</span>
       </div>
-    );
-  }
-
-  return <>{children}</>;
+      <p style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, letterSpacing: -0.3 }}>
+        {title}
+      </p>
+      <p className="mt-3 max-w-sm" style={{ color: 'var(--muted-foreground)', fontSize: 14.5, lineHeight: 1.55 }}>
+        {description}
+      </p>
+      {status !== 'checking' && (
+        <button
+          type="button"
+          onClick={() => void checkStatus()}
+          disabled={checking}
+          className="mt-8 w-full max-w-xs rounded-full disabled:opacity-60"
+          style={{ height: 48, background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700 }}
+        >
+          {checking ? 'Checking…' : 'Check again'}
+        </button>
+      )}
+      {status === 'maintenance' && (
+        <p className="mt-5" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
+          This page checks automatically when service returns.
+        </p>
+      )}
+    </div>
+  );
 }
-
 
 const springTransition = { type: 'spring' as const, damping: 28, stiffness: 320 };
 
@@ -272,7 +273,8 @@ export default function App() {
     // Do not wait for a full page refresh.
     if (status === 'anonymous') {
       const authScreens = new Set(['login', 'signup', 'forgot-password', 'onboarding']);
-      if (!authScreens.has(current)) {
+      const publicScreens = new Set(['pay']);
+      if (!authScreens.has(current) && !publicScreens.has(current)) {
         markOnboardingSeen();
         navigate('signup');
       }
@@ -315,14 +317,14 @@ export default function App() {
       case 'home':
         return (
           <motion.div key="home" {...fadeIn} className="absolute inset-0 flex flex-col" style={{ paddingBottom: LAYOUT.bottomNav }}>
-            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} notificationCount={0} />
+            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} />
           </motion.div>
         );
       case 'wallet':
         // Merged into Home hub — same UI as home
         return (
           <motion.div key="wallet" {...fadeIn} className="absolute inset-0 flex flex-col" style={{ paddingBottom: LAYOUT.bottomNav }}>
-            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} notificationCount={0} />
+            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} />
           </motion.div>
         );
       case 'profile':
@@ -462,7 +464,7 @@ export default function App() {
       case 'chat':
         return (
           <motion.div key="chat" {...slideRight} className="absolute inset-0">
-            <SupportCenterScreen goBack={goBack} />
+            <SupportCenterScreen goBack={goBack} navigate={navigate} />
           </motion.div>
         );
       case 'support-center':
@@ -474,7 +476,7 @@ export default function App() {
       case 'portfolio':
         return (
           <motion.div key="portfolio" {...fadeIn} className="absolute inset-0 flex flex-col" style={{ paddingBottom: LAYOUT.bottomNav }}>
-            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} notificationCount={0} />
+            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} />
           </motion.div>
         );
       case 'login':
@@ -543,23 +545,21 @@ export default function App() {
             </FeatureGated>
           </motion.div>
         );
-      case 'services':
-        // Legacy deep link → airtime
+      case 'services': {
+        const legacyService =
+          navParam === 'bills' || navParam === 'tv'
+            ? 'bills'
+            : navParam === 'data' || navParam === 'electricity' || navParam === 'betting' || navParam === 'airtime'
+              ? navParam
+              : 'airtime';
         return (
           <motion.div key="services-legacy" {...slideRight} className="absolute inset-0 flex flex-col">
-            <ServicesScreen
-              navigate={navigate}
-              goBack={goBack}
-              serviceId={
-                navParam === 'bills' || navParam === 'tv'
-                  ? 'bills'
-                  : navParam === 'data' || navParam === 'electricity' || navParam === 'betting' || navParam === 'airtime'
-                    ? navParam
-                    : 'airtime'
-              }
-            />
+            <FeatureGated screen={legacyService} goBack={goBack}>
+              <ServicesScreen navigate={navigate} goBack={goBack} serviceId={legacyService} />
+            </FeatureGated>
           </motion.div>
         );
+      }
       case 'edit-profile':
         return (
           <motion.div key="edit-profile" {...slideRight} className="absolute inset-0">
@@ -598,8 +598,9 @@ export default function App() {
   };
 
   return (
-    <div className={darkMode ? 'dark' : ''} style={{ width: '100%', height: '100%' }}>
-      <MaintenanceGate>
+    <MotionConfig reducedMotion="user">
+      <div className={darkMode ? 'dark' : ''} style={{ width: '100%', height: '100%' }}>
+        <MaintenanceGate>
         <div
           className="relative flex flex-col overflow-hidden"
           style={{
@@ -622,7 +623,8 @@ export default function App() {
             </div>
           )}
         </div>
-      </MaintenanceGate>
-    </div>
+        </MaintenanceGate>
+      </div>
+    </MotionConfig>
   );
 }

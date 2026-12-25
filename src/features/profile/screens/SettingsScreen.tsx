@@ -24,7 +24,6 @@ import {
   KeyRound,
   BookUser,
   SlidersHorizontal,
-  ChevronLeft,
 } from 'lucide-react';
 import type { Screen } from '../../../shared/data/mockData';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
@@ -36,6 +35,10 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import * as notifApi from '../../../shared/api/notifications';
 import * as rewardsApi from '../../../shared/api/rewards';
 import { PageTop } from '../../../shared/components/PageTop';
+import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { ListRow } from '../../../shared/components/ListRow';
+import { ListSection } from '../../../shared/components/ListSection';
 
 interface SettingsScreenProps {
   goBack: () => void;
@@ -57,55 +60,32 @@ function maskEmail(email?: string | null) {
   return `${u.slice(0, 3)}***${u.slice(-2)}@${d}`;
 }
 
-/** Clean Bitget-style row: bare icon, no chip, no trailing chevron. */
 function SettingRow({
-  icon: Icon,
+  icon,
   label,
   sub,
   onClick,
   trailing,
-  last,
 }: {
   icon: typeof User;
   label: string;
   sub?: string;
   onClick?: () => void;
   trailing?: ReactNode;
-  last?: boolean;
 }) {
   return (
-    <motion.button
-      type="button"
-      whileTap={onClick ? { scale: 0.99 } : undefined}
+    <ListRow
+      icon={icon}
+      label={label}
+      desc={sub}
       onClick={onClick}
-      disabled={!onClick && !trailing}
-      className="w-full flex items-center gap-3.5 px-4 py-3.5 text-left"
-      style={{
-        borderBottom: last ? undefined : '1px solid color-mix(in oklab, var(--border) 80%, transparent)',
-        background: 'transparent',
-      }}
-    >
-      <Icon size={20} strokeWidth={1.85} style={{ color: 'var(--foreground)', flexShrink: 0 }} />
-      <div className="flex-1 min-w-0">
-        <p style={{ color: 'var(--foreground)', fontWeight: 500, fontSize: 15, lineHeight: 1.25 }}>{label}</p>
-        {sub ? (
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5, marginTop: 3, lineHeight: 1.3 }}>{sub}</p>
-        ) : null}
-      </div>
-      {trailing}
-    </motion.button>
+      trailing={trailing}
+    />
   );
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return (
-    <div
-      className="rounded-2xl overflow-hidden mb-3"
-      style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-    >
-      {children}
-    </div>
-  );
+  return <ListSection className="mb-3">{children}</ListSection>;
 }
 
 export function SettingsScreen({
@@ -151,6 +131,7 @@ export function SettingsScreen({
     push: true,
   });
   const [loadingPrefs, setLoadingPrefs] = useState(false);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [saving, setSaving] = useState<PrefChannel | null>(null);
   const [prefError, setPrefError] = useState<string | null>(null);
 
@@ -177,21 +158,28 @@ export function SettingsScreen({
   const loadPrefs = useCallback(async () => {
     if (!userId) return;
     setLoadingPrefs(true);
+    setPrefsLoaded(false);
     setPrefError(null);
     try {
-      const res = await notifApi.getPreferences(userId);
-      const channels = (res as { channels?: Record<string, boolean> })?.channels || res;
-      if (channels && typeof channels === 'object') {
-        setPrefs((prev) => ({
-          ...prev,
-          in_app: channels.in_app ?? prev.in_app,
-          email: channels.email ?? prev.email,
-          sms: channels.sms ?? prev.sms,
-          push: channels.push ?? prev.push,
-        }));
+      const rows = await notifApi.getPreferences(userId);
+      if (!Array.isArray(rows)) throw new Error('invalid_notification_preferences');
+      // The backend treats channels without a stored row as enabled.
+      const next: Record<PrefChannel, boolean> = {
+        in_app: true,
+        email: true,
+        sms: true,
+        push: true,
+      };
+      for (const row of rows) {
+        if (['in_app', 'email', 'sms', 'push'].includes(row.channel)) {
+          next[row.channel as PrefChannel] = row.enabled;
+        }
       }
+      setPrefs(next);
+      setPrefsLoaded(true);
     } catch {
-      setPrefError('Could not load notification preferences');
+      setPrefsLoaded(false);
+      setPrefError('Could not load your saved notification preferences. Retry before changing them.');
     } finally {
       setLoadingPrefs(false);
     }
@@ -203,13 +191,14 @@ export function SettingsScreen({
 
   const setChannel = async (ch: PrefChannel, value: boolean) => {
     if (!userId) return;
+    if (!prefsLoaded || saving) return;
     setSaving(ch);
-    setPrefs((p) => ({ ...p, [ch]: value }));
+    setPrefError(null);
     try {
-      await notifApi.updatePreferences(userId, { [ch]: value });
+      await notifApi.updatePreferences(userId, ch, value);
+      setPrefs((previous) => ({ ...previous, [ch]: value }));
     } catch {
-      setPrefs((p) => ({ ...p, [ch]: !value }));
-      setPrefError('Could not save preference');
+      setPrefError('Could not save this preference. Your previous setting is unchanged.');
     } finally {
       setSaving(null);
     }
@@ -239,22 +228,11 @@ export function SettingsScreen({
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      {/* Centered title + bare back */}
-      <div className="relative flex items-center justify-center px-4 pt-1 pb-4 min-h-[44px]">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.92 }}
-          onClick={() => (panel ? setPanel(null) : goBack())}
-          aria-label="Back"
-          className="absolute left-3 flex items-center justify-center p-1"
-          style={{ background: 'transparent', border: 'none' }}
-        >
-          <ChevronLeft size={24} strokeWidth={2.35} style={{ color: 'var(--foreground)' }} />
-        </motion.button>
-        <h1 style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 17 }}>
-          {panel === 'notifications' ? 'Notifications' : panel === 'preferences' ? 'Preferences' : 'Settings'}
-        </h1>
-      </div>
+      <PageHeader
+        title={panel === 'notifications' ? 'Notifications' : panel === 'preferences' ? 'Preferences' : 'Settings'}
+        leading={<BackButton onClick={() => (panel ? setPanel(null) : goBack())} />}
+        className="px-4 pt-1 pb-4"
+      />
 
       <div className="px-4 pb-28 flex-1">
         <AnimatePresence mode="wait">
@@ -271,15 +249,14 @@ export function SettingsScreen({
                 <SettingRow
                   icon={KeyRound}
                   label={accountLabel}
-                  sub="Manage security settings, name, and avatar"
+                  sub="Manage your profile details"
                   onClick={() => go('edit-profile')}
-                  last
                 />
               </Card>
 
               {/* Security */}
               <Card>
-                <SettingRow icon={Shield} label="Security" onClick={() => go('security')} last />
+                <SettingRow icon={Shield} label="Security" onClick={() => go('security')} />
               </Card>
 
               {/* Main group — Convia features */}
@@ -318,7 +295,6 @@ export function SettingsScreen({
                   label="Referral"
                   sub={refCode ? `Code ${refCode}` : 'Invite friends'}
                   onClick={() => setShowReferral(true)}
-                  last
                 />
               </Card>
 
@@ -326,7 +302,7 @@ export function SettingsScreen({
               <Card>
                 <SettingRow icon={Info} label="About Convia" onClick={() => go('about')} />
                 <SettingRow icon={FileText} label="Privacy policy" onClick={() => go('privacy')} />
-                <SettingRow icon={FileText} label="Terms of service" onClick={() => go('terms')} last />
+                <SettingRow icon={FileText} label="Terms of service" onClick={() => go('terms')} />
               </Card>
 
               {/* Help row */}
@@ -378,49 +354,45 @@ export function SettingsScreen({
                 </div>
               )}
               {prefError && (
-                <p className="px-1 mb-2" style={{ color: 'var(--destructive)', fontSize: 12 }}>
-                  {prefError}
-                </p>
+                <div className="px-1 mb-3">
+                  <p role="alert" style={{ color: 'var(--destructive)', fontSize: 12 }}>{prefError}</p>
+                  {!prefsLoaded && (
+                    <button type="button" onClick={() => void loadPrefs()} disabled={loadingPrefs} className="mt-2 text-sm font-semibold disabled:opacity-50" style={{ color: 'var(--foreground)' }}>
+                      Retry
+                    </button>
+                  )}
+                </div>
               )}
               <Card>
                 <SettingRow
                   icon={Bell}
                   label="In-app"
-                  sub={saving === 'in_app' ? 'Saving…' : 'Inbox inside the app'}
+                  sub={saving === 'in_app' ? 'Saving…' : 'Critical money and security alerts remain in-app'}
                   trailing={
                     <ToggleSwitch
                       checked={prefs.in_app}
-                      onChange={() => void setChannel('in_app', !prefs.in_app)}
-                    />
+                      disabled={loadingPrefs || !prefsLoaded || saving !== null} label="In-app notifications" onChange={() => void setChannel('in_app', !prefs.in_app)} />
                   }
                 />
                 <SettingRow
                   icon={Smartphone}
                   label="Push"
-                  sub={saving === 'push' ? 'Saving…' : 'Device alerts'}
+                  sub={saving === 'push' ? 'Saving…' : 'Device alerts; critical money/security alerts may still be sent'}
                   trailing={
-                    <ToggleSwitch checked={prefs.push} onChange={() => void setChannel('push', !prefs.push)} />
+                    <ToggleSwitch checked={prefs.push} disabled={loadingPrefs || !prefsLoaded || saving !== null} label="Push notifications" onChange={() => void setChannel('push', !prefs.push)} />
                   }
                 />
                 <SettingRow
                   icon={Mail}
                   label="Email"
-                  sub={saving === 'email' ? 'Saving…' : 'Receipts and security'}
-                  trailing={
-                    <ToggleSwitch
-                      checked={prefs.email}
-                      onChange={() => void setChannel('email', !prefs.email)}
-                    />
-                  }
+                  sub="Unavailable until an email notification provider is configured"
+                  trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
                 />
                 <SettingRow
                   icon={MessageSquare}
                   label="SMS"
-                  sub={saving === 'sms' ? 'Saving…' : 'Optional text alerts'}
-                  trailing={
-                    <ToggleSwitch checked={prefs.sms} onChange={() => void setChannel('sms', !prefs.sms)} />
-                  }
-                  last
+                  sub="Unavailable until an SMS notification provider is configured"
+                  trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
                 />
               </Card>
             </motion.div>
@@ -438,13 +410,7 @@ export function SettingsScreen({
                 <SettingRow
                   icon={themePref === 'light' ? Sun : themePref === 'dark' ? Moon : Monitor}
                   label="Theme"
-                  sub={
-                    themePref === 'system'
-                      ? 'System'
-                      : themePref === 'light'
-                        ? 'Light'
-                        : 'Dark'
-                  }
+                  sub={`${themePref === 'system' ? 'System' : themePref === 'light' ? 'Light' : 'Dark'} · This device`}
                   trailing={
                     <div className="flex gap-1">
                       {(['system', 'light', 'dark'] as const).map((p) => (
@@ -477,15 +443,14 @@ export function SettingsScreen({
                 <SettingRow
                   icon={Globe}
                   label="Display currency"
-                  sub={currency.code}
+                  sub={`${currency.code} · This device`}
                   onClick={() => setShowCurrencyPicker(true)}
                 />
                 <SettingRow
                   icon={hideBalance ? EyeOff : Eye}
                   label="Hide balances"
-                  sub="On home and account"
+                  sub="On this device, across home and account"
                   trailing={<ToggleSwitch checked={hideBalance} onChange={toggleHideBalance} />}
-                  last
                 />
               </Card>
             </motion.div>

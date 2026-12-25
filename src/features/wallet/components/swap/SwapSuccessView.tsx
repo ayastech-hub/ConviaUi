@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Check, ArrowDown } from 'lucide-react';
+import { Check, ArrowDown, Clock3 } from 'lucide-react';
 import { AssetIcon } from '../../../../shared/components/AssetIcon';
 import { formatAmount, formatRate } from './utils';
 
@@ -12,6 +12,7 @@ export type SwapSettlement = {
   fee: number;
   feeBps: number;
   feeAsset: string;
+  status?: 'completed' | 'processing' | 'unknown';
 };
 
 interface SwapSuccessViewProps {
@@ -23,7 +24,9 @@ interface SwapSuccessViewProps {
 /** Success — fixed footer so Done stays visible on mobile. */
 export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccessViewProps) {
   const { fromSymbol, toSymbol, amountIn, amountOut, rate } = settlement;
-  const rateLabel = rate > 0 ? `1 ${fromSymbol} = ${formatRate(rate)} ${toSymbol}` : null;
+  const status = settlement.status || 'completed';
+  const completed = status === 'completed';
+  const rateLabel = completed && rate > 0 ? `1 ${fromSymbol} = ${formatRate(rate)} ${toSymbol}` : null;
 
   return (
     <div
@@ -38,11 +41,11 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
             transition={{ type: 'spring', stiffness: 280, damping: 20 }}
             className="w-14 h-14 rounded-full mb-4 flex items-center justify-center"
             style={{
-              background: 'color-mix(in oklab, var(--positive) 16%, var(--card))',
-              border: '1px solid color-mix(in oklab, var(--positive) 35%, var(--border))',
+              background: completed ? 'color-mix(in oklab, var(--positive) 16%, var(--card))' : 'var(--muted)',
+              border: completed ? '1px solid color-mix(in oklab, var(--positive) 35%, var(--border))' : '1px solid var(--border)',
             }}
           >
-            <Check size={26} strokeWidth={2.5} style={{ color: 'var(--positive)' }} />
+            {completed ? <Check size={26} strokeWidth={2.5} style={{ color: 'var(--positive)' }} /> : <Clock3 size={26} style={{ color: 'var(--muted-foreground)' }} />}
           </motion.div>
 
           <p
@@ -54,16 +57,16 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
               textTransform: 'uppercase',
             }}
           >
-            Swap complete
+            {completed ? 'Swap complete' : status === 'processing' ? 'Swap processing' : 'Swap status unknown'}
           </p>
           <p
             className="tabular-nums mt-2"
             style={{ color: 'var(--foreground)', fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}
           >
-            +{formatAmount(amountOut, toSymbol)} {toSymbol}
+            {completed ? `+${formatAmount(amountOut, toSymbol)} ${toSymbol}` : 'Check transaction history'}
           </p>
           <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 6 }}>
-            In your wallet now
+            {completed ? 'In your wallet now' : status === 'processing' ? 'The swap is awaiting confirmation.' : 'We could not confirm the final result. Do not submit another swap.'}
           </p>
 
           <div
@@ -74,16 +77,14 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
               <div className="flex items-center gap-2.5 min-w-0">
                 <AssetIcon symbol={fromSymbol} size={28} />
                 <span style={{ color: 'var(--muted-foreground)', fontSize: 13, fontWeight: 600 }}>
-                  You sent
+                  {completed ? 'You sent' : 'Requested'}
                 </span>
               </div>
               <span className="tabular-nums" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }}>
                 {formatAmount(amountIn, fromSymbol)} {fromSymbol}
               </span>
             </div>
-            <div className="flex justify-center" style={{ color: 'var(--muted-foreground)' }}>
-              <ArrowDown size={14} />
-            </div>
+            {completed && <div className="flex justify-center" style={{ color: 'var(--muted-foreground)' }}><ArrowDown size={14} /></div>}
             <div className="flex items-center justify-between px-4 py-3.5">
               <div className="flex items-center gap-2.5 min-w-0">
                 <AssetIcon symbol={toSymbol} size={28} />
@@ -91,8 +92,8 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
                   You got
                 </span>
               </div>
-              <span className="tabular-nums" style={{ color: 'var(--positive)', fontWeight: 800, fontSize: 14 }}>
-                {formatAmount(amountOut, toSymbol)} {toSymbol}
+              <span className="tabular-nums" style={{ color: completed ? 'var(--positive)' : 'var(--foreground)', fontWeight: 800, fontSize: 14 }}>
+                {completed ? `${formatAmount(amountOut, toSymbol)} ${toSymbol}` : 'Not confirmed'}
               </span>
             </div>
             {rateLabel && (
@@ -125,7 +126,7 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
         >
           Done
         </button>
-        <button
+        {completed && <button
           type="button"
           onClick={onSwapAgain}
           className="w-full h-11 rounded-full font-semibold text-[14px]"
@@ -136,7 +137,7 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
           }}
         >
           Swap again
-        </button>
+        </button>}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { ChevronDown, Phone, UserRound } from 'lucide-react';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { localAirtimeAmounts, localQuickAmounts } from '../../../shared/rates/fx';
 import { ProviderIcon } from '../../../shared/icons/ProviderIcon';
+import { AmountField } from '../../../shared/components/AmountField';
 import { EnterprisePlanGrid } from './EnterprisePlanGrid';
 import { ContactsSheet } from './ContactsSheet';
 import { normalizeNgMobile, formatNgMobileDisplay } from '../../../shared/utils/ngPhone';
@@ -33,10 +34,6 @@ interface ServiceAmountInputProps {
   minLocalAmount?: number | null;
 }
 
-/**
- * Enterprise bill form — structure aligned with top NG fintech UIs.
- * Separate screens per service (no data/airtime tab switch). Live provider plans.
- */
 export function ServiceAmountInput({
   serviceId,
   phoneNumber,
@@ -94,7 +91,6 @@ export function ServiceAmountInput({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Provider header card */}
       <button
         type="button"
         onClick={onChangeProvider}
@@ -111,7 +107,6 @@ export function ServiceAmountInput({
         <ChevronDown size={18} style={{ color: 'var(--muted-foreground)' }} />
       </button>
 
-      {/* Electricity meter type */}
       {needsMeter && (
         <div
           className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl"
@@ -237,7 +232,6 @@ export function ServiceAmountInput({
         />
       )}
 
-      {/* Airtime / electricity amount chips */}
       {(serviceId === 'airtime' || needsMeter) && (
         <div>
           <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14, marginBottom: 12 }}>
@@ -277,23 +271,17 @@ export function ServiceAmountInput({
             })}
           </div>
 
-          <div
-            className="mt-3 flex items-center gap-2 h-14 px-4 rounded-2xl"
-            style={{ background: 'var(--card)', border: '1.5px solid var(--border)' }}
-          >
-            <span style={{ color: 'var(--muted-foreground)', fontWeight: 700, fontSize: 18 }}>{symbol}</span>
-            <input
-              inputMode="decimal"
-              placeholder="Enter amount"
-              value={customAmount}
-              onChange={(e) => {
-                setCustomAmount(e.target.value.replace(/[^\d.]/g, ''));
-                setSelectedAmount(null);
-              }}
-              className="flex-1 bg-transparent outline-none"
-              style={{ color: 'var(--foreground)', fontSize: 17, fontWeight: 700 }}
-            />
-          </div>
+          <AmountField
+            id="service-custom-amount"
+            label="Custom amount"
+            value={customAmount}
+            currency={symbol}
+            placeholder="Enter amount"
+            onChange={(value) => {
+              setCustomAmount(value.replace(/[^\d.]/g, ''));
+              setSelectedAmount(null);
+            }}
+          />
         </div>
       )}
 

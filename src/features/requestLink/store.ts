@@ -1,17 +1,20 @@
 import * as requestLinksApi from '../../shared/api/requestLinks';
 import type { ApiRequestLink } from '../../shared/api/requestLinks';
+import { ApiError } from '../../shared/api/types';
 import type { PaymentRequest } from './types';
 
-function mapStatus(s: string): PaymentRequest['status'] {
-  const x = (s || '').toLowerCase();
-  if (x === 'paid' || x === 'completed') return 'paid';
-  if (x === 'cancelled' || x === 'canceled') return 'cancelled';
-  if (x === 'expired') return 'expired';
-  return 'open';
+function mapStatus(status: string): PaymentRequest['status'] {
+  const value = String(status || '').trim().toLowerCase();
+  if (['paid', 'completed', 'settled', 'credited'].includes(value)) return 'paid';
+  if (['cancelled', 'canceled'].includes(value)) return 'cancelled';
+  if (value === 'expired') return 'expired';
+  if (['pending', 'processing', 'queued'].includes(value)) return 'processing';
+  if (value === 'open' || value === 'created') return 'open';
+  return 'unknown';
 }
 
 export function mapApiLink(row: ApiRequestLink): PaymentRequest {
-  const amountStr = String(row.amount ?? '0');
+  const amountStr = String(row.amount ?? '');
   const amount = Number(amountStr);
   const requester = row.requester;
   const creatorLabel =
@@ -28,8 +31,8 @@ export function mapApiLink(row: ApiRequestLink): PaymentRequest {
     amountStr,
     note: row.note || '',
     status: mapStatus(row.status),
-    expiresAt: row.expiresAt,
-    createdAt: row.createdAt,
+    expiresAt: row.expiresAt || '',
+    createdAt: row.createdAt || '',
     creatorId: row.requesterId || '',
     creatorLabel,
     creatorAvatar: requester?.avatarUrl ?? null,
@@ -38,29 +41,21 @@ export function mapApiLink(row: ApiRequestLink): PaymentRequest {
   };
 }
 
-export async function listRequests(_userId?: string): Promise<PaymentRequest[]> {
-  try {
-    const res = await requestLinksApi.listMyRequestLinks();
-    return (res.items || [])
-      .map(mapApiLink)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  } catch {
-    return [];
-  }
+export async function listRequests(): Promise<PaymentRequest[]> {
+  const res = await requestLinksApi.listMyRequestLinks();
+  return (res.items || [])
+    .map(mapApiLink)
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 }
 
 export async function getRequest(idOrCode: string): Promise<PaymentRequest | null> {
-  const q = idOrCode.trim();
+  const code = idOrCode.trim();
   try {
-    const byCode = await requestLinksApi.getRequestLinkByCode(q);
-    return mapApiLink(byCode);
-  } catch {
-    try {
-      const mine = await listRequests();
-      return mine.find((r) => r.id === q || r.code.toUpperCase() === q.toUpperCase()) || null;
-    } catch {
-      return null;
-    }
+    const row = await requestLinksApi.getRequestLinkByCode(code);
+    return mapApiLink(row);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -69,8 +64,8 @@ export async function createRequest(input: {
   amount: string;
   note: string;
   expiresAt: string;
-  creatorId: string;
   pin?: string;
+  idempotencyKey: string;
 }): Promise<PaymentRequest> {
   const row = await requestLinksApi.createRequestLink({
     asset: input.asset,
@@ -78,49 +73,73 @@ export async function createRequest(input: {
     note: input.note || undefined,
     expiresAt: input.expiresAt,
     pin: input.pin,
+    idempotencyKey: input.idempotencyKey,
   });
   return mapApiLink(row);
 }
 
-export async function cancelRequest(id: string): Promise<PaymentRequest | null> {
-  try {
-    const row = await requestLinksApi.cancelRequestLink(id);
-    return mapApiLink(row);
-  } catch {
-    return null;
-  }
+export async function cancelRequest(id: string): Promise<PaymentRequest> {
+  const row = await requestLinksApi.cancelRequestLink(id);
+  return mapApiLink(row);
 }
 
 export async function payRequest(
   code: string,
   payerId: string,
   pin: string,
-): Promise<{ ok: true; request: PaymentRequest } | { ok: false; error: string; code?: string }> {
+  idempotencyKey: string,
+): Promise<
+  | { ok: true; status: 'paid' | 'processing' | 'unknown'; request: PaymentRequest }
+  | { ok: false; error: string; code?: string; uncertain?: boolean }
+> {
   try {
-    const res = await requestLinksApi.payRequestLink(code.trim(), pin, payerId);
-    const request =
-      (await getRequest(code)) ||
-      ({
-        id: res.id,
-        code: code.trim().toUpperCase(),
-        asset: res.asset,
-        amount: Number(res.amount) || 0,
-        amountStr: String(res.amount || '0'),
-        note: '',
-        status: 'paid' as const,
-        expiresAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-        creatorId: '',
-        creatorLabel: 'Convia user',
-      } as PaymentRequest);
-    return { ok: true, request: { ...request, status: 'paid' } };
-  } catch (e: unknown) {
-    const body =
-      e && typeof e === 'object' && 'body' in e
-        ? (e as { body?: { message?: string; code?: string } }).body
-        : undefined;
-    const codeErr = body?.code;
-    const msg = String(body?.message || codeErr || 'Payment failed');
-    return { ok: false, error: msg, code: codeErr };
+    const response = await requestLinksApi.payRequestLink(code.trim(), pin, payerId, idempotencyKey);
+    const status = mapStatus(response.status);
+    let request: PaymentRequest | null = null;
+    try {
+      request = await getRequest(code);
+    } catch {
+      request = null;
+    }
+    const fallback: PaymentRequest = {
+      id: response.id,
+      code: code.trim().toUpperCase(),
+      asset: response.asset,
+      amount: Number(response.amount) || 0,
+      amountStr: String(response.amount || ''),
+      note: '',
+      status,
+      expiresAt: '',
+      createdAt: '',
+      creatorId: '',
+      creatorLabel: 'Convia user',
+    };
+    const finalStatus = request?.status === 'paid'
+      ? 'paid'
+      : request?.status === 'processing'
+        ? 'processing'
+        : status === 'paid'
+          ? 'paid'
+          : status === 'processing'
+            ? 'processing'
+            : 'unknown';
+    const finalRequest = { ...(request || fallback), status: finalStatus };
+    return {
+      ok: true,
+      status: finalStatus,
+      request: finalRequest,
+    };
+  } catch (error: unknown) {
+    const apiError = error instanceof ApiError ? error : null;
+    const body = apiError?.body;
+    const code = String(apiError?.code || body?.code || '');
+    const message = String(body?.message || apiError?.message || 'Payment could not be completed.');
+    const definitive = Boolean(apiError && apiError.status >= 400 && apiError.status < 500 && apiError.status !== 409);
+    return {
+      ok: false,
+      error: definitive ? message : 'We could not confirm whether this invoice payment completed. Check History before trying again.',
+      code: code || undefined,
+      uncertain: !definitive,
+    };
   }
 }

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Check, Package } from 'lucide-react';
+import { Check, Package } from 'lucide-react';
+import { SearchField } from '../../../shared/components/SearchField';
+import { FilterChip } from '../../../shared/components/FilterChip';
 
 export type PlanOption = {
   code: string;
@@ -106,19 +108,12 @@ export function PlanPicker({
         ) : null}
       </div>
 
-      <div
-        className="flex items-center gap-2 px-3.5 h-11 rounded-2xl"
-        style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
-      >
-        <Search size={16} style={{ color: 'var(--muted-foreground)' }} />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search plans…"
-          className="flex-1 bg-transparent outline-none text-sm"
-          style={{ color: 'var(--foreground)' }}
-        />
-      </div>
+      <SearchField
+        value={q}
+        onChange={setQ}
+        placeholder="Search plans…"
+        label="Search plans"
+      />
 
       <div className="flex gap-2 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
         {(
@@ -129,19 +124,14 @@ export function PlanPicker({
             ['high', '5k+'],
           ] as const
         ).map(([id, label]) => (
-          <button
+          <FilterChip
             key={id}
-            type="button"
+            selected={band === id}
             onClick={() => setBand(id)}
-            className="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold"
-            style={{
-              background: band === id ? 'var(--primary)' : 'var(--card)',
-              color: band === id ? 'var(--primary-foreground, #fff)' : 'var(--muted-foreground)',
-              border: band === id ? 'none' : '1px solid var(--border)',
-            }}
+            className="shrink-0"
           >
             {label}
-          </button>
+          </FilterChip>
         ))}
       </div>
 

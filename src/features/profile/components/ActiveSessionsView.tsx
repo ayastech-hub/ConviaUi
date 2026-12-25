@@ -6,6 +6,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import * as securityApi from '../../../shared/api/security';
 import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
+import { ConfirmSheet } from '../../../shared/components/ConfirmSheet';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 
 interface Props {
@@ -29,9 +30,10 @@ function parseDevice(ua?: string | null) {
 /** Active sessions with revoke. */
 export function ActiveSessionsView({ onBack }: Props) {
   const { t } = useLanguage();
-  const { userId } = useAuth();
+  const { userId, session } = useAuth();
   const [rows, setRows] = useState<securityApi.SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<{ code?: string; message?: string } | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -42,8 +44,10 @@ export function ActiveSessionsView({ onBack }: Props) {
     try {
       const list = await securityApi.listSessions(userId);
       setRows((Array.isArray(list) ? list : []).filter((s) => !s.revokedAt));
+      setLoadFailed(false);
       setError(null);
     } catch (err) {
+      setLoadFailed(true);
       if (err instanceof ApiError) setError({ code: err.code, message: err.message });
       else setError({ message: 'Could not load sessions' });
     } finally {
@@ -62,11 +66,9 @@ export function ActiveSessionsView({ onBack }: Props) {
       await securityApi.revokeSession(userId, id);
       setRows((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
-      // Mock / offline: still remove locally
-      setRows((prev) => prev.filter((s) => s.id !== id));
-      if (err instanceof ApiError && err.status !== 404) {
-        setError({ code: err.code, message: err.message });
-      }
+      if (err instanceof ApiError) setError({ code: err.code, message: err.message });
+      else setError({ message: 'Could not revoke this session. Please try again.' });
+      throw err;
     } finally {
       setRevoking(null);
     }
@@ -91,7 +93,7 @@ export function ActiveSessionsView({ onBack }: Props) {
           <div>
             <p style={{ color: 'var(--foreground)', fontWeight: 750, fontSize: 14 }}>Signed-in devices</p>
             <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5, marginTop: 4, lineHeight: 1.45 }}>
-              Revoke any session you don’t recognize. This device stays signed in until you sign out.
+              Review signed-in devices and revoke sessions you do not recognize. Use Sign out to end the session on this device.
             </p>
           </div>
         </div>
@@ -99,6 +101,11 @@ export function ActiveSessionsView({ onBack }: Props) {
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
+          </div>
+        ) : loadFailed ? (
+          <div className="text-center py-10">
+            <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Active sessions could not be loaded.</p>
+            <button type="button" onClick={() => void load()} className="mt-3 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Retry</button>
           </div>
         ) : rows.length === 0 ? (
           <p className="text-center py-10" style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>
@@ -109,6 +116,7 @@ export function ActiveSessionsView({ onBack }: Props) {
             {rows.map((s) => {
               const { name, mobile } = parseDevice(s.userAgent);
               const Icon = mobile ? Smartphone : Monitor;
+              const isCurrent = s.id === session?.sessionId;
               return (
                 <div
                   key={s.id}
@@ -123,81 +131,50 @@ export function ActiveSessionsView({ onBack }: Props) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }} className="truncate">
-                      {name}
+                      {name}{isCurrent ? ' · This device' : ''}
                     </p>
                     <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 2 }}>
                       {s.ipAddress || '—'}
                       {s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ''}
                     </p>
                   </div>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    disabled={revoking === s.id}
-                    onClick={() => setConfirmId(s.id)}
-                    className="h-9 px-3 rounded-full flex items-center gap-1.5"
-                    style={{
-                      background: 'color-mix(in oklab, var(--destructive) 12%, transparent)',
-                      color: 'var(--destructive)',
-                      fontWeight: 700,
-                      fontSize: 12,
-                    }}
-                  >
-                    {revoking === s.id ? <Loader size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                    Revoke
-                  </motion.button>
+                  {isCurrent ? (
+                    <span className="shrink-0 text-[11px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Current</span>
+                  ) : (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.92 }}
+                      disabled={revoking === s.id}
+                      onClick={() => setConfirmId(s.id)}
+                      className="h-9 px-3 rounded-full flex items-center gap-1.5"
+                      style={{
+                        background: 'color-mix(in oklab, var(--destructive) 12%, transparent)',
+                        color: 'var(--destructive)',
+                        fontWeight: 700,
+                        fontSize: 12,
+                      }}
+                    >
+                      {revoking === s.id ? <Loader size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                      Revoke
+                    </motion.button>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
-        {/* Confirm revoke */}
-        {confirmId && (
-          <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center px-4 pb-8"
-            style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)' }}
-            onClick={() => setConfirmId(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[400px] rounded-[24px] p-5"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 20px 50px rgba(0,0,0,0.4)' }}
-            >
-              <p style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18, letterSpacing: '-0.03em' }}>
-                Revoke this session?
-              </p>
-              <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 8, lineHeight: 1.45 }}>
-                That device will be signed out immediately. You can sign in again from it later.
-              </p>
-              <div className="flex gap-2 mt-5">
-                <button
-                  type="button"
-                  onClick={() => setConfirmId(null)}
-                  className="flex-1 h-11 rounded-full font-bold text-[14px]"
-                  style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={revoking === confirmId}
-                  onClick={() => {
-                    const id = confirmId;
-                    setConfirmId(null);
-                    void revoke(id);
-                  }}
-                  className="flex-1 h-11 rounded-full font-bold text-[14px] flex items-center justify-center gap-2"
-                  style={{ background: 'var(--destructive)', color: '#fff' }}
-                >
-                  {revoking === confirmId ? <Loader size={15} className="animate-spin" /> : null}
-                  Revoke
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
+        <ConfirmSheet
+          open={Boolean(confirmId)}
+          title="Revoke this session?"
+          body="That device will be signed out immediately. You can sign in again from it later."
+          confirmLabel="Revoke session"
+          destructive
+          onClose={() => setConfirmId(null)}
+          onConfirm={async () => {
+            if (!confirmId) return;
+            await revoke(confirmId);
+          }}
+        />
       </div>
     </div>
   );

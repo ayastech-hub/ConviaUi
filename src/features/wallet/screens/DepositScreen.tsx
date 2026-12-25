@@ -7,12 +7,13 @@ import { DepositChainPicker, type DepositChainRow } from '../components/deposit/
 import { DepositNoticeSheet } from '../components/deposit/DepositNoticeSheet';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { useAuth } from '../../../shared/context/AuthContext';
-import { fetchDepositInfo, fetchAddresses } from '../../../shared/api/wallet';
+import { fetchDepositInfo } from '../../../shared/api/wallet';
 import { resolveChain } from '../../../shared/utils/chains';
 import { ApiError } from '../../../shared/api/types';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { QRCodeDisplay } from '../../../shared/components/QRCodeDisplay';
 import { encodeQRPayload } from '../../../shared/utils/qrPayload';
@@ -50,11 +51,16 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
     if (!asset) return [] as string[];
     try {
       const keys = chainKeysForSymbol?.(asset.symbol, 'deposit') || [];
-      if (keys.length) return keys;
+      const supported = keys.flatMap((key) => {
+        try { return [resolveChain(key).chainKey]; } catch { return []; }
+      });
+      if (supported.length) return supported;
     } catch {
       /* */
     }
-    return (asset.chains || []).map((c) => resolveChain(c).chainKey);
+    return (asset.chains || []).flatMap((chain) => {
+      try { return [resolveChain(chain).chainKey]; } catch { return []; }
+    });
   }, [asset, chainKeysForSymbol]);
 
   const chainRows: DepositChainRow[] = useMemo(() => {
@@ -67,7 +73,7 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
       const conf =
         (cached && cached.conf > 0 && cached.conf) ||
         (liveMin && network === k && liveMin.conf > 0 && liveMin.conf) ||
-        info.confirmations;
+        0;
       const minD =
         (cached && cached.native > 0 && cached.native) ||
         (liveMin && network === k && liveMin.native > 0 && liveMin.native) ||
@@ -88,7 +94,7 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
       : asset
         ? ASSET_MIN_DEPOSIT[asset.symbol.toUpperCase()] ?? netInfo?.minDeposit ?? 0
         : 0;
-  const confShow = liveMin && liveMin.conf > 0 ? liveMin.conf : netInfo?.confirmations ?? 0;
+  const confShow = liveMin && liveMin.conf > 0 ? liveMin.conf : 0;
 
   const handleAssetSelect = (a: Asset) => {
     setAsset(a);
@@ -114,6 +120,7 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
         depositChains.map(async (ck) => {
           try {
             const info = await fetchDepositInfo(userId, depositSym, ck);
+            if (info.depositRouteDisabled || !info.address) return;
             results[ck] = {
               address: info.address,
               native: Number(info.minimumDeposit) || 0,
@@ -142,9 +149,14 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
   const loadAddress = useCallback(async () => {
     if (!userId || !asset || !network || !confirmed) return;
     setError(null);
-    const resolved = resolveChain(network);
-    const chainKey = resolved.chainKey;
-    const chainFamily = resolved.chainFamily;
+    let chainKey: string;
+    try {
+      chainKey = resolveChain(network).chainKey;
+    } catch {
+      setAddress('');
+      setError({ message: 'This network is not supported for deposits.' });
+      return;
+    }
     const cached = addrCache[chainKey];
     if (cached?.address) {
       setAddress(cached.address);
@@ -161,6 +173,11 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
     try {
       const depositSym = asset.symbol.toUpperCase() === 'USD' ? 'USDT' : asset.symbol;
       const info = await fetchDepositInfo(userId, depositSym, chainKey);
+      if (info.depositRouteDisabled || !info.address) {
+        setAddress('');
+        setError({ message: 'Deposits for this asset on this network are currently unavailable.' });
+        return;
+      }
       setAddress(info.address);
       const native = Number(info.minimumDeposit);
       const usd = Number(info.minimumDepositUsd);
@@ -173,20 +190,11 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
       setLiveMin({ native: row.native, usd: row.usd, conf: row.conf });
       setAddrCache((prev) => ({ ...prev, [chainKey]: row }));
     } catch (err) {
-      try {
-        const addrs = await fetchAddresses(userId);
-        const row = addrs.find((a) => a.chainFamily === chainFamily);
-        if (row) setAddress(row.address);
-        else {
-          setAddress('');
-          if (err instanceof ApiError) setError({ code: err.code, message: err.body?.message || err.message });
-          else setError({ message: 'No deposit address for this network' });
-        }
-      } catch (err2) {
-        setAddress('');
-        const e = err2 instanceof ApiError ? err2 : err instanceof ApiError ? err : null;
-        setError(e ? { code: e.code, message: e.message } : { message: 'Failed to load address' });
-      }
+      setAddress('');
+      const apiError = err instanceof ApiError ? err : null;
+      setError(apiError
+        ? { code: apiError.code, message: apiError.body?.message || apiError.message }
+        : { message: 'Could not load the deposit address for this asset and network.' });
     } finally {
       setLoading(false);
     }
@@ -254,23 +262,21 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
   return (
     <div className="flex flex-col h-full relative" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-2 px-4 mb-2">
-        <BackButton
-          onClick={() => {
-            setStep('select');
-            setAsset(null);
-            setNetwork('');
-            setConfirmed(false);
-          }}
-        />
-        <div className="flex-1 flex items-center justify-center gap-2">
-          <AssetIcon symbol={asset.symbol} size={22} />
-          <h1 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 17 }}>
-            {asset.symbol}-Deposit
-          </h1>
-        </div>
-        <div style={{ width: 40 }} />
-      </div>
+      <PageHeader
+        title={`Deposit ${asset.symbol}`}
+        leading={
+          <BackButton
+            onClick={() => {
+              setStep('select');
+              setAsset(null);
+              setNetwork('');
+              setConfirmed(false);
+            }}
+          />
+        }
+        trailing={<AssetIcon symbol={asset.symbol} size={24} />}
+        className="px-4 pb-3"
+      />
 
       {error && (
         <div className="px-4 mb-2">
@@ -384,7 +390,7 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
               <div className="flex justify-between gap-3">
                 <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Deposit Arrival</span>
                 <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>
-                  {confShow} confirmation{confShow === 1 ? '' : 's'}
+                  {confShow > 0 ? `${confShow} confirmation${confShow === 1 ? '' : 's'}` : '—'}
                 </span>
               </div>
               <div className="flex justify-between gap-3">

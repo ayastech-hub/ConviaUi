@@ -89,7 +89,7 @@ export interface Transaction {
   username?: string;
   time: string;
   createdAt?: string;
-  status: 'confirmed' | 'pending' | 'failed';
+  status: 'confirmed' | 'pending' | 'processing' | 'unknown' | 'reversed' | 'failed';
   hash?: string;
   network?: string;
   chainKey?: string;

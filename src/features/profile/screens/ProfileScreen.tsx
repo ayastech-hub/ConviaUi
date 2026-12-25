@@ -40,17 +40,6 @@ function maskEmail(email?: string | null) {
   return `${u.slice(0, 3)}***${u.slice(-1)}@${d}`;
 }
 
-function initialsOf(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => w[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase() || 'C'
-  );
-}
 
 function dualKeyFor(entry: RecentEntry): DualIconKey {
   const { screen, param } = entry;
@@ -136,7 +125,6 @@ export function ProfileScreen({ navigate, goBack }: ProfileScreenProps) {
     'Convia user';
   const handle = profile?.username || sessionUsername;
   const avatarUrl = profile?.avatarUrl || null;
-  const initials = initialsOf(displayName);
 
   const bal = convert(Number(totalValueUsd) || 0);
   const balStr =
@@ -226,10 +214,13 @@ export function ProfileScreen({ navigate, goBack }: ProfileScreenProps) {
               </>
             ) : (
               <>
-                <p className="truncate" style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 15 }}>
+                <p className="truncate" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 16 }}>
+                  {displayName}
+                </p>
+                <p className="truncate" style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 2 }}>
                   {handle ? `@${handle}` : maskEmail(email || profile?.email)}
                 </p>
-                <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 2 }}>{balStr}</p>
+                <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 4 }}>{balStr}</p>
               </>
             )}
           </div>

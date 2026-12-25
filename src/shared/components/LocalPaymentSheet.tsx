@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Loader } from 'lucide-react';
 import { AssetIcon } from './AssetIcon';
@@ -6,6 +6,7 @@ import { useWalletAssets } from '../hooks/useWalletAssets';
 import { useCurrency } from '../context/CurrencyContext';
 import { buildClientQuote, fiatPerAsset, formatCrypto } from '../payments/localPaymentQuote';
 import * as localPayApi from '../api/localPayments';
+import { newIdempotencyKey } from '../api/client';
 
 type Props = {
   fiatAmount: number;
@@ -14,9 +15,8 @@ type Props = {
   purposeRef?: string;
   onPaid: (info: { paymentId?: string; legs: { asset: string; cryptoAmount: string }[] }) => void;
   onCancel: () => void;
+  settlementAvailable?: boolean;
 };
-
-const PREFERRED = ['USDT', 'USDC', 'ETH', 'BTC'];
 
 export function LocalPaymentSheet({
   fiatAmount,
@@ -25,6 +25,7 @@ export function LocalPaymentSheet({
   purposeRef,
   onPaid,
   onCancel,
+  settlementAvailable = false,
 }: Props) {
   const { assets } = useWalletAssets();
   const { currency } = useCurrency();
@@ -36,15 +37,19 @@ export function LocalPaymentSheet({
     return m;
   }, [assets]);
 
-  const options = useMemo(() => {
-    const syms = new Set([...PREFERRED, ...assets.map((a) => a.symbol.toUpperCase())]);
-    return [...syms];
-  }, [assets]);
+  const options = useMemo(() => [...new Set(assets.map((asset) => asset.symbol.toUpperCase()))], [assets]);
 
-  const [primary, setPrimary] = useState(() => options.find((s) => (balances[s] ?? 0) > 0) || 'USDT');
+  const [primary, setPrimary] = useState(() => options.find((symbol) => (balances[symbol] ?? 0) > 0) || options[0] || '');
+  const settlementIdempotencyRef = useRef<string | null>(null);
   const [fallbacks, setFallbacks] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [processingPaymentId, setProcessingPaymentId] = useState('');
+  const [submissionUncertain, setSubmissionUncertain] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!primary && options[0]) setPrimary(options[0]);
+  }, [primary, options]);
 
   const preview = useMemo(
     () =>
@@ -65,11 +70,20 @@ export function LocalPaymentSheet({
 
   const confirm = async () => {
     setError('');
+    if (!settlementAvailable) {
+      setError('Local payments are unavailable until a live payment provider is connected.');
+      return;
+    }
+    if (!primary) {
+      setError('No supported wallet assets are available for this payment.');
+      return;
+    }
     if (preview.shortfallFiat > 0.01) {
       setError(`Need ${symbol}${preview.shortfallFiat.toFixed(2)} more — enable a fallback or top up.`);
       return;
     }
     setBusy(true);
+    let settlementStarted = false;
     try {
       const balStr: Record<string, string> = {};
       for (const [k, v] of Object.entries(balances)) balStr[k] = String(v);
@@ -84,31 +98,61 @@ export function LocalPaymentSheet({
         balances: balStr,
       });
 
+      settlementStarted = true;
+      settlementIdempotencyRef.current ||= newIdempotencyKey();
       const result = await localPayApi.settleLocalPayment({
         quoteId: quote.quoteId,
         confirmFiatAmount: quote.fiatAmount,
         confirmFiatCurrency: quote.fiatCurrency,
+        idempotencyKey: settlementIdempotencyRef.current,
       });
 
-      onPaid({
-        paymentId: result.paymentId,
-        legs: result.legs.map((l) => ({ asset: l.asset, cryptoAmount: l.cryptoAmount })),
-      });
-    } catch {
-      if (preview.shortfallFiat <= 0.01 && preview.legs.length) {
+      if (result.status === 'settled') {
         onPaid({
-          legs: preview.legs.map((l) => ({
-            asset: l.asset,
-            cryptoAmount: String(l.cryptoAmount),
-          })),
+          paymentId: result.paymentId,
+          legs: result.legs.map((l) => ({ asset: l.asset, cryptoAmount: l.cryptoAmount })),
         });
       } else {
-        setError('Payment failed. Try again.');
+        setSubmissionUncertain(true);
+        setProcessingPaymentId(result.paymentId);
+        setError(`Payment submitted and is awaiting provider confirmation. Do not submit it again. Reference: ${result.paymentId}`);
+      }
+    } catch {
+      if (settlementStarted) {
+        setSubmissionUncertain(true);
+        setError('We could not confirm the payment status. Check your transaction history before trying again.');
+      } else {
+        setError('Could not prepare the payment. Please try again.');
       }
     } finally {
       setBusy(false);
     }
   };
+
+  if (!settlementAvailable) {
+    return (
+      <div className="fixed inset-0 z-[90] flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.55)' }} onClick={onCancel}>
+        <div className="w-full max-w-[440px] rounded-t-[28px] p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }} onClick={(event) => event.stopPropagation()}>
+          <div className="w-10 h-1 rounded-full mx-auto mb-5" style={{ background: 'var(--border)' }} />
+          <p className="font-bold text-base" style={{ color: 'var(--foreground)' }}>Local payments unavailable</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Local payment settlement is disabled until the backend payment provider and settlement reconciliation are enabled. No wallet balance will be debited.</p>
+          <button type="button" onClick={onCancel} className="w-full h-11 rounded-full mt-5 font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Close</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!options.length) {
+    return (
+      <div className="fixed inset-0 z-[90] flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.55)' }} onClick={onCancel}>
+        <div className="w-full max-w-[440px] rounded-t-[28px] p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }} onClick={(event) => event.stopPropagation()}>
+          <p className="font-bold text-base" style={{ color: 'var(--foreground)' }}>No supported wallet assets</p>
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>Your wallet does not currently have an asset supported for this payment.</p>
+          <button type="button" onClick={onCancel} className="w-full h-11 rounded-full mt-5 font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Close</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -231,6 +275,12 @@ export function LocalPaymentSheet({
           </div>
         )}
 
+        {!settlementAvailable && (
+          <p role="status" style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 10 }}>
+            Local payment settlement is not available yet.
+          </p>
+        )}
+
         {error && (
           <p style={{ color: 'var(--destructive)', fontSize: 13, marginTop: 10, fontWeight: 600 }}>{error}</p>
         )}
@@ -246,18 +296,18 @@ export function LocalPaymentSheet({
           </button>
           <button
             type="button"
-            disabled={busy || preview.shortfallFiat > 0.01}
+            disabled={!settlementAvailable || busy || !!processingPaymentId || submissionUncertain || preview.shortfallFiat > 0.01}
             onClick={() => void confirm()}
             className="flex-[1.4] h-12 rounded-full font-bold text-[14px] flex items-center justify-center gap-2"
             style={{
               background: 'var(--primary)',
               color: 'var(--primary-foreground)',
-              opacity: busy || preview.shortfallFiat > 0.01 ? 0.55 : 1,
+              opacity: !settlementAvailable || busy || processingPaymentId || submissionUncertain || preview.shortfallFiat > 0.01 ? 0.55 : 1,
             }}
           >
-            {busy && <Loader size={16} className="animate-spin" />}
-            Confirm {symbol}
-            {fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            {(busy || processingPaymentId) && <Loader size={16} className="animate-spin" />}
+            {!settlementAvailable ? 'Unavailable' : processingPaymentId ? 'Awaiting confirmation' : submissionUncertain ? 'Check transaction history' : `Confirm ${symbol}`}
+            {settlementAvailable && !processingPaymentId && !submissionUncertain && fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </button>
         </div>
       </motion.div>

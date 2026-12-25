@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Calendar,
   Send,
   RefreshCw,
   CheckCircle2,
@@ -13,14 +12,18 @@ import {
 } from 'lucide-react';
 import { ReferralModal } from '../../../shared/components/ReferralModal';
 import type { RewardTask, Badge } from '../components/rewardsData';
-import { PointsCard, StreakCard } from '../components/PointsAndStreakCards';
+import { PointsCard } from '../components/PointsCard';
 import { OverviewTab, TasksTab, BadgesTab } from '../components/RewardsTabs';
 import { useAuth } from '../../../shared/context/AuthContext';
 import * as rewardsApi from '../../../shared/api/rewards';
 import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { FilterChip } from '../../../shared/components/FilterChip';
 import { useToast } from '../../../shared/context/ToastContext';
+import { InlineAlert } from '../../../shared/components/InlineAlert';
+import { AppButton } from '../../../shared/components/AppButton';
 
 interface RewardsScreenProps {
   goBack: () => void;
@@ -34,21 +37,21 @@ const ICON_BY_TYPE: Record<string, LucideIcon> = {
   social: RefreshCw,
   swap: RefreshCw,
   kyc: CheckCircle2,
-  daily_login: Calendar,
 };
 
 export function RewardsScreen({ goBack }: RewardsScreenProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'badges'>('tasks');
   const [showReferral, setShowReferral] = useState(false);
   const { userId } = useAuth();
-  const [points, setPoints] = useState(0);
+  const [points, setPoints] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [tasks, setTasks] = useState<RewardTask[]>([]);
   const [referralCode, setReferralCode] = useState('');
   const [referralShare, setReferralShare] = useState('');
-  const [referredCount, setReferredCount] = useState(0);
-  const [verifiedCount, setVerifiedCount] = useState(0);
-  const [unverifiedCount, setUnverifiedCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [referredCount, setReferredCount] = useState<number | null>(null);
+  const [verifiedCount, setVerifiedCount] = useState<number | null>(null);
+  const [unverifiedCount, setUnverifiedCount] = useState<number | null>(null);
+  const [loading, setLoading] = useState(Boolean(userId));
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [badges, setBadges] = useState<Badge[]>([])
 
@@ -61,26 +64,41 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   };
 
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setLoadError(null);
     try {
       const [profile, taskRes, badgeRes, codeRes, statsRes] = await Promise.all([
-        rewardsApi.getRewardsProfile(userId).catch(() => null),
-        rewardsApi.listRewardTasks(userId).catch(() => ({ tasks: [] as rewardsApi.LiveRewardTask[] })),
-        rewardsApi.listBadges(userId).catch(() => ({ badges: [] as rewardsApi.LiveBadge[] })),
-        rewardsApi.getReferralCode(userId).catch(() => null),
-        rewardsApi.getReferralStats(userId).catch(() => null),
+        rewardsApi.getRewardsProfile(userId),
+        rewardsApi.listRewardTasks(userId),
+        rewardsApi.listBadges(userId),
+        rewardsApi.getReferralCode(userId),
+        rewardsApi.getReferralStats(userId),
       ]);
-      if (profile) {
-        const pts = Number(
-          (profile as { points?: number }).points ??
-            (profile as { balance?: number }).balance ??
-            (profile as { xp?: number }).xp ??
-            0,
-        );
-        setPoints(pts);
+      const rawPoints = profile.points ?? profile.balance ?? profile.xp;
+      if (rawPoints == null || String(rawPoints).trim() === '' || !Number.isFinite(Number(rawPoints)) || Number(rawPoints) < 0) {
+        throw new Error('The rewards service did not return a valid points balance.');
       }
-      const live: RewardTask[] = (taskRes.tasks || []).map((t) => {
+      setPoints(Number(rawPoints));
+      if (!taskRes || !Array.isArray(taskRes.tasks)) {
+        throw new Error('The rewards service returned an unsupported task list.');
+      }
+      if (!badgeRes || !Array.isArray(badgeRes.badges)) {
+        throw new Error('The rewards service returned an unsupported badge list.');
+      }
+      if (!codeRes || typeof codeRes.code !== 'string' || !codeRes.code.trim() || typeof codeRes.shareUrl !== 'string' || !codeRes.shareUrl.trim()) {
+        throw new Error('Your referral code and share link are not available yet.');
+      }
+      if (taskRes.tasks.some((task) => !task.id || !task.title || !Number.isFinite(Number(task.points)) || Number(task.points) < 0 || !task.type)) {
+        throw new Error('The rewards service returned incomplete task details.');
+      }
+      if (badgeRes.badges.some((badge) => !badge.key || !badge.name || !badge.description)) {
+        throw new Error('The rewards service returned incomplete badge details.');
+      }
+      const live: RewardTask[] = taskRes.tasks.map((t) => {
         const canClaim = !!t.canClaim;
         return {
           id: t.id,
@@ -95,7 +113,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
         };
       });
       setTasks(live);
-      if (badgeRes?.badges) {
+      {
         const iconFor = (key: string): LucideIcon => {
           if (key.includes('kyc')) return ShieldCheck;
           if (key.includes('referral')) return Handshake;
@@ -113,22 +131,27 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
         );
       }
 
-      if (codeRes?.code) {
-        setReferralCode(codeRes.code);
-        setReferralShare(codeRes.shareUrl || `https://convia.app/ref/${codeRes.code}`);
-      }
-      if (statsRes) {
-        const s = statsRes as {
-          referralCount?: number;
-          referredCount?: number;
-          verifiedCount?: number;
-          unverifiedCount?: number;
-          count?: number;
-        };
-        setReferredCount(Number(s.referralCount ?? s.referredCount ?? s.count ?? 0));
-        setVerifiedCount(Number(s.verifiedCount ?? 0));
-        setUnverifiedCount(Number(s.unverifiedCount ?? 0));
-      }
+      setReferralCode(codeRes.code);
+      setReferralShare(codeRes.shareUrl);
+
+      const stats = statsRes as {
+        referralCount?: unknown;
+        referredCount?: unknown;
+        verifiedCount?: unknown;
+        unverifiedCount?: unknown;
+        count?: unknown;
+      };
+      const countOrUnavailable = (...values: unknown[]): number | null => {
+        const value = values.find((item) => item !== undefined && item !== null && item !== '');
+        if (value === undefined) return null;
+        const count = Number(value);
+        return Number.isFinite(count) && count >= 0 ? count : null;
+      };
+      setReferredCount(countOrUnavailable(stats?.referralCount, stats?.referredCount, stats?.count));
+      setVerifiedCount(countOrUnavailable(stats?.verifiedCount));
+      setUnverifiedCount(countOrUnavailable(stats?.unverifiedCount));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Rewards could not be loaded. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -156,7 +179,11 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
     setClaimingId(id);
     try {
       const res = await rewardsApi.claimRewardTask(userId, id);
-      setPoints((p) => p + (res.points || 0));
+      if (!res || res.claimed !== true || !Number.isFinite(Number(res.points)) || Number(res.points) < 0) {
+        throw new Error('The rewards service did not confirm this claim with a valid points amount.');
+      }
+      const awardedPoints = Number(res.points);
+      setPoints((current) => current === null ? null : current + awardedPoints);
       setTasks((prev) =>
         prev.map((t) =>
           t.id === id
@@ -164,8 +191,9 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
             : t,
         ),
       );
-      const usdt = res.usdtCredited && Number(res.usdtCredited) > 0 ? ` · +${res.usdtCredited} USDT` : '';
-      showToast(`Claimed +${res.points || 0} pts${usdt}`, 'success');
+      const usdtAmount = res.usdtCredited == null ? NaN : Number(res.usdtCredited);
+      const usdt = Number.isFinite(usdtAmount) && usdtAmount > 0 ? ` · +${usdtAmount} USDT` : '';
+      showToast(`Claimed +${awardedPoints} pts${usdt}`, 'success');
       void refresh();
     } catch (e) {
       const msg =
@@ -183,19 +211,18 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   return (
     <div className="flex flex-col h-full relative" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton onClick={goBack} />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, letterSpacing: '-0.03em' }}>
-          Rewards
-        </h2>
-        {loading && (
-          <span style={{ color: 'var(--muted-foreground)', fontSize: 11, marginLeft: 'auto' }}>Syncing…</span>
-        )}
-      </div>
+      <PageHeader
+        title="Rewards"
+        leading={<BackButton onClick={goBack} />}
+        trailing={loading ? <span className="text-[11px] text-muted-foreground">Syncing…</span> : undefined}
+        className="mb-1"
+      />
 
-      <PointsCard points={points} />
+      <PointsCard points={points} loading={loading && points === null} />
       <div className="px-5 mb-4">
-        <StreakCard />
+        <InlineAlert tone="info">
+          Daily login rewards are disabled. Only rewards from published tasks and eligible referrals are available.
+        </InlineAlert>
       </div>
 
       <div className="px-5 mb-4">
@@ -210,29 +237,36 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
           ]).map((tab) => {
             const on = activeTab === tab.id;
             return (
-              <button
+              <FilterChip
                 key={tab.id}
-                type="button"
+                selected={on}
                 onClick={() => setActiveTab(tab.id)}
-                className="h-10 rounded-xl text-[13px] font-bold"
-                style={{
-                  background: on ? 'var(--liquid-chip-on-bg)' : 'transparent',
-                  color: on ? 'var(--liquid-chip-on-text)' : 'var(--liquid-chip-off-text)',
-                  border: on ? '1.5px solid var(--liquid-chip-on-border)' : '1px solid transparent',
-                  boxShadow: on ? 'var(--liquid-chip-on-shadow)' : 'none',
-                }}
+                className="h-10 flex-1 rounded-xl text-[13px] font-bold"
               >
                 {tab.label}
-              </button>
+              </FilterChip>
             );
           })}
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 pb-24">
-        {activeTab === 'overview' && (
+        {loadError && (
+          <InlineAlert
+            tone="error"
+            title="Rewards unavailable"
+            action={
+              <AppButton type="button" variant="secondary" size="sm" onClick={() => void refresh()} loading={loading}>
+                Retry
+              </AppButton>
+            }
+          >
+            {loadError}
+          </InlineAlert>
+        )}
+        {!loadError && points !== null && activeTab === 'overview' && (
           <OverviewTab
-            points={points}
+            points={points ?? 0}
             referredCount={referredCount}
             verifiedCount={verifiedCount}
             unverifiedCount={unverifiedCount}
@@ -240,10 +274,10 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
             onGoToTasks={() => setActiveTab('tasks')}
           />
         )}
-        {activeTab === 'tasks' && (
-          <TasksTab tasks={tasks} onClaim={(id) => void claimTask(id)} claimingId={claimingId} />
+        {!loadError && activeTab === 'tasks' && (
+          <TasksTab tasks={tasks} onClaim={(id) => void claimTask(id)} claimingId={claimingId} loading={loading} />
         )}
-        {activeTab === 'badges' && <BadgesTab badges={badges} />}
+        {!loadError && activeTab === 'badges' && <BadgesTab badges={badges} loading={loading} />}
         {!userId && (
           <p className="text-center text-sm mt-6" style={{ color: 'var(--muted-foreground)' }}>
             Sign in to load rewards and referral code.

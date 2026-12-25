@@ -51,6 +51,11 @@ export function settleLocalPayment(body: {
   quoteId: string;
   confirmFiatAmount: string;
   confirmFiatCurrency: string;
+  idempotencyKey?: string;
 }) {
-  return api.post<SettleResult>('/local-payments/settle', body, { idempotent: true });
+  const { idempotencyKey, ...payload } = body;
+  return api.post<SettleResult>('/local-payments/settle', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }

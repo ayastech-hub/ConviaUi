@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Gift,
@@ -20,9 +20,11 @@ import {
 } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { newIdempotencyKey } from '../../../shared/api/client';
 import { GiftCard, CARD_THEME_OPTIONS } from '../components/GiftCard';
 import { CardThemePicker } from '../components/CardThemePicker';
 import { ConfirmSheet } from '../../../shared/components/ConfirmSheet';
@@ -66,13 +68,33 @@ export function GiveawayScreen({ goBack }: Props) {
   const [hubKey, setHubKey] = useState(0);
   const [cardTheme, setCardTheme] = useState<CardTheme>('gift');
   const [detail, setDetail] = useState<Gift | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!detailId) {
       setDetail(null);
+      setDetailError(null);
+      setDetailLoading(false);
       return;
     }
-    void getGift(detailId).then(setDetail);
+    let active = true;
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
+    void getGift(detailId)
+      .then((gift) => {
+        if (!active) return;
+        setDetail(gift);
+        if (!gift) setDetailError('This giveaway could not be found or is no longer available.');
+      })
+      .catch(() => {
+        if (active) setDetailError('We could not load this giveaway. Check your connection and try again.');
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
+    return () => { active = false; };
   }, [detailId]);
 
   const back = () => {
@@ -107,20 +129,11 @@ export function GiveawayScreen({ goBack }: Props) {
       {mode !== 'theme' && (
         <>
           <PageTop />
-          <div className="flex items-center gap-3 px-5 mb-3">
-            <BackButton onClick={back} />
-            <h1
-              className="flex-1 text-center pr-10"
-              style={{
-                color: 'var(--foreground)',
-                fontWeight: 800,
-                fontSize: 17,
-                letterSpacing: -0.2,
-              }}
-            >
-              {title}
-            </h1>
-          </div>
+          <PageHeader
+            title={title}
+            leading={<BackButton onClick={back} />}
+            className="mb-1"
+          />
         </>
       )}
 
@@ -220,6 +233,15 @@ export function GiveawayScreen({ goBack }: Props) {
               <Detail gift={detail} onRefresh={(g) => setDetailId(g.id)} />
             </motion.div>
           )}
+          {mode === 'detail' && !detail && (
+            <div className="px-5 py-8" role={detailError ? 'alert' : 'status'}>
+              <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
+                {detailLoading ? 'Loading giveaway…' : 'Giveaway unavailable'}
+              </p>
+              {detailError && <p className="mt-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>{detailError}</p>}
+              {!detailLoading && <button type="button" onClick={() => { setDetailId(''); setMode('hub'); }} className="mt-4 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Back to giveaways</button>}
+            </div>
+          )}
         </AnimatePresence>
       </div>
     </div>
@@ -237,13 +259,20 @@ function Hub({
 }) {
   const [mine, setMine] = useState<Gift[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(null);
 
     void listGifts('giveaway')
       .then((gifts) => {
         if (active) setMine(gifts.slice(0, 8));
+      })
+      .catch(() => {
+        if (active) setLoadError('We could not load your giveaways. Try again.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -252,7 +281,7 @@ function Hub({
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   return (
     <div className="px-5 pb-14 space-y-6">
@@ -358,7 +387,14 @@ function Hub({
         </section>
       )}
 
-      {!loading && mine.length > 0 && (
+      {!loading && loadError && (
+        <section className="rounded-[22px] p-5" role="alert" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+          <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{loadError}</p>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Retry</button>
+        </section>
+      )}
+
+      {!loading && !loadError && mine.length > 0 && (
         <section>
           <SectionLabel>Your giveaways</SectionLabel>
           <div
@@ -428,7 +464,7 @@ function Hub({
         </section>
       )}
 
-      {!loading && mine.length === 0 && (
+      {!loading && !loadError && mine.length === 0 && (
         <section
           className="rounded-[22px] p-5 text-center"
           style={{
@@ -1000,22 +1036,28 @@ function CreateForm({
 }
 
 function JoinForm() {
-  const { userId } = useAuth();
+  const claimKeyRef = useRef<string | null>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<{ amount: number; asset: string } | null>(null);
   const [scanning, setScanning] = useState(false);
   const [recent, setRecent] = useState<Awaited<ReturnType<typeof listRecentClaims>>>([]);
+  const [recentError, setRecentError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
-    void listRecentClaims(6).then(setRecent);
+    let active = true;
+    void listRecentClaims(6)
+      .then((items) => { if (active) { setRecent(items); setRecentError(null); } })
+      .catch(() => { if (active) setRecentError('Recently claimed activity is temporarily unavailable.'); });
+    return () => { active = false; };
   }, [success]);
 
   const paste = async () => {
     try {
       const text = await navigator.clipboard.readText();
       setCode(extractCode(text));
+      claimKeyRef.current = null;
       setError('');
       setSuccess(null);
     } catch {
@@ -1035,20 +1077,16 @@ function JoinForm() {
     setClaiming(true);
 
     try {
-      const result = await claimGift(
-        code,
-        userId || 'claimer_local',
-      );
+      const idempotencyKey = claimKeyRef.current || (claimKeyRef.current = newIdempotencyKey());
+      const result = await claimGift(code, undefined, idempotencyKey);
 
       if (!result.ok) {
         setError(result.error);
         return;
       }
 
-      setSuccess({
-        amount: result.amount,
-        asset: result.gift.asset,
-      });
+      claimKeyRef.current = null;
+      setSuccess({ amount: result.amount, asset: result.asset });
     } finally {
       setClaiming(false);
     }
@@ -1089,12 +1127,9 @@ function JoinForm() {
             <input
               value={code}
               onChange={(event) => {
-                setCode(
-                  event.target.value
-                    .toUpperCase()
-                    .replace(/[^A-Z0-9]/g, '')
-                    .slice(0, 12),
-                );
+                const nextCode = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+                if (nextCode !== code) claimKeyRef.current = null;
+                setCode(nextCode);
                 setError('');
                 setSuccess(null);
               }}
@@ -1196,6 +1231,7 @@ function JoinForm() {
         <QRScanner
           onScan={(text) => {
             setCode(extractCode(text));
+            claimKeyRef.current = null;
             setScanning(false);
             setError('');
             setSuccess(null);
@@ -1205,6 +1241,7 @@ function JoinForm() {
         />
       )}
 
+      {recentError && <p className="text-xs" role="status" style={{ color: 'var(--muted-foreground)' }}>{recentError}</p>}
       {recent.length > 0 && (
         <section className="pt-2">
           <SectionLabel>Recently claimed</SectionLabel>
@@ -1339,12 +1376,14 @@ function Detail({
   };
 
   const doCancel = async () => {
-    const updated = await cancelGift(gift.id);
-
-    if (updated) {
+    try {
+      const updated = await cancelGift(gift.id);
       setGift(updated);
       onRefresh(updated);
-      showToast('Giveaway cancelled · remaining returned', 2200);
+      setConfirmCancel(false);
+      showToast('Giveaway cancellation confirmed', 2200);
+    } catch {
+      showToast('We could not confirm cancellation. Check the giveaway status before retrying.', 3000);
     }
   };
 

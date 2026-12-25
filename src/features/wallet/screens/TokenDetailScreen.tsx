@@ -7,6 +7,7 @@ import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { PriceChart } from '../components/token/PriceChart';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { DualIconBox, DualToneIcon, type DualIconKey } from '../../home/components/icons/DualToneIcons';
 
 type Range = '24H' | '7D' | '30D';
@@ -77,18 +78,12 @@ export function TokenDetailScreen({ symbol, goBack, navigate }: TokenDetailScree
   return (
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center justify-between px-5 mb-4">
-        <BackButton onClick={goBack} />
-        <div className="text-center min-w-0 px-2">
-          <p style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 16, letterSpacing: '-0.02em' }}>
-            {asset.symbol}
-          </p>
-          <p className="truncate" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
-            {asset.name}
-          </p>
-        </div>
-        <div className="w-10" />
-      </div>
+      <PageHeader
+        title={asset.symbol}
+        subtitle={asset.name}
+        leading={<BackButton onClick={goBack} />}
+        className="mb-1"
+      />
 
       {/* Hero price */}
       <div className="flex flex-col items-center px-5 mb-2">

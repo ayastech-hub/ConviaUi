@@ -1,3 +1,7 @@
+/**
+ * DORMANT FEATURE — intentionally not imported by production screens.
+ * Preserve for possible future product re-evaluation; do not expose or activate without security and backend review.
+ */
 import { motion } from 'motion/react';
 import { Phone, ArrowRight, AlertCircle } from 'lucide-react';
 import { InputField } from './FormPrimitives';

@@ -1,5 +1,5 @@
 import { getPendingPay, setPendingPay } from '../../../shared/utils/pendingPay';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ConviaLogo } from '../../../shared/components/ConviaLogo';
 import type { Screen } from '../../../shared/data/mockData';
@@ -12,11 +12,8 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { ApiError } from '../../../shared/api/types';
 import * as authApi from '../../../shared/api/auth';
 import { PageTop } from '../../../shared/components/PageTop';
-import { countryFromIso, type PhoneCountry } from '../components/phoneCountries';
 
-// Native biometric login (`BiometricStep`) intentionally not imported here —
-// see the comment at the top of `../components/BiometricStep.tsx` for why.
-// On web, submitting login credentials goes straight to the success state.
+// Active authentication uses email credentials and email OTP verification only.
 
 interface AuthScreenProps {
   mode: 'login' | 'signup' | 'forgot-password';
@@ -59,9 +56,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   });
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [phoneNational, setPhoneNational] = useState('');
-  const [phoneCountry, setPhoneCountry] = useState<PhoneCountry>(() => countryFromIso('NG'));
-  const [phoneE164, setPhoneE164] = useState('');
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -112,17 +106,9 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   }, [username, mode]);
 
 
-  const finishWithSuccess = (delay: number) => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSuccess(true);
-      setTimeout(() => finishAuth(), 400);
-    }, delay);
-  };
-
   const handleSubmit = async () => {
     setError('');
+
     if (!email || !email.includes('@')) { setError('Please enter a valid email address'); return; }
     if (mode !== 'forgot-password' && !password) { setError('Please enter your password'); return; }
 
@@ -147,17 +133,11 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
           const code = String(err.code || err.body?.code || '').toLowerCase();
           if (code.includes('email_taken') || code.includes('already')) {
             setError('This email is already registered. Try signing in.');
-          } else if (err.status === 503 || err.status === 501) {
-            // OTP provider down — register directly
-            await completeSignup();
-            return;
           } else {
-            setError(String(err.body?.message || err.message || 'Could not send verification code'));
+            setError('Email verification is temporarily unavailable. Your account has not been created. Please try again later.');
           }
         } else {
-          // Network / unknown — try direct register
-          await completeSignup();
-          return;
+          setError('Could not send the verification code. Check your connection and try again.');
         }
       } finally {
         setLoading(false);
@@ -220,7 +200,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
       if (referralCode.trim()) {
         try { localStorage.setItem('convia_ref', referralCode.trim()); } catch { /* ignore */ }
       }
-      void phoneE164; // stored for profile phone update after register when API supports it
       await register(
         email,
         password,
@@ -251,21 +230,12 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   };
 
   const handleOtpSubmit = async () => {
-    if (otp.some((d) => !d)) { setError('Please enter all 6 digits'); return; }
+    if (otp.length !== 6 || otp.some((d) => !d)) { setError('Please enter all 6 digits'); return; }
     setError('');
     setLoading(true);
     try {
       const code = otp.join('');
-      try {
-        await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
-      } catch (err) {
-        if (err instanceof ApiError && (err.code === 'otp_invalid' || err.status === 401)) {
-          setError('Invalid or expired code. Try again or resend.');
-          setLoading(false);
-          return;
-        }
-        // If verify endpoint missing (old deploy), continue to register
-      }
+      await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
       await completeSignup();
     } catch (err) {
       const msg = err instanceof ApiError ? (err.body.message || err.code) : 'Verification failed';
@@ -332,11 +302,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
               username={username} setUsername={setUsername}
               usernameStatus={usernameStatus}
               emailStatus={emailStatus}
-              phoneNational={phoneNational}
-              setPhoneNational={setPhoneNational}
-              phoneCountry={phoneCountry}
-              setPhoneCountry={setPhoneCountry}
-              onPhoneE164={setPhoneE164}
               referralCode={referralCode} setReferralCode={setReferralCode}
               password={password} setPassword={setPassword}
               confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword}
@@ -347,7 +312,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
               error={error}
               onSubmit={handleSubmit}
               onForgotPassword={() => navigate('forgot-password')}
-              onQuickAccess={() => switchTab('home')}
               onSignup={() => navigate('signup')}
               onOpenTerms={() => navigate('terms')}
               onOpenPrivacy={() => navigate('privacy')}
@@ -356,7 +320,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
           )}
 
           {step === 'otp' && (
-            <OtpStep email={email} otp={otp} setOtp={setOtp} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
+            <OtpStep destination={email} otp={otp} setOtp={(next) => { setOtp(next); setError(''); }} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
           )}
         </AnimatePresence>
       </div>

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { Search, HelpCircle } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import type { Asset } from '../../../../shared/data/mockData';
 import { AssetIcon } from '../../../../shared/components/AssetIcon';
 import { PageTop } from '../../../../shared/components/PageTop';
 import { BackButton } from '../../../../shared/components/BackButton';
+import { PageHeader } from '../../../../shared/components/PageHeader';
+import { SearchField } from '../../../../shared/components/SearchField';
 
 interface Props {
   assets: Asset[];
@@ -30,21 +32,7 @@ export function DepositCoinList({ assets, goBack, onSelect, onHelp }: Props) {
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-3">
-        <BackButton onClick={goBack} />
-        <h1
-          style={{
-            color: 'var(--foreground)',
-            fontWeight: 800,
-            fontSize: 18,
-            flex: 1,
-            textAlign: 'center',
-            marginRight: 40,
-          }}
-        >
-          Select Coin
-        </h1>
-      </div>
+      <PageHeader title="Select Coin" leading={<BackButton onClick={goBack} />} className="mb-3" />
 
       <div className="px-5 mb-3">
         <div

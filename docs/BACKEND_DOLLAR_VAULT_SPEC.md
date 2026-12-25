@@ -1,5 +1,7 @@
 # Backend Spec: Dollar Vault (MVP)
 
+> **Implementation status (25 December 2026): NOT AVAILABLE IN THE CURRENT BACKEND.** The routes described below are a proposed backend contract, not live endpoints. The frontend Vault screen and Home entry must remain unavailable. Do not expose balances, quotes, transfer actions, or sample activity until the backend implements and deploys the contract and the frontend is wired to verified responses.
+
 **Status:** Conditional product approval — Phase 1 **manual only**  
 **Audience:** Backend / ledger / compliance engineers  
 **Frontend:** Screens `vault`, home `VaultHomeCard`, client `src/shared/api/vault.ts`
@@ -280,7 +282,7 @@ Reuse existing off-ramp/swap settlement legs; source account is `VAULT_USDT` not
 ## 9. Frontend contract
 
 Client already expects the shapes in `src/shared/api/vault.ts`.  
-Mock handlers under MSW/client mock path `/vault` for local demo.
+No mock handler or simulated vault balance is permitted. Keep the vault UI unavailable until the real backend routes and response contracts are implemented and verified.
 
 ---
 

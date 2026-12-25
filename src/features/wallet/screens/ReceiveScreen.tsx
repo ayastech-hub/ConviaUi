@@ -15,12 +15,13 @@ import { ReceiveAddressCard } from '../components/receive/ReceiveAddressCard';
 import { ReceiveInfoGrid } from '../components/receive/ReceiveInfoGrid';
 import { AssetDropdown } from '../components/receive/AssetDropdown';
 import { NetworkDropdown } from '../components/receive/NetworkDropdown';
-import { fetchDepositInfo, fetchAddresses } from '../../../shared/api/wallet';
+import { fetchDepositInfo } from '../../../shared/api/wallet';
 import { resolveChain } from '../../../shared/utils/chains';
 import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface ReceiveScreenProps {
   goBack: () => void;
@@ -49,8 +50,13 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
   const depositNetworks = useMemo(() => {
     if (!asset) return [] as string[];
     const keys = chainKeysForSymbol(asset.symbol, 'deposit');
-    if (keys.length) return keys;
-    return (asset.chains || []).filter(Boolean);
+    const supported = keys.flatMap((key) => {
+      try { return [resolveChain(key).chainKey]; } catch { return []; }
+    });
+    if (supported.length) return supported;
+    return (asset.chains || []).flatMap((chain) => {
+      try { return [resolveChain(chain).chainKey]; } catch { return []; }
+    });
   }, [asset, chainKeysForSymbol]);
 
   const netInfo = NETWORKS[network] || {
@@ -64,25 +70,27 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
     if (!userId || !selectedAsset || !asset) return;
     setLoadingAddr(true);
     setError(null);
-    const { chainKey, chainFamily } = resolveChain(network);
+    setAddress('');
+    let chainKey: string;
+    try {
+      chainKey = resolveChain(network).chainKey;
+    } catch {
+      setError({ message: 'This network is not supported for receiving this asset.' });
+      setLoadingAddr(false);
+      return;
+    }
     try {
       const info = await fetchDepositInfo(userId, asset.symbol, chainKey);
+      if (info.depositRouteDisabled || !info.address) {
+        setError({ message: 'Receiving this asset on the selected network is currently unavailable.' });
+        return;
+      }
       setAddress(info.address);
     } catch (err) {
-      try {
-        const addrs = await fetchAddresses(userId);
-        const row = addrs.find((a) => a.chainFamily === chainFamily);
-        if (row) setAddress(row.address);
-        else {
-          setAddress('');
-          if (err instanceof ApiError) setError({ code: err.code, message: err.body.message || err.message });
-          else setError({ message: 'No deposit address for this network' });
-        }
-      } catch (err2) {
-        setAddress('');
-        const e = err2 instanceof ApiError ? err2 : err instanceof ApiError ? err : null;
-        setError(e ? { code: e.code, message: e.message } : { message: 'Could not load deposit address' });
-      }
+      const apiError = err instanceof ApiError ? err : null;
+      setError(apiError
+        ? { code: apiError.code, message: apiError.body?.message || apiError.message }
+        : { message: 'Could not load the receive address for this asset and network.' });
     } finally {
       setLoadingAddr(false);
     }
@@ -93,31 +101,35 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
   }, [loadAddress]);
 
   const handleAssetChange = useCallback((a: Asset) => {
+    setAddress('');
+    setError(null);
     setAsset(a);
     const keys = chainKeysForSymbol(a.symbol, 'deposit');
     setNetwork(keys[0] || a.chains[0] || '');
   }, [chainKeysForSymbol]);
 
-  const handleCopy = useCallback(() => {
+  const handleCopy = useCallback(async () => {
     if (!address) return;
     try {
-      navigator.clipboard?.writeText(address);
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* ignore */
+      setError({ message: 'Could not copy the address. Select and copy it manually.' });
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }, [address]);
 
-  const handleShare = useCallback(() => {
+  const handleShare = useCallback(async () => {
     if (!address || !asset) return;
-    setShared(true);
     try {
-      navigator.share?.({ title: `Convia ${asset.symbol} address`, text: address });
+      if (!navigator.share) throw new Error('Sharing unavailable');
+      await navigator.share({ title: `Convia ${asset.symbol} address`, text: address });
+      setShared(true);
+      window.setTimeout(() => setShared(false), 2000);
     } catch {
-      /* ignore */
+      setError({ message: 'Sharing is unavailable on this device. Copy the address instead.' });
     }
-    setTimeout(() => setShared(false), 2000);
   }, [address, asset]);
 
   const amountNum = parseFloat(requestAmount) || 0;
@@ -150,22 +162,19 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
     <div className="flex flex-col h-full relative" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton
-          onClick={() => {
-            setSelectedAsset(null);
-            setAddress('');
-          }}
-        />
-        <div>
-          <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 20, lineHeight: 1.1 }}>
-            Receive {asset.symbol}
-          </h2>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
-            {address ? 'Live custodial address · QR on device' : 'Select network'}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={`Receive ${asset.symbol}`}
+        subtitle={address ? 'Live custodial address · QR on device' : 'Select network'}
+        leading={
+          <BackButton
+            onClick={() => {
+              setSelectedAsset(null);
+              setAddress('');
+            }}
+          />
+        }
+        className="mb-1"
+      />
 
       <div className="flex-1 overflow-y-auto px-5 pb-6">
         {status === 'anonymous' && (
@@ -187,27 +196,27 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
             <Loader className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
           </div>
         ) : (
-          <>
-            <ReceiveQRCard
-              asset={asset}
-              network={network}
-              netInfo={netInfo}
-              address={address || ' '}
-              requestEnabled={requestEnabled}
-              requestAmount={requestAmount}
-              amountNum={amountNum}
-            />
-            <RequestAmountToggle
-              enabled={requestEnabled}
-              onToggle={() => setRequestEnabled((v) => !v)}
-              requestAmount={requestAmount}
-              setRequestAmount={setRequestAmount}
-              assetSymbol={asset.symbol}
-              amountNum={amountNum}
-              usdValue={usdValue}
-              format={format}
-            />
-            {address ? (
+          address ? (
+            <>
+              <ReceiveQRCard
+                asset={asset}
+                network={network}
+                netInfo={netInfo}
+                address={address}
+                requestEnabled={requestEnabled}
+                requestAmount={requestAmount}
+                amountNum={amountNum}
+              />
+              <RequestAmountToggle
+                enabled={requestEnabled}
+                onToggle={() => setRequestEnabled((v) => !v)}
+                requestAmount={requestAmount}
+                setRequestAmount={setRequestAmount}
+                assetSymbol={asset.symbol}
+                amountNum={amountNum}
+                usdValue={usdValue}
+                format={format}
+              />
               <ReceiveAddressCard
                 asset={asset}
                 address={address}
@@ -217,9 +226,14 @@ export function ReceiveScreen({ goBack }: ReceiveScreenProps) {
                 onCopy={handleCopy}
                 onShare={handleShare}
               />
-            ) : null}
-            <ReceiveInfoGrid netInfo={netInfo} />
-          </>
+              <ReceiveInfoGrid netInfo={netInfo} />
+            </>
+          ) : (
+            <div className="rounded-2xl p-4 mt-4 text-center" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+              <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Receive address unavailable</p>
+              <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>A verified address for this exact asset and network is not available. No QR code will be generated.</p>
+            </div>
+          )
         )}
       </div>
 

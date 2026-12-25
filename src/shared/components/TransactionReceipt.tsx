@@ -2,9 +2,6 @@ import { formatTokenAmountPrecise } from '../utils/formatAmount';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
   ArrowUpRight,
   ArrowDownLeft,
   RefreshCw,
@@ -33,6 +30,7 @@ import { useCurrency } from '../context/CurrencyContext';
 import { createCase } from '../api/support';
 import { useToast } from '../context/ToastContext';
 import { MessageCircleWarning } from 'lucide-react';
+import { StatusBadge, type AppStatus } from './StatusBadge';
 
 interface TransactionReceiptProps {
   tx: Transaction | null;
@@ -63,6 +61,7 @@ const txMeta: Record<string, { label: string; icon: typeof ArrowUpRight; color: 
 
 const EXPLORER: Record<string, (hash: string) => string> = {
   ethereum: (h) => `https://etherscan.io/tx/${h}`,
+  sepolia: (h) => `https://sepolia.etherscan.io/tx/${h}`,
   eth: (h) => `https://etherscan.io/tx/${h}`,
   polygon: (h) => `https://polygonscan.com/tx/${h}`,
   bnb: (h) => `https://bscscan.com/tx/${h}`,
@@ -75,6 +74,10 @@ const EXPLORER: Record<string, (hash: string) => string> = {
   btc: (h) => `https://blockchair.com/bitcoin/transaction/${h}`,
   arbitrum: (h) => `https://arbiscan.io/tx/${h}`,
   base: (h) => `https://basescan.org/tx/${h}`,
+  arbitrum: (h) => `https://arbiscan.io/tx/${h}`,
+  optimism: (h) => `https://optimistic.etherscan.io/tx/${h}`,
+  nile: (h) => `https://nile.tronscan.org/#/transaction/${h}`,
+  'bitcoin-testnet': (h) => `https://blockstream.info/testnet/tx/${h}`,
   ton: (h) => `https://tonviewer.com/transaction/${h}`,
 };
 
@@ -143,10 +146,13 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
   const Icon = meta.icon;
 
   const status = useMemo(() => {
-    if (!tx) return { label: '', color: '', Icon: Clock };
-    if (tx.status === 'confirmed') return { label: 'Completed', color: 'var(--positive)', Icon: CheckCircle2 };
-    if (tx.status === 'pending') return { label: 'Pending', color: '#F59E0B', Icon: Clock };
-    return { label: 'Failed', color: 'var(--destructive)', Icon: AlertCircle };
+    if (!tx) return { label: '', key: 'pending' as AppStatus };
+    if (tx.status === 'confirmed') return { label: 'Completed', key: 'completed' as AppStatus };
+    if (tx.status === 'processing') return { label: 'Processing', key: 'processing' as AppStatus };
+    if (tx.status === 'pending') return { label: 'Pending', key: 'pending' as AppStatus };
+    if (tx.status === 'unknown') return { label: 'Status unknown', key: 'review' as AppStatus };
+    if (tx.status === 'reversed') return { label: 'Reversed', key: 'reversed' as AppStatus };
+    return { label: 'Failed', key: 'failed' as AppStatus };
   }, [tx]);
 
   const explorerUrl = useMemo(() => {
@@ -155,7 +161,6 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
     for (const [k, fn] of Object.entries(EXPLORER)) {
       if (key.includes(k)) return fn(tx.hash);
     }
-    if (/^0x[a-fA-F0-9]{64}$/.test(tx.hash)) return EXPLORER.ethereum(tx.hash);
     return null;
   }, [tx]);
 
@@ -257,7 +262,6 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
     finally { setShareState('idle'); }
   };
 
-  const StatusIcon = status.Icon;
 
   return (
     <AnimatePresence>
@@ -301,9 +305,8 @@ export function TransactionReceipt({ tx, open, onClose }: TransactionReceiptProp
                 <p className="tabular-nums mt-1" style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 26, letterSpacing: -0.5 }}>
                   {amountHero}
                 </p>
-                <div className="flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full" style={{ background: 'var(--muted)' }}>
-                  <StatusIcon size={13} style={{ color: status.color }} />
-                  <span style={{ color: status.color, fontSize: 12, fontWeight: 700 }}>{status.label}</span>
+                <div className="mt-2">
+                  <StatusBadge status={status.key} label={status.label} />
                 </div>
               </div>
 

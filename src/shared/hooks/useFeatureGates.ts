@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchFeatureGates } from '../api/featureGates';
 import { useMyProfile } from './useMyProfile';
 import { useAccountGates } from './useAccountGates';
+import { useAuth } from '../context/AuthContext';
 
 /** Map UI screens / services → country-control feature keys. */
 export const SCREEN_FEATURE: Record<string, string> = {
@@ -25,8 +26,9 @@ export const SCREEN_FEATURE: Record<string, string> = {
  */
 export function useFeatureGates() {
   const { profile } = useMyProfile();
+  const { session } = useAuth();
   const account = useAccountGates();
-  const country = (profile?.country || account.country || 'NG').toUpperCase();
+  const country = String(profile?.country || account.country || session?.country || '').trim().toUpperCase();
 
   const q = useQuery({
     queryKey: ['feature-gates', country],
@@ -66,6 +68,7 @@ export function useFeatureGates() {
   return {
     country,
     loading: q.isLoading,
+    policyAvailable: Boolean(q.data),
     suspended,
     isSuspended,
     isScreenBlocked,

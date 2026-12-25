@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { ArrowRight, Loader2, CheckCircle2, Building2, Shield } from 'lucide-react';
+import { ArrowRight, Loader2, CheckCircle2, Building2, Shield, Clock3, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import type { Asset } from '../../../../shared/data/mockData';
 import type { Currency } from '../../../../shared/context/CurrencyContext';
 import { AssetIcon } from '../../../../shared/components/AssetIcon';
@@ -147,7 +147,7 @@ export function OffRampReviewStep({
           )}
           <div className="flex justify-between px-4 py-3">
             <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Settlement</span>
-            <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>Usually within minutes</span>
+            <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>Timing depends on the payout provider and receiving bank</span>
           </div>
         </div>
 
@@ -228,10 +228,56 @@ interface OffRampDoneStepProps {
   amount?: string;
   symbol?: string;
   countryFlag?: string;
+  status: 'completed' | 'processing' | 'manual_review' | 'failed' | 'reversed' | 'unknown';
+  message?: string;
+  withdrawalId?: string;
+  reference?: string;
   onDone: () => void;
 }
 
-export function OffRampDoneStep({ currency, youGet, bankName, amount, symbol, countryFlag, onDone }: OffRampDoneStepProps) {
+export function OffRampDoneStep({
+  currency,
+  youGet,
+  bankName,
+  amount,
+  symbol,
+  countryFlag,
+  status,
+  message,
+  withdrawalId,
+  reference,
+  onDone,
+}: OffRampDoneStepProps) {
+  const completed = status === 'completed';
+  const failed = status === 'failed';
+  const reversed = status === 'reversed';
+  const unknown = status === 'unknown';
+  const manualReview = status === 'manual_review';
+  const title = completed
+    ? 'Sell completed'
+    : failed
+      ? 'Payout failed'
+      : reversed
+        ? 'Sell reversed'
+        : manualReview
+          ? 'Awaiting review'
+          : unknown
+            ? 'Sell status unknown'
+            : 'Payout processing';
+  const description = message || (
+    completed
+      ? `Your payout was confirmed${bankName ? ` to ${bankName}` : ''}.`
+      : failed
+        ? 'The payout failed. The backend reversed the crypto debit; check your balance and history.'
+        : reversed
+          ? 'The backend reports that this sell was reversed. Check your balance and transaction history.'
+          : manualReview
+            ? 'Your crypto is held while the Convia team reviews this payout. Do not submit another sell.'
+            : unknown
+              ? 'We could not confirm the final payout status. Do not submit another sell; check History or contact support.'
+              : 'Your payout is awaiting provider confirmation. Do not submit another sell.');
+  const Icon = completed ? CheckCircle2 : failed ? XCircle : reversed ? RefreshCw : unknown ? AlertCircle : Clock3;
+
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 flex flex-col items-center justify-center px-5 text-center pb-4">
@@ -241,11 +287,11 @@ export function OffRampDoneStep({ currency, youGet, bankName, amount, symbol, co
           transition={{ type: 'spring', stiffness: 260, damping: 18 }}
           className="w-16 h-16 rounded-full flex items-center justify-center mb-5"
           style={{
-            background: 'color-mix(in oklab, var(--positive) 14%, var(--card))',
-            border: '1px solid color-mix(in oklab, var(--positive) 32%, var(--border))',
+            background: completed ? 'color-mix(in oklab, var(--positive) 14%, var(--card))' : 'var(--muted)',
+            border: `1px solid ${completed ? 'color-mix(in oklab, var(--positive) 32%, var(--border))' : 'var(--border)'}`,
           }}
         >
-          <CheckCircle2 size={30} style={{ color: 'var(--positive)' }} />
+          <Icon size={30} style={{ color: completed ? 'var(--positive)' : failed ? 'var(--destructive)' : reversed || manualReview ? 'var(--warning)' : 'var(--muted-foreground)' }} />
         </motion.div>
         <p
           style={{
@@ -256,17 +302,17 @@ export function OffRampDoneStep({ currency, youGet, bankName, amount, symbol, co
             textTransform: 'uppercase',
           }}
         >
-          Sell submitted {countryFlag ? <span className="normal-case tracking-normal">{countryFlag}</span> : null}
+          {title} {countryFlag ? <span className="normal-case tracking-normal">{countryFlag}</span> : null}
         </p>
         <p
           className="tabular-nums mt-2"
           style={{ color: 'var(--foreground)', fontSize: 28, fontWeight: 800, letterSpacing: -0.6 }}
         >
           {currency.symbol}
-          {youGet.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 0 })}
+          {youGet > 0 ? youGet.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 0 }) : '—'}
         </p>
-        <p style={{ color: 'var(--muted-foreground)', fontSize: 13.5, marginTop: 8, maxWidth: 280, lineHeight: 1.4 }}>
-          {bankName ? `Payout on the way to ${bankName}` : 'Payout is being processed to your bank'}
+        <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 8, maxWidth: 300, lineHeight: 1.45 }}>
+          {description}
         </p>
 
         <div
@@ -275,23 +321,35 @@ export function OffRampDoneStep({ currency, youGet, bankName, amount, symbol, co
         >
           {amount && symbol && (
             <div className="flex justify-between px-4 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
-              <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Sold</span>
+              <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Crypto amount</span>
               <span className="tabular-nums" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }}>
                 {amount} {symbol}
               </span>
             </div>
           )}
           <div className="flex justify-between px-4 py-3.5">
-            <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>You receive</span>
-            <span className="tabular-nums" style={{ color: 'var(--positive)', fontWeight: 800, fontSize: 14 }}>
+            <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>{completed ? 'Payout received' : 'Expected payout'}</span>
+            <span className="tabular-nums" style={{ color: completed ? 'var(--positive)' : 'var(--foreground)', fontWeight: 800, fontSize: 14 }}>
               {currency.symbol}
-              {youGet.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+              {youGet > 0 ? youGet.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—'}
             </span>
           </div>
           {bankName && (
             <div className="flex justify-between px-4 py-3.5" style={{ borderTop: '1px solid var(--border)' }}>
               <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Bank</span>
               <span style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 13 }}>{bankName}</span>
+            </div>
+          )}
+          {withdrawalId && (
+            <div className="flex justify-between gap-3 px-4 py-3.5" style={{ borderTop: '1px solid var(--border)' }}>
+              <span style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>Convia ID</span>
+              <span className="truncate" style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 12 }}>{withdrawalId}</span>
+            </div>
+          )}
+          {reference && (
+            <div className="flex justify-between gap-3 px-4 py-3.5" style={{ borderTop: '1px solid var(--border)' }}>
+              <span style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>Provider reference</span>
+              <span className="truncate" style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 12 }}>{reference}</span>
             </div>
           )}
         </div>

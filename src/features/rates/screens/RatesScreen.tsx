@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ArrowLeftRight, ChevronDown } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { convertRate } from '../../../shared/api/rates';
 import { getRate, hasLiveRate, getAllRates } from '../../../shared/rates/fx';
@@ -128,13 +129,12 @@ export function RatesScreen({ goBack }: Props) {
   return (
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-4 pb-3">
-        <BackButton onClick={goBack} />
-        <div>
-          <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 18 }}>Rates</p>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5 }}>Live currency calculator</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Rates"
+        subtitle="Live currency calculator"
+        leading={<BackButton onClick={goBack} />}
+        className="px-4 pb-3"
+      />
 
       <div className="px-4 flex flex-col gap-3">
         <div

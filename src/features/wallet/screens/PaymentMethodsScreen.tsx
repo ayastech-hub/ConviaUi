@@ -1,12 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, Building2, Trash2, Check, Loader, ChevronDown, Lock, Search } from 'lucide-react';
+import { Plus, Building2, Trash2, Check, Loader, Lock } from 'lucide-react';
 import { useAuth } from '../../../shared/context/AuthContext';
 import * as banksApi from '../../../shared/api/banks';
 import type { BankAccount } from '../../../shared/api/banks';
 import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
+import { SearchableSelect } from '../../../shared/components/SearchableSelect';
+import { FormField } from '../../../shared/components/FormField';
+import { AppButton } from '../../../shared/components/AppButton';
+import { Input } from '../../../shared/components/ui/input';
 import { useBanksForCountry } from '../../../shared/hooks/useSupportedCountries';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { useLanguage } from '../../../shared/context/LanguageContext';
@@ -40,29 +44,15 @@ export function PaymentMethodsScreen({ goBack }: PaymentMethodsScreenProps) {
   const [showAdd, setShowAdd] = useState(false);
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
-  const [bankOpen, setBankOpen] = useState(false);
-  const [bankSearch, setBankSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
 
   const { banks, currency: countryCurrency, loading: banksLoading } = useBanksForCountry(
     country || null,
   );
-  const selectedBank = banks.find((b) => b.code === bankCode);
-  const filteredBanks = useMemo(() => {
-    const q = bankSearch.trim().toLowerCase();
-    if (!q) return banks;
-    return banks.filter(
-      (b) =>
-        b.name.toLowerCase().includes(q) ||
-        b.code.toLowerCase().includes(q),
-    );
-  }, [banks, bankSearch]);
 
   useEffect(() => {
     setBankCode('');
-    setBankOpen(false);
-    setBankSearch('');
   }, [country]);
 
   const load = async () => {
@@ -292,111 +282,46 @@ export function PaymentMethodsScreen({ goBack }: PaymentMethodsScreenProps) {
                 </span>
               </div>
 
-              {/* Bank picker */}
-              <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
-                Bank
-              </p>
-              <button
-                type="button"
+              <SearchableSelect
+                id="payout-bank"
+                label="Bank"
+                value={bankCode}
+                options={banks.map((bank) => ({
+                  value: bank.code,
+                  label: bank.name,
+                  keywords: [bank.code],
+                }))}
+                onChange={setBankCode}
+                placeholder={banksLoading ? 'Loading banks…' : 'Select bank'}
+                searchPlaceholder={banksLoading ? 'Loading banks…' : `Search ${banks.length} banks…`}
+                emptyLabel="No banks are available for this country."
                 disabled={!country || banksLoading}
-                onClick={() => { setBankOpen((v) => !v); setBankSearch(''); }}
-                className="w-full flex items-center justify-between px-4 h-12 rounded-2xl mb-2"
-                style={{
-                  background: 'var(--muted)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--foreground)',
-                  fontWeight: 600,
-                  fontSize: 14,
-                  opacity: !country ? 0.5 : 1,
-                }}
-              >
-                <span>{selectedBank?.name || (banksLoading ? 'Loading banks…' : 'Select bank')}</span>
-                <ChevronDown size={16} style={{ color: 'var(--muted-foreground)' }} />
-              </button>
-
-              {bankOpen && (
-                <div
-                  className="rounded-2xl overflow-hidden mb-4 flex flex-col"
-                  style={{ border: '1px solid var(--border)', maxHeight: 280 }}
-                >
-                  <div
-                    className="flex items-center gap-2 px-3 h-11 flex-shrink-0"
-                    style={{ background: 'var(--muted)', borderBottom: '1px solid var(--border)' }}
-                  >
-                    <Search size={15} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} />
-                    <input
-                      autoFocus
-                      value={bankSearch}
-                      onChange={(e) => setBankSearch(e.target.value)}
-                      placeholder={banksLoading ? 'Loading…' : `Search ${banks.length} banks…`}
-                      className="flex-1 bg-transparent outline-none min-w-0"
-                      style={{ color: 'var(--foreground)', fontSize: 14 }}
-                    />
-                  </div>
-                  <div className="overflow-y-auto flex-1" style={{ maxHeight: 220 }}>
-                    {filteredBanks.map((b) => (
-                      <button
-                        key={b.code}
-                        type="button"
-                        onClick={() => {
-                          setBankCode(b.code);
-                          setBankOpen(false);
-                          setBankSearch('');
-                        }}
-                        className="w-full flex items-center justify-between px-4 py-3 text-left"
-                        style={{
-                          background: bankCode === b.code ? 'var(--muted)' : 'var(--card)',
-                          borderBottom: '1px solid var(--border)',
-                          color: 'var(--foreground)',
-                          fontSize: 14,
-                          fontWeight: bankCode === b.code ? 700 : 500,
-                        }}
-                      >
-                        <span className="truncate pr-2">{b.name}</span>
-                        {bankCode === b.code && <Check size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
-                      </button>
-                    ))}
-                    {!banksLoading && filteredBanks.length === 0 && (
-                      <p className="px-4 py-3" style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>
-                        {banks.length === 0 ? 'No banks for this country' : 'No banks match your search'}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Account number */}
-              <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
-                Account number
-              </p>
-              <input
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value.replace(/\s/g, ''))}
-                placeholder="Enter account number"
-                inputMode="numeric"
-                className="w-full mb-6 px-4 h-12 rounded-2xl outline-none"
-                style={{
-                  background: 'var(--muted)',
-                  color: 'var(--foreground)',
-                  border: '1px solid var(--border)',
-                  fontSize: 15,
-                }}
               />
 
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                disabled={saving || !canAdd}
+              <div className="mb-6">
+                <FormField label="Account number" htmlFor="payout-account-number">
+                  <Input
+                    id="payout-account-number"
+                    value={accountNumber}
+                    onChange={(event) => setAccountNumber(event.target.value.replace(/\s/g, ''))}
+                    placeholder="Enter account number"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="h-12 rounded-2xl border-input bg-input-background px-4 text-[15px]"
+                  />
+                </FormField>
+              </div>
+
+              <AppButton
+                type="button"
+                loading={saving}
+                loadingLabel="Saving…"
+                disabled={!canAdd}
                 onClick={() => void handleAdd()}
-                className="w-full h-12 rounded-full"
-                style={{
-                  background: 'var(--primary)',
-                  color: 'var(--primary-foreground)',
-                  fontWeight: 700,
-                  opacity: saving || !canAdd ? 0.45 : 1,
-                }}
+                className="w-full rounded-full"
               >
-                {saving ? 'Saving…' : 'Save bank account'}
-              </motion.button>
+                Save bank account
+              </AppButton>
             </motion.div>
           </motion.div>
         )}

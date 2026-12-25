@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Zap, AlertTriangle } from 'lucide-react';
 import { type Asset } from '../../../shared/data/mockData';
@@ -24,7 +24,9 @@ import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/Fea
 import { WalletFeatureBanner } from '../../../shared/components/WalletFeatureBanner';
 import { executeSwap, getSwapQuote } from '../../../shared/api/swap';
 import { ApiError } from '../../../shared/api/types';
+import { newIdempotencyKey } from '../../../shared/api/client';
 import { PageTop } from '../../../shared/components/PageTop';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface SwapScreenProps {
   goBack: () => void;
@@ -239,6 +241,7 @@ export function SwapScreen({ goBack, navigate, presetSymbol }: SwapScreenProps) 
     setToAsset(fromAsset);
     setFromAmount('');
     setError('');
+    swapIdempotencyRef.current = null;
     setRatePulse((p) => p + 1);
   }, [fromAsset, toAsset]);
 
@@ -265,8 +268,11 @@ export function SwapScreen({ goBack, navigate, presetSymbol }: SwapScreenProps) 
   const [quoteFee, setQuoteFee] = useState<string | null>(null);
   const [quoteFeeBps, setQuoteFeeBps] = useState<number | null>(null);
   const [quoteId, setQuoteId] = useState<string | null>(null);
+  const swapIdempotencyRef = useRef<string | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
 
+
+  useEffect(() => { swapIdempotencyRef.current = null; }, [quoteId]);
 
   // Live quote — toAmount is NET after platform fee (do not re-apply fee on UI)
   useEffect(() => {
@@ -333,57 +339,72 @@ export function SwapScreen({ goBack, navigate, presetSymbol }: SwapScreenProps) 
     try {
       if (!userId) throw new ApiError(401, { code: 'unauthorized', message: 'Sign in required' });
       if (!quoteId) throw new ApiError(400, { code: 'no_quote', message: 'Get a fresh quote first' });
-      const res = await executeSwap({ userId, quoteId });
-      const amountIn = Number(res.fromAmount ?? fromNum) || fromNum;
-      const amountOut = Number(res.toAmount ?? quoteOut ?? receiveAmount) || 0;
-      const apiRate = Number(res.rate ?? quoteRate) || 0;
-      const feeAmt = Number(res.feeAmount ?? quoteFee) || 0;
-      const feeBps = res.feeBps ?? quoteFeeBps ?? 0;
+      swapIdempotencyRef.current ||= newIdempotencyKey();
+      const res = await executeSwap({ userId, quoteId, idempotencyKey: swapIdempotencyRef.current });
+      const rawStatus = String(res.status || '').toLowerCase();
+      const responseAmountIn = Number(res.fromAmount);
+      const responseAmountOut = Number(res.toAmount);
+      const hasAuthoritativeResult = Boolean(
+        res.transactionId &&
+        responseAmountIn > 0 &&
+        responseAmountOut > 0 &&
+        ['completed', 'complete', 'success', 'confirmed'].includes(rawStatus),
+      );
+      const status: SwapSettlement['status'] = hasAuthoritativeResult
+        ? 'completed'
+        : ['pending', 'processing', 'queued'].includes(rawStatus)
+          ? 'processing'
+          : 'unknown';
       setSettlement({
-        fromSymbol: (res.fromAsset || fromAsset.symbol).toString().toUpperCase(),
-        toSymbol: (res.toAsset || toAsset.symbol).toString().toUpperCase(),
-        amountIn,
-        amountOut,
-        rate: apiRate,
-        fee: feeAmt,
-        feeBps,
-        feeAsset: (res.toAsset || toAsset.symbol).toString().toUpperCase(),
+        fromSymbol: String(res.fromAsset || fromAsset.symbol).toUpperCase(),
+        toSymbol: String(res.toAsset || toAsset.symbol).toUpperCase(),
+        amountIn: Number.isFinite(responseAmountIn) && responseAmountIn > 0 ? responseAmountIn : fromNum,
+        amountOut: Number.isFinite(responseAmountOut) && responseAmountOut > 0 ? responseAmountOut : 0,
+        rate: Number(res.rate) || 0,
+        fee: Number(res.feeAmount) || 0,
+        feeBps: Number(res.feeBps) || 0,
+        feeAsset: String(res.toAsset || toAsset.symbol).toUpperCase(),
+        status,
       });
-setPhase('success');
+      setPhase('success');
       if (userId) {
-        queryClient.setQueryData(queryKeys.portfolio(userId), (prev: unknown) => {
-          if (!prev || typeof prev !== 'object') return prev;
-          const p = prev as {
-            totalValueUsd?: string;
-            holdings?: Array<{ asset: string; quantity: string; priceUsd: string; valueUsd: string }>;
-          };
-          const holdings = [...(Array.isArray(p.holdings) ? p.holdings : [])];
-          const bump = (sym: string, delta: number) => {
-            const i = holdings.findIndex((h) => h.asset.toUpperCase() === sym.toUpperCase());
-            if (i >= 0) {
-              const qty = Math.max(0, (Number(holdings[i].quantity) || 0) + delta);
-              const price = Number(holdings[i].priceUsd) || 0;
-              holdings[i] = { ...holdings[i], quantity: String(qty), valueUsd: String(qty * price) };
-            } else if (delta > 0) {
-              holdings.push({ asset: sym.toUpperCase(), quantity: String(delta), priceUsd: '0', valueUsd: '0' });
-            }
-          };
-          bump(fromAsset.symbol, -amountIn);
-          bump(toAsset.symbol, amountOut);
-          return { ...p, holdings };
-        });
         void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
       }
     } catch (err) {
-      setPhase('idle');
-      if (err instanceof ApiError) {
-        setApiBlock({ code: err.code, message: err.body.message || err.message });
+      const apiError = err instanceof ApiError ? err : null;
+      const code = apiError?.code || '';
+      const definitiveRejection = Boolean(
+        apiError &&
+        apiError.status >= 400 &&
+        apiError.status < 500 &&
+        apiError.status !== 409 &&
+        code !== 'quote_consumed',
+      );
+      if (definitiveRejection) {
+        swapIdempotencyRef.current = null;
+        setPhase('idle');
+        if (apiError) setApiBlock({ code: apiError.code, message: apiError.body.message || apiError.message });
       } else {
-        setApiBlock({ message: 'Swap failed. Please try again.' });
+        setSettlement({
+          fromSymbol: fromAsset.symbol.toUpperCase(),
+          toSymbol: toAsset.symbol.toUpperCase(),
+          amountIn: fromNum,
+          amountOut: 0,
+          rate: 0,
+          fee: 0,
+          feeBps: 0,
+          feeAsset: toAsset.symbol.toUpperCase(),
+          status: 'unknown',
+        });
+        setPhase('success');
+        if (userId) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        }
       }
     }
-  }, [fromAsset, toAsset, fromNum, toAmount, userId, quoteId, quoteOut, receiveAmount, quoteRate, quoteFee, quoteFeeBps]);
+  }, [fromAsset, toAsset, fromNum, userId, quoteId]);
 
   const resetSwap = useCallback(() => {
     setPhase('idle');
@@ -410,11 +431,10 @@ setPhase('success');
     <div className="relative flex flex-col min-h-full h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="px-5 pt-1 pb-4 flex items-center justify-center">
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18, letterSpacing: -0.3 }}>
-          {t('swap.title') || 'Swap'}
-        </h2>
-      </div>
+      <PageHeader
+        title={t('swap.title') || 'Swap'}
+        className="px-5 pt-1 pb-4"
+      />
 
       <div className="px-5 mb-2">
         {!registryLoading && cryptoAssets.length === 0 && <EmptyCatalogBanner />}

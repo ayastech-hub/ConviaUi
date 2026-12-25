@@ -61,13 +61,13 @@ export function useAccountSetup() {
     {
       id: 'bank',
       title: 'Bank account',
-      description: 'Required to receive local currency payouts',
+      description: banksQ.isError ? 'Could not verify saved bank accounts. Open Payment Methods to check.' : 'Required to receive local currency payouts',
       done: hasBank,
     },
     {
       id: 'pin',
       title: 'Transaction PIN',
-      description: 'Used to authorize payments and withdrawals',
+      description: pinQ.isError ? 'Could not verify PIN status. Open Security to retry safely.' : 'Used to authorize payments and withdrawals',
       done: hasPin,
     },
   ];
@@ -92,6 +92,8 @@ export function useAccountSetup() {
     needsSetup: enabled && !allDone,
     hasPin,
     hasBank,
+    pinStatusUnavailable: pinQ.isError,
+    bankStatusUnavailable: banksQ.isError,
     refresh: () => {
       void pinQ.refetch();
       void banksQ.refetch();
