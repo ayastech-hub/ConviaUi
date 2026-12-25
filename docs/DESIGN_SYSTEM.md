@@ -1,6 +1,6 @@
 # Convia shared UI foundation
 
-Status: Session 2 final audit and validation in progress  
+Status: Session 2 shared UI implementation complete; cross-device visual, keyboard, and screen-reader validation is tracked in Session 5  
 Owner: frontend  
 Theme direction: neutral black, grey, and white with semantic status colours
 
