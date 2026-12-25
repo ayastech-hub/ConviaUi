@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: Session 1 still requires final acceptance; Sessions 2–4 implementation complete; Session 5 source-level implementation complete, with CI and manual release QA gates pending  
+Status: Session 1 still requires final acceptance; Sessions 2–4 implementation complete; Session 5 source-level implementation complete and CI passed; manual release QA gates remain open  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -116,7 +116,7 @@ Status: implementation complete; production bundle passed at commit `96410f8810a
 Acceptance: every money journey is server-authoritative, idempotent where required, and has a recoverable pending/unknown state.
 
 ### Session 5 — Remaining product surfaces and release QA
-Status: source-level implementation complete; source-contract CI and production build are running. Manual browser/device, keyboard, screen-reader and end-to-end release gates remain open.
+Status: source-level implementation complete; source-contract checks and production build passed GitHub Actions run `51820261610` at commit `eca548896ec06ba3760cb897ff300569ec06b23b`. Manual browser/device, keyboard, screen-reader and end-to-end release gates remain open.
 
 - [x] Make platform maintenance status fail closed; an unavailable or malformed public status response no longer means the platform is healthy.
 - [x] Remove the guessed Nigeria fallback from regional feature policy. Use the country returned by the profile/account session and block protected flows when no verified country/policy is available.
