@@ -96,7 +96,7 @@ features/profile/
 │   ├── SecurityScreen.tsx        51 lines  (was 348)
 │   └── KYCScreen.tsx            195 lines  (was 1,226)
 └── components/
-    ├── ProfileCard.tsx, AvatarUploader.tsx, ReferralBanner.tsx, SignOutButton.tsx
+    ├── ProfileCard.tsx, ReferralBanner.tsx, SignOutButton.tsx
     ├── ProfileFormField.tsx, CurrencyPickerView.tsx
     ├── SecurityMenu.tsx, ChangePinFlow.tsx, RecoveryPhraseView.tsx,
     │   ActiveSessionsView.tsx, AddressWhitelistView.tsx, types.ts
