@@ -89,14 +89,14 @@ export function getMfaStatus() {
   return api.get<{ enabled: boolean }>('/auth/mfa/status');
 }
 
-export function enrollMfa() {
-  return api.post<{ secret: string; otpauthUrl: string }>('/auth/mfa/enroll', {});
+export function enrollMfa(userId: string) {
+  return api.post<{ secret: string; otpauthUrl: string }>('/auth/mfa/enroll', { userId });
 }
 
-export function confirmMfa(code: string) {
-  return api.post<{ enabled: boolean }>('/auth/mfa/confirm', { code });
+export function confirmMfa(userId: string, code: string) {
+  return api.post<{ enabled: boolean }>('/auth/mfa/confirm', { userId, code });
 }
 
-export function disableMfa(code: string) {
-  return api.post<void>('/auth/mfa/disable', { code });
+export function disableMfa(userId: string, code: string) {
+  return api.post<void>('/auth/mfa/disable', { userId, code });
 }
