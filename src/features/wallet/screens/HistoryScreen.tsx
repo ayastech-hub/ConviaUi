@@ -725,7 +725,7 @@ function TransactionRow({
   const amountTone = isRefund
     ? 'var(--positive, #2dd4bf)'
     : getTxColor(tx.type);
-  const statusLabel = isRefund ? 'Refunded' : tx.status;
+  const statusLabel = isRefund ? 'Refunded' : tx.status === 'confirmed' ? 'Completed' : tx.status === 'unknown' ? 'Status unknown' : tx.status === 'reversed' ? 'Reversed' : tx.status === 'processing' ? 'Processing' : tx.status === 'pending' ? 'Pending' : 'Failed';
 
 
   return (
