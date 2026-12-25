@@ -910,12 +910,16 @@ export function OnRampProcessingStep({
 export function OnRampDoneStep({
   youGet,
   symbol,
+  status,
   onDone,
 }: {
   youGet: number;
   symbol: string;
+  status: 'completed' | 'processing';
   onDone: () => void;
 }) {
+  const completed = status === 'completed';
+
   return (
     <div className="flex flex-col h-full min-h-0 overflow-hidden" style={{ background: 'var(--background)' }}>
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-6 pb-4">
@@ -926,20 +930,24 @@ export function OnRampDoneStep({
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
             className="w-14 h-14 rounded-full flex items-center justify-center mb-4"
             style={{
-              background: 'color-mix(in oklab, var(--positive) 16%, var(--card))',
-              border: '1px solid color-mix(in oklab, var(--positive) 35%, var(--border))',
+              background: completed ? 'color-mix(in oklab, var(--positive) 16%, var(--card))' : 'var(--muted)',
+              border: completed ? '1px solid color-mix(in oklab, var(--positive) 35%, var(--border))' : '1px solid var(--border)',
             }}
           >
-            <CheckCircle2 size={26} strokeWidth={2.2} style={{ color: 'var(--positive)' }} />
+            {completed
+              ? <CheckCircle2 size={26} strokeWidth={2.2} style={{ color: 'var(--positive)' }} />
+              : <Clock size={26} strokeWidth={2.2} style={{ color: 'var(--muted-foreground)' }} />}
           </motion.div>
           <p style={{ color: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            Payment confirmed
+            {completed ? 'Payment confirmed' : 'Payment processing'}
           </p>
           <p className="tabular-nums mt-2" style={{ color: 'var(--foreground)', fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>
-            +{youGet.toLocaleString(undefined, { maximumFractionDigits: 6 })} {symbol}
+            {completed ? '+' : ''}{youGet.toLocaleString(undefined, { maximumFractionDigits: 6 })} {symbol}
           </p>
           <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 6 }}>
-            In your wallet now
+            {completed
+              ? 'Credited to your wallet.'
+              : 'Your payment is being verified. Your wallet will update only after confirmation.'}
           </p>
         </div>
       </div>
