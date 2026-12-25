@@ -258,13 +258,20 @@ function Hub({
 }) {
   const [mine, setMine] = useState<Gift[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(null);
 
     void listGifts('giveaway')
       .then((gifts) => {
         if (active) setMine(gifts.slice(0, 8));
+      })
+      .catch(() => {
+        if (active) setLoadError('We could not load your giveaways. Try again.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -273,7 +280,7 @@ function Hub({
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   return (
     <div className="px-5 pb-14 space-y-6">
@@ -379,7 +386,14 @@ function Hub({
         </section>
       )}
 
-      {!loading && mine.length > 0 && (
+      {!loading && loadError && (
+        <section className="rounded-[22px] p-5" role="alert" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+          <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{loadError}</p>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Retry</button>
+        </section>
+      )}
+
+      {!loading && !loadError && mine.length > 0 && (
         <section>
           <SectionLabel>Your giveaways</SectionLabel>
           <div
@@ -449,7 +463,7 @@ function Hub({
         </section>
       )}
 
-      {!loading && mine.length === 0 && (
+      {!loading && !loadError && mine.length === 0 && (
         <section
           className="rounded-[22px] p-5 text-center"
           style={{
@@ -1027,10 +1041,15 @@ function JoinForm() {
   const [success, setSuccess] = useState<{ amount: number; asset: string } | null>(null);
   const [scanning, setScanning] = useState(false);
   const [recent, setRecent] = useState<Awaited<ReturnType<typeof listRecentClaims>>>([]);
+  const [recentError, setRecentError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
-    void listRecentClaims(6).then(setRecent);
+    let active = true;
+    void listRecentClaims(6)
+      .then((items) => { if (active) { setRecent(items); setRecentError(null); } })
+      .catch(() => { if (active) setRecentError('Recently claimed activity is temporarily unavailable.'); });
+    return () => { active = false; };
   }, [success]);
 
   const paste = async () => {
@@ -1223,6 +1242,7 @@ function JoinForm() {
         />
       )}
 
+      {recentError && <p className="text-xs" role="status" style={{ color: 'var(--muted-foreground)' }}>{recentError}</p>}
       {recent.length > 0 && (
         <section className="pt-2">
           <SectionLabel>Recently claimed</SectionLabel>
@@ -1357,12 +1377,14 @@ function Detail({
   };
 
   const doCancel = async () => {
-    const updated = await cancelGift(gift.id);
-
-    if (updated) {
+    try {
+      const updated = await cancelGift(gift.id);
       setGift(updated);
       onRefresh(updated);
-      showToast('Giveaway cancelled · remaining returned', 2200);
+      setConfirmCancel(false);
+      showToast('Giveaway cancellation confirmed', 2200);
+    } catch {
+      showToast('We could not confirm cancellation. Check the giveaway status before retrying.', 3000);
     }
   };
 
