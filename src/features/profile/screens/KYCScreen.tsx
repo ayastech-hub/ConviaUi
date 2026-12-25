@@ -139,7 +139,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
 
   const isNigeria = country?.code === 'NG';
   const currentTier = Number(kyc?.tier || 0);
-  const targetTier: 'basic' | 'top' = currentTier >= 1 ? 'top' : 'basic';
+  const targetTier: 'basic' | 'top' = isApproved && currentTier >= 1 ? 'top' : 'basic';
   const verifiedIdentityType = String(kyc?.identityType || '').toLowerCase();
   const requiredUpgradeId: NigerianId | null = verifiedIdentityType === 'nin' ? 'bvn' : verifiedIdentityType === 'bvn' ? 'nin' : null;
   const rawLimits = (kyc as { limits?: Record<string, TierLimits> } | null)?.limits;
@@ -158,15 +158,13 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
     setShowCamera(false);
   };
 
-  const isBasicNigerian = isNigeria && targetTier === 'basic';
   const isUpgradeNigerian = isNigeria && targetTier === 'top';
-  const isInternationalBasic = !isNigeria && targetTier === 'basic';
   const isInternationalUpgrade = !isNigeria && targetTier === 'top';
 
   const canContinue = Boolean(country && fullName.trim() && dob && selfie && (
     isNigeria
       ? /^\d{11}$/.test(identityNumber)
-      : identityFile && (targetTier === 'basic' || addressFile)
+       : identityFile && addressFile
   ));
 
   const requestVerification = () => {
@@ -244,7 +242,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
             <>
               <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2 mb-1"><FileCheck2 size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>International verification</p></div>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Upload a valid government-issued identity document. Proof of address is required for the Top tier.</p>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Upload a valid government-issued identity document and proof of your current residential address.</p>
               </div>
               <Field label="Identity document type">
                 <select className={inputClass} style={inputStyle} value={internationalId} onChange={(event) => setInternationalId(event.target.value as InternationalId)}>
@@ -254,7 +252,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
                 </select>
               </Field>
               <FilePicker label="Government-issued identity document" description="Passport, national ID or driver's licence · JPG, PNG or PDF" file={identityFile} onChange={setIdentityFile} />
-              {isInternationalUpgrade && <FilePicker label="Proof of address" description="Recent bank statement, utility bill or official address document" file={addressFile} onChange={setAddressFile} />}
+              <FilePicker label="Proof of address" description="Recent bank statement, utility bill or official address document" file={addressFile} onChange={setAddressFile} />
             </>
           )}
 
@@ -267,8 +265,8 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
                 <input className={inputClass} style={inputStyle} type="date" value={dob} onChange={(event) => setDob(event.target.value)} />
               </Field>
               <div className="rounded-xl p-3 mb-4" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                <div className="flex items-center gap-2 mb-1"><UserRound size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Face verification</p></div>
-                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Capture a live selfie to match your identity record.</p>
+                <div className="flex items-center gap-2 mb-1"><UserRound size={17} /><p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Live selfie capture</p></div>
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Capture a selfie. The backend will perform identity matching and liveness checks after integration.</p>
                 {selfie ? (
                   <div className="mt-3 flex items-center gap-3">
                     <img src={selfie} alt="Selfie preview" className="w-16 h-16 rounded-full object-cover" />
@@ -283,7 +281,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
           )}
 
           {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
-          <button type="button" disabled={!canContinue || submitting || isPending || (isUpgradeNigerian && !requiredUpgradeId)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+          <button type="button" disabled={!canContinue || submitting || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId))} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
             {submitting ? <Loader size={17} className="animate-spin" /> : null}
             {isPending ? 'Verification in review' : 'Continue'} <ArrowRight size={16} />
           </button>
@@ -291,7 +289,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
         </div>
       </div>
 
-      {showCamera && <CameraCapture onCapture={handleFaceCapture} onClose={() => setShowCamera(false)} title="Face verification" subtitle="Center your face in the frame" guideShape="oval" facingMode="user" />}
+      {showCamera && <CameraCapture onCapture={handleFaceCapture} onClose={() => setShowCamera(false)} title="Live selfie capture" subtitle="Center your face in the frame" guideShape="oval" facingMode="user" />}
     </div>
   );
 }
