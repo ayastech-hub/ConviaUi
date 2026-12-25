@@ -7,18 +7,18 @@ interface OverviewTabProps {
   points: number;
   onGoToTasks: () => void;
   onInvite: () => void;
-  referredCount?: number;
-  verifiedCount?: number;
-  unverifiedCount?: number;
+  referredCount?: number | null;
+  verifiedCount?: number | null;
+  unverifiedCount?: number | null;
 }
 
 export function OverviewTab({
   points,
   onGoToTasks,
   onInvite,
-  referredCount = 0,
-  verifiedCount = 0,
-  unverifiedCount = 0,
+  referredCount = null,
+  verifiedCount = null,
+  unverifiedCount = null,
 }: OverviewTabProps) {
   const stats = [
     {
@@ -28,17 +28,17 @@ export function OverviewTab({
     },
     {
       label: 'Total invites',
-      value: `${referredCount}`,
+      value: referredCount == null ? '—' : `${referredCount}`,
       icon: Gift,
     },
     {
       label: 'Verified (KYC)',
-      value: `${verifiedCount}`,
+      value: verifiedCount == null ? '—' : `${verifiedCount}`,
       icon: Star,
     },
     {
       label: 'Pending KYC',
-      value: `${unverifiedCount}`,
+      value: unverifiedCount == null ? '—' : `${unverifiedCount}`,
       icon: Zap,
     },
   ];
