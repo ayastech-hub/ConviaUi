@@ -100,10 +100,14 @@ function mapType(t: ApiTransaction): Transaction['type'] {
 }
 
 function mapStatus(s: string): Transaction['status'] {
-  const v = (s || '').toLowerCase();
-  if (v.includes('fail') || v.includes('reject')) return 'failed';
-  if (v.includes('pend') || v.includes('process')) return 'pending';
-  return 'confirmed';
+  const v = (s || '').trim().toLowerCase();
+  if (v.includes('revers')) return 'reversed';
+  if (v.includes('fail') || v.includes('reject') || v.includes('cancel') || v.includes('expire')) return 'failed';
+  if (v.includes('unknown') || v.includes('timeout') || v.includes('timed_out')) return 'unknown';
+  if (v.includes('process')) return 'processing';
+  if (v.includes('pend') || v.includes('queue') || v.includes('submitted') || v.includes('broadcast') || v.includes('needs_ops') || v.includes('review')) return 'pending';
+  if (['completed', 'complete', 'confirmed', 'success', 'successful', 'settled', 'credited', 'approved'].includes(v)) return 'confirmed';
+  return 'unknown';
 }
 
 function pickAssetTo(t: ApiTransaction): string | undefined {
