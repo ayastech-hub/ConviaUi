@@ -16,14 +16,6 @@ interface EditProfileScreenProps {
 }
 
 
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase() || 'C';
-}
 
 /** PATCH /profiles/me — username is registration-only; country locks after KYC. */
 export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
