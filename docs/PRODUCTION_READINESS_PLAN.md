@@ -12,6 +12,7 @@ This work is split into five ordered implementation sessions. Each session must 
 - Google and Apple sign-in are intentionally excluded for security reasons. Do not restore them or add placeholder social-auth buttons.
 - Email signup uses the backend email OTP send/verify routes, followed by account registration.
 - Phone signup uses the backend phone OTP send/verify routes. Successful phone verification returns the session tokens and creates/resolves the user; it does not require a password.
+- Provider on-ramp orders require a real email address. Phone-only accounts must add and verify an email before creating those orders; the frontend must never synthesize one.
 - A successful signup requires a successful OTP verification response. Missing, unavailable, or failing OTP endpoints must fail closed.
 - Never report a payment, withdrawal, swap, bill, or other money movement as successful based on client-side calculations or optimistic state.
 
@@ -72,7 +73,8 @@ The following items are not ready for production use. Do not simulate them. Keep
 
 | Feature | Frontend evidence / current gap | Required backend contract before enabling |
 |---|---|---|
-| Phone profile completion | Phone OTP verification creates/resolves the user and issues a session, but the phone verification request does not include profile names or a username. | Let the user complete profile details through the existing profile update contract after signup, or extend the phone verification contract before making those fields mandatory. |
+| Phone profile completion | Phone OTP verification creates/resolves the user and issues a session, but the phone verification request does not include profile names or a username. | Let the user complete profile details through the existing profile update contract after signup. |
+| Email linking for phone-only accounts | Backend email verification routes exist, but the frontend does not yet expose the complete add-and-verify-email flow. On-ramp provider order creation requires a real email. | Add a secure email-linking flow before allowing phone-only accounts to create card or bank on-ramp orders. Never synthesize an email address. |
 | Two-factor enrollment | Backend routes exist (`/auth/mfa/enroll`, `/auth/mfa/confirm`, `/auth/mfa/verify`, `/auth/mfa/disable`), but the frontend enrollment/challenge flow is not wired. | Implement the complete TOTP enrollment and verification UX; keep the current menu item unavailable until that flow is complete. |
 | Biometric unlock preference | Local toggle was removed; native device authentication and persisted device binding are not wired. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
 | Login/transaction event alert preferences | Backend supports channel-level notification preferences, but the UI does not have event-specific login/transaction preference contracts. | Confirm event-specific preference schema before exposing separate toggles. Channel-level preferences remain in Settings. |
@@ -112,6 +114,7 @@ The address whitelist list/add/remove operations already call the security API m
 - [x] Remove local-success fallbacks from password changes and session revocation.
 - [x] Remove hardcoded Dollar Vault balances/activity and disable the Vault screen until backend routes exist.
 - [x] Disable LocalPaymentSheet settlement by default while the backend route returns HTTP 503.
+- [x] Remove synthetic email/name values from on-ramp provider requests; require a real account email.
 - [x] Keep public invoice preview accessible to signed-out visitors.
 - [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
 - [ ] Complete repository-wide audit for any remaining mock/demo UI and executable mock fallbacks. Known items removed: mock-mode env flags and helper, demo README credentials/instructions, empty mock deposit collection, and deterministic receive-address generator.
