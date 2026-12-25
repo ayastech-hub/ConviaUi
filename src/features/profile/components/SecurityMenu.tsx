@@ -1,10 +1,9 @@
 import {
-  Shield, Fingerprint, Bell, Eye, EyeOff, Lock, Smartphone, ChevronRight, Copy, Check,
+  Shield, Lock, Smartphone, ChevronRight, Copy, Check,
 } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { ListSection } from '../../../shared/components/ListSection';
 import { ListRow } from '../../../shared/components/ListRow';
-import { ToggleSwitch } from '../../../shared/components/ToggleSwitch';
 import type { SecurityStep } from './types';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -14,27 +13,11 @@ import { useLanguage } from '../../../shared/context/LanguageContext';
 interface SecurityMenuProps {
   goBack: () => void;
   onNavigate: (step: SecurityStep) => void;
-  biometric: boolean;
-  setBiometric: (v: boolean) => void;
-  twoFA: boolean;
-  setTwoFA: (v: boolean) => void;
-  loginAlerts: boolean;
-  setLoginAlerts: (v: boolean) => void;
-  txAlerts: boolean;
-  setTxAlerts: (v: boolean) => void;
 }
 
 export function SecurityMenu({
   goBack,
   onNavigate,
-  biometric,
-  setBiometric,
-  twoFA,
-  setTwoFA,
-  loginAlerts,
-  setLoginAlerts,
-  txAlerts,
-  setTxAlerts,
 }: SecurityMenuProps) {
   const { t } = useLanguage();
   const { userId } = useAuth();
@@ -92,30 +75,24 @@ export function SecurityMenu({
           </button>
         ) : null}
 
-        <ListSection title="PROTECTION">
-          <ListRow
-            icon={Fingerprint}
-            label="Biometric unlock"
-            desc="Face ID / fingerprint on this device"
-            trailing={<ToggleSwitch checked={biometric} onChange={() => setBiometric(!biometric)} />}
-          />
+        <ListSection title="ADDITIONAL PROTECTION">
           <ListRow
             icon={Shield}
-            label="Two-factor"
-            desc="Authenticator enrollment coming soon"
-            trailing={<ToggleSwitch checked={twoFA} onChange={() => setTwoFA(!twoFA)} />}
+            label="Two-factor authentication"
+            desc="Unavailable until enrollment and verification are supported by the backend."
+            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
+          />
+          <ListRow
+            icon={Smartphone}
+            label="Biometric unlock"
+            desc="Unavailable until secure device binding is implemented."
+            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
           />
           <ListRow
             icon={Bell}
-            label="Login alerts"
-            desc="Email when a new device signs in"
-            trailing={<ToggleSwitch checked={loginAlerts} onChange={() => setLoginAlerts(!loginAlerts)} />}
-          />
-          <ListRow
-            icon={Bell}
-            label="Transaction alerts"
-            desc="Notify on every send and bill"
-            trailing={<ToggleSwitch checked={txAlerts} onChange={() => setTxAlerts(!txAlerts)} />}
+            label="Security notifications"
+            desc="Notification preferences will appear when server-side settings are available."
+            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
           />
         </ListSection>
 
