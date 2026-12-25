@@ -29,7 +29,6 @@ export function AccountSetupScreen({ goBack, navigate }: Props) {
     nextIncomplete,
     pinStatusUnavailable,
     bankStatusUnavailable,
-    refresh,
   } = useAccountSetup();
 
   const runNext = () => {
