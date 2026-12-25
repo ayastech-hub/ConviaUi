@@ -4,6 +4,7 @@ import { ChevronDown, Phone, UserRound } from 'lucide-react';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { localAirtimeAmounts, localQuickAmounts } from '../../../shared/rates/fx';
 import { ProviderIcon } from '../../../shared/icons/ProviderIcon';
+import { AmountField } from '../../../shared/components/AmountField';
 import { EnterprisePlanGrid } from './EnterprisePlanGrid';
 import { ContactsSheet } from './ContactsSheet';
 import { normalizeNgMobile, formatNgMobileDisplay } from '../../../shared/utils/ngPhone';
@@ -277,23 +278,17 @@ export function ServiceAmountInput({
             })}
           </div>
 
-          <div
-            className="mt-3 flex items-center gap-2 h-14 px-4 rounded-2xl"
-            style={{ background: 'var(--card)', border: '1.5px solid var(--border)' }}
-          >
-            <span style={{ color: 'var(--muted-foreground)', fontWeight: 700, fontSize: 18 }}>{symbol}</span>
-            <input
-              inputMode="decimal"
-              placeholder="Enter amount"
-              value={customAmount}
-              onChange={(e) => {
-                setCustomAmount(e.target.value.replace(/[^\d.]/g, ''));
-                setSelectedAmount(null);
-              }}
-              className="flex-1 bg-transparent outline-none"
-              style={{ color: 'var(--foreground)', fontSize: 17, fontWeight: 700 }}
-            />
-          </div>
+          <AmountField
+            id="service-custom-amount"
+            label="Custom amount"
+            value={customAmount}
+            currency={symbol}
+            placeholder="Enter amount"
+            onChange={(value) => {
+              setCustomAmount(value.replace(/[^\d.]/g, ''));
+              setSelectedAmount(null);
+            }}
+          />
         </div>
       )}
 
