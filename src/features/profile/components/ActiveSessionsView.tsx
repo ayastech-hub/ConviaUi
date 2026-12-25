@@ -62,11 +62,8 @@ export function ActiveSessionsView({ onBack }: Props) {
       await securityApi.revokeSession(userId, id);
       setRows((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
-      // Mock / offline: still remove locally
-      setRows((prev) => prev.filter((s) => s.id !== id));
-      if (err instanceof ApiError && err.status !== 404) {
-        setError({ code: err.code, message: err.message });
-      }
+      if (err instanceof ApiError) setError({ code: err.code, message: err.message });
+      else setError({ message: 'Could not revoke this session. Please try again.' });
     } finally {
       setRevoking(null);
     }
