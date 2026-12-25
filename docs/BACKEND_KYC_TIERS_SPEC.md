@@ -179,3 +179,23 @@ Before production KYC submission, the backend must issue or validate a short-liv
 - Keep the final submit action disabled and explain that the tier-aware backend integration is pending.
 - Show Basic and Top limits only when returned by the authenticated KYC response. If unavailable, show “Limits unavailable” rather than estimated values.
 - Keep Top upgrade unavailable if the backend has not returned the verified Basic identity type or country-specific requirements.
+
+
+## Manual-review country confirmation (implemented backend contract)
+
+Automated KYC is enabled only for Nigeria (`NG`). All other countries, and unknown/wildcard country routing, must use manual review regardless of provider configuration. The manual-review adapter must return no verified country; an applicant-declared or profile country is only a routing hint.
+
+The admin review queue returns:
+- `country`: verified document country, or `null` until a reviewer confirms it.
+- `profileCountry`: the existing profile country, shown only as context and never treated as verified.
+- `countryRequiresAdminConfirmation`: true when a manual-review record has no verified country.
+
+For manual approval, the admin endpoint `POST /admin/kyc/:userId/decide` requires:
+
+```json
+{ "decision": "approved", "verifiedCountry": "NG" }
+```
+
+`verifiedCountry` must be the two-letter country code read and confirmed by the reviewer from the submitted evidence. Approval without it is rejected. The backend stores the confirmed country on the KYC record, locks the profile country only if it is not already locked, rejects a conflicting already-locked country, and writes the selected country and manual-review source into the audit metadata. Rejections do not require a country.
+
+**Frontend repository note:** this repository currently contains the customer KYC experience but no admin KYC queue/review screen. The API contract is documented here; the country selector must be implemented in the actual admin-console frontend when that source repository is available. Do not substitute the applicant's profile-country selector for the admin's evidence-confirmation control.
