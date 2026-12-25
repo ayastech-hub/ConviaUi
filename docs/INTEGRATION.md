@@ -69,7 +69,7 @@ Never commit secrets. Access tokens live in memory; refresh token + sessionId in
 | **5** | Fiat on/off-ramp + bank accounts | Buy/Sell live where providers configured |
 | **6** | Crypto withdraw + whitelist + security sessions | Send live with server-side limits |
 | **7** | Bills + rewards + notifications | Services hub fully live |
-| **8** | Remove legacy mock/demo data from executable screens | No mock-mode environment flag or runtime fallback remains |
+| **8** | Release acceptance and obsolete integration cleanup | All visible actions use confirmed live contracts or are explicitly unavailable; no mock-mode environment flag or runtime fallback remains |
 
 ## Onboarding rule (product)
 
