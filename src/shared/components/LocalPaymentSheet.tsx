@@ -44,6 +44,7 @@ export function LocalPaymentSheet({
   const [primary, setPrimary] = useState(() => options.find((s) => (balances[s] ?? 0) > 0) || 'USDT');
   const [fallbacks, setFallbacks] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [processingPaymentId, setProcessingPaymentId] = useState('');
   const [error, setError] = useState('');
 
   const preview = useMemo(
@@ -90,21 +91,17 @@ export function LocalPaymentSheet({
         confirmFiatCurrency: quote.fiatCurrency,
       });
 
-      onPaid({
-        paymentId: result.paymentId,
-        legs: result.legs.map((l) => ({ asset: l.asset, cryptoAmount: l.cryptoAmount })),
-      });
-    } catch {
-      if (preview.shortfallFiat <= 0.01 && preview.legs.length) {
+      if (result.status === 'settled') {
         onPaid({
-          legs: preview.legs.map((l) => ({
-            asset: l.asset,
-            cryptoAmount: String(l.cryptoAmount),
-          })),
+          paymentId: result.paymentId,
+          legs: result.legs.map((l) => ({ asset: l.asset, cryptoAmount: l.cryptoAmount })),
         });
       } else {
-        setError('Payment failed. Try again.');
+        setProcessingPaymentId(result.paymentId);
+        setError(`Payment submitted and is awaiting provider confirmation. Do not submit it again. Reference: ${result.paymentId}`);
       }
+    } catch {
+      setError('We could not confirm the payment status. Check your transaction history before trying again.');
     } finally {
       setBusy(false);
     }
@@ -246,18 +243,18 @@ export function LocalPaymentSheet({
           </button>
           <button
             type="button"
-            disabled={busy || preview.shortfallFiat > 0.01}
+            disabled={busy || !!processingPaymentId || preview.shortfallFiat > 0.01}
             onClick={() => void confirm()}
             className="flex-[1.4] h-12 rounded-full font-bold text-[14px] flex items-center justify-center gap-2"
             style={{
               background: 'var(--primary)',
               color: 'var(--primary-foreground)',
-              opacity: busy || preview.shortfallFiat > 0.01 ? 0.55 : 1,
+              opacity: busy || processingPaymentId || preview.shortfallFiat > 0.01 ? 0.55 : 1,
             }}
           >
-            {busy && <Loader size={16} className="animate-spin" />}
-            Confirm {symbol}
-            {fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            {(busy || processingPaymentId) && <Loader size={16} className="animate-spin" />}
+            {processingPaymentId ? 'Awaiting confirmation' : `Confirm ${symbol}`}
+            {!processingPaymentId && fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </button>
         </div>
       </motion.div>
