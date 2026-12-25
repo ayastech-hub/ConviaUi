@@ -36,6 +36,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import * as notifApi from '../../../shared/api/notifications';
 import * as rewardsApi from '../../../shared/api/rewards';
 import { PageTop } from '../../../shared/components/PageTop';
+import { ListRow } from '../../../shared/components/ListRow';
 
 interface SettingsScreenProps {
   goBack: () => void;
@@ -57,7 +58,6 @@ function maskEmail(email?: string | null) {
   return `${u.slice(0, 3)}***${u.slice(-2)}@${d}`;
 }
 
-/** Clean Bitget-style row: bare icon, no chip, no trailing chevron. */
 function SettingRow({
   icon,
   label,
