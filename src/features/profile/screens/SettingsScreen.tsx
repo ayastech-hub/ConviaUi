@@ -65,14 +65,12 @@ function SettingRow({
   sub,
   onClick,
   trailing,
-  last,
 }: {
   icon: typeof User;
   label: string;
   sub?: string;
   onClick?: () => void;
   trailing?: ReactNode;
-  last?: boolean;
 }) {
   return (
     <ListRow
@@ -255,7 +253,6 @@ export function SettingsScreen({
                   label={accountLabel}
                   sub="Manage security settings, name, and avatar"
                   onClick={() => go('edit-profile')}
-                  last
                 />
               </Card>
 
