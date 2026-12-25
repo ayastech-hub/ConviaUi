@@ -21,6 +21,7 @@ import { queryClient, queryKeys } from '../../../shared/query/queryClient';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { localFiatForCountry } from '../../../shared/lib/countryFiat';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { getRate } from '../../../shared/rates/fx';
@@ -394,12 +395,15 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton
-          onClick={step === 'form' ? goBack : step === 'review' ? () => setStep('form') : goBack}
-        />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800 }}>Buy crypto</h2>
-      </div>
+      <PageHeader
+        title="Buy crypto"
+        leading={
+          <BackButton
+            onClick={step === 'form' ? goBack : step === 'review' ? () => setStep('form') : goBack}
+          />
+        }
+        className="mb-2"
+      />
 
       <div className="flex-1 overflow-y-auto px-5">
         <AnimatePresence mode="wait">
