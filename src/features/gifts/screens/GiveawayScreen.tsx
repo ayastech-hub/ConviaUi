@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Gift,
@@ -24,6 +24,7 @@ import { PageHeader } from '../../../shared/components/PageHeader';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { useAuth } from '../../../shared/context/AuthContext';
+import { newIdempotencyKey } from '../../../shared/api/client';
 import { GiftCard, CARD_THEME_OPTIONS } from '../components/GiftCard';
 import { CardThemePicker } from '../components/CardThemePicker';
 import { ConfirmSheet } from '../../../shared/components/ConfirmSheet';
@@ -1035,7 +1036,7 @@ function CreateForm({
 }
 
 function JoinForm() {
-  const { userId } = useAuth();
+  const claimKeyRef = useRef<string | null>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<{ amount: number; asset: string } | null>(null);
@@ -1075,16 +1076,15 @@ function JoinForm() {
     setClaiming(true);
 
     try {
-      const result = await claimGift(
-        code,
-        userId || 'claimer_local',
-      );
+      const idempotencyKey = claimKeyRef.current || (claimKeyRef.current = newIdempotencyKey());
+      const result = await claimGift(code, undefined, idempotencyKey);
 
       if (!result.ok) {
         setError(result.error);
         return;
       }
 
+      claimKeyRef.current = null;
       setSuccess({ amount: result.amount, asset: result.asset });
     } finally {
       setClaiming(false);
@@ -1126,12 +1126,9 @@ function JoinForm() {
             <input
               value={code}
               onChange={(event) => {
-                setCode(
-                  event.target.value
-                    .toUpperCase()
-                    .replace(/[^A-Z0-9]/g, '')
-                    .slice(0, 12),
-                );
+                const nextCode = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+                if (nextCode !== code) claimKeyRef.current = null;
+                setCode(nextCode);
                 setError('');
                 setSuccess(null);
               }}
