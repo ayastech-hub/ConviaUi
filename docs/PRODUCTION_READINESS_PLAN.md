@@ -40,7 +40,10 @@ Status: foundation created; existing screens still require migration.
 - [x] Prevent nested interactive elements in shared list rows.
 - [x] Make the toast context fail clearly when its provider is missing; keep one mounted toast host.
 - [x] Document component usage, accessibility, responsive, and no-mock rules in docs/DESIGN_SYSTEM.md.
-- [ ] Migrate existing page headers, fields, filters, dropdowns, list rows, and transaction states to the shared primitives.
+- [x] Migrate History search, empty state, and page header to shared primitives.
+- [x] Migrate expiry preset controls to high-contrast FilterChip and remove nested interactive controls from the date picker.
+- [x] Migrate request-link loading, transaction receipt status, and unavailable Vault layout to shared primitives.
+- [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
 
@@ -131,8 +134,9 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 
 - Added the shared monochrome token direction and documented component standards.
 - Added canonical AppButton, FormField, AmountField, SearchField, FilterChip, StatusBadge, InlineAlert, EmptyState, LoadingState, PageShell, and PageHeader components.
-- Migrated ConfirmSheet to the Radix sheet primitive and shared action buttons.
+- Migrated ConfirmSheet to the Radix sheet primitive, shared action buttons, and persistent inline errors.
 - Updated ListRow so its action button and trailing control are separate interactive elements.
+- Migrated History search, empty state, and header; expiry preset controls; request-link loading; receipt status; and unavailable Vault layout.
 - Kept ToastProvider as the single mounted toast host and removed its silent no-op fallback when the provider is missing.
 
 ## Session 1 changes already applied
