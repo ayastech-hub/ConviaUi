@@ -1,0 +1,114 @@
+# Convia UI production-readiness plan
+
+Status: implementation in progress  
+Target branch: `chore/uiux-production-readiness`  
+Base branch: `main`  
+Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
+
+This work is split into five ordered implementation sessions. Each session must leave the app in a truthful state: a feature either uses a real backend contract or is visibly unavailable. No mock balances, simulated transactions, generated wallet addresses, fake authentication, or client-side success fallbacks are permitted.
+
+## Product and authentication decisions
+
+- Google and Apple sign-in are intentionally excluded for security reasons. Do not restore them or add placeholder social-auth buttons.
+- Email/password authentication with email OTP is the currently wired signup path.
+- Phone-number signup is not considered implemented merely because phone input state exists. It must remain unavailable until the backend provides and documents a complete phone verification and registration contract.
+- A successful signup requires a successful OTP verification response. Missing, unavailable, or failing OTP endpoints must fail closed.
+- Never report a payment, withdrawal, swap, bill, or other money movement as successful based on client-side calculations or optimistic state.
+
+## Five implementation sessions
+
+### Session 1 — Security and transaction correctness
+Priority: P0. Do this before visual polish.
+
+- Remove every path that treats a failed/missing backend call as success.
+- Require successful email OTP verification before account creation.
+- Treat provider-pending payments as processing, not completed; prevent a second submission while the first result is unresolved.
+- Make PIN/OTP flows fail closed and align client validation with the backend contract.
+- Remove interactive controls that only change local state while implying a persisted security setting.
+- Fix route guards and public invoice access without losing the invoice during sign-in.
+- Add strict TypeScript checking and a production build gate.
+
+Acceptance: no money or authentication flow can advance to a success state without authoritative server confirmation.
+
+### Session 2 — Shared UI foundation
+- Standardize page shells, headers, buttons, fields, amount inputs, dropdowns, filter controls, list rows, badges, empty/loading/error states, toasts, alerts, confirmation dialogs, PIN entry, OTP entry, and transaction results.
+- Use the neutral black/grey/white visual foundation. Keep brand accent primarily for primary actions, links, focus, and feedback; do not use it as the default selected-filter fill.
+- Define responsive spacing, typography, safe-area, focus, keyboard, reduced-motion, and accessibility rules.
+- Remove duplicate or obsolete implementations only after all call sites have migrated.
+
+Acceptance: shared patterns look and behave consistently, with one canonical implementation per pattern.
+
+### Session 3 — Account, profile, security, and onboarding
+- Rework profile information hierarchy and settings navigation.
+- Consolidate PIN setup/change/challenge into one flow and OTP into one accessible input.
+- Connect security settings only to verified backend endpoints.
+- Keep unsupported 2FA, biometric, notification-preference, and phone-auth controls disabled or absent until their backend/native contracts exist.
+- Keep address whitelist operations server-backed; do not infer enforcement state from a local toggle.
+- Ensure errors, retries, loading, and saved states are explicit.
+
+Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted.
+
+### Session 4 — Wallet, money movement, and services
+- Standardize deposit, receive, withdraw, swap, on/off-ramp, bill-pay, local-payments, payment links, and transaction history.
+- Use backend-provided deposit addresses, rates, fees, limits, quotes, and transaction statuses only.
+- Remove generated addresses and demo transactions from executable user journeys.
+- Treat pending, unknown, failed, reversed, and completed as distinct states.
+- Keep money actions disabled when required backend routes or provider integrations are missing.
+
+Acceptance: every money journey is server-authoritative, idempotent where required, and has a recoverable pending/unknown state.
+
+### Session 5 — Remaining product surfaces and release QA
+- Review notifications, rewards, giveaway, explore, support, help, legal, public pages, and navigation.
+- Remove dead routes, misleading labels, stale copy, and unsupported actions.
+- Complete responsive QA on small/large Android, iPhone safe areas, tablet, and desktop; light and dark themes; keyboard and screen-reader checks.
+- Add automated checks and end-to-end journeys for signup/login, public invoice resume, PIN, deposit, withdrawal, swap, bill payment, and payment status reconciliation.
+- Re-run the complete audit against the release candidate.
+
+Acceptance: all visible actions are functional or explicitly unavailable; no demo state can be mistaken for real account or financial data.
+
+## Backend dependency register
+
+The following items were not shown as fully persisted/live in the audited frontend snapshot. Do not simulate them. Keep them disabled or absent until the backend owner confirms the route, request/response schema, authorization, and error semantics.
+
+| Feature | Frontend evidence / current gap | Required backend contract before enabling |
+|---|---|---|
+| Phone-number signup | Phone state exists, but signup currently sends email OTP and registers by email. | Phone OTP send, verify, registration, uniqueness/rate-limit rules, and session issuance. |
+| Two-factor enrollment | Security UI copy says enrollment is coming soon; switch only changes local React state. | Enrollment, challenge/verify, recovery, disable, and required-step-up contracts. |
+| Biometric unlock preference | Local toggle only; native device authentication and persisted preference are not wired here. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
+| Login alert preference | Local toggle only. | Read/update preference and notification delivery contract. |
+| Transaction alert preference | Local toggle only. | Read/update preference and notification delivery contract. |
+| Local-payment status reconciliation | Quote and settle calls exist; the frontend API module has no dedicated status lookup for a provider-pending result. | Authenticated payment-status lookup or a documented authoritative history query keyed by payment ID. |
+| Deposit/receive address generation | A legacy receive helper generates deterministic demo addresses; those are not valid deposit destinations. | Authenticated address provisioning endpoint returning a chain-validated address and memo/tag where required. |
+
+The address whitelist list/add/remove operations already call the security API module; retain those server-backed operations. The screen-level enable/enforcement state must be derived from the backend's actual policy contract, not a local toggle.
+
+## Mock and demo policy
+
+- No mock settings, demo-mode switch, fake account, sample balance, sample transaction, deterministic wallet address, offline fake response, or mock-success path may be exposed in a production build.
+- Do not silently fall back to mock data when the API is unavailable. Show a recoverable error or an unavailable state.
+- Remove stale README instructions that tell developers to force mock mode or use demo credentials.
+- If isolated fixtures are needed for automated tests, keep them under test-only paths and never import them into production application code.
+- Any existing mock-only UI should be removed from the rendered application. If retained temporarily for developer reference, keep it unreachable and mark it clearly as non-production; do not leave a clickable setting.
+- Do not delete backend-independent display metadata (for example, chain names or icons) merely because it is static. Static presentation metadata is not a mock financial value.
+
+## Comment and documentation standard
+
+- Remove obsolete, conversational, speculative, and implementation-history comments while touching code.
+- Keep only comments that explain a non-obvious invariant, security constraint, provider/backend contract, or intentional temporary limitation.
+- Use concise production/developer comments with a ticket or backend dependency reference where available.
+- Do not leave comments that claim a feature is live when its route is missing.
+- Document every temporarily unavailable feature in the backend dependency register above and in the relevant component/API boundary.
+
+## Implementation tracking
+
+- [x] Create an isolated improvement branch.
+- [x] Remove client-side success fallback from local payments.
+- [x] Require successful email OTP verification before signup.
+- [ ] Audit and remove all mock/demo UI and executable mock fallbacks.
+- [ ] Complete Session 1 acceptance checks.
+- [ ] Complete Sessions 2–5 in order.
+- [ ] Run TypeScript, production build, automated tests, and device/browser QA.
+
+## Validation limits
+
+A source edit or GitHub commit is not proof of a successful build or runtime behavior. Record the exact checks actually run for each session. Do not mark a session complete until its acceptance criteria pass.
