@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -107,20 +108,11 @@ export function GiveawayScreen({ goBack }: Props) {
       {mode !== 'theme' && (
         <>
           <PageTop />
-          <div className="flex items-center gap-3 px-5 mb-3">
-            <BackButton onClick={back} />
-            <h1
-              className="flex-1 text-center pr-10"
-              style={{
-                color: 'var(--foreground)',
-                fontWeight: 800,
-                fontSize: 17,
-                letterSpacing: -0.2,
-              }}
-            >
-              {title}
-            </h1>
-          </div>
+          <PageHeader
+            title={title}
+            leading={<BackButton onClick={back} />}
+            className="mb-1"
+          />
         </>
       )}
 
