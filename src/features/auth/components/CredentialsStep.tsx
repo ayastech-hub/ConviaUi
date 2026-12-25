@@ -99,17 +99,42 @@ export function CredentialsStep({
       transition={{ duration: 0.22 }}
       className="flex flex-col flex-1 min-w-0 w-full"
     >
-      <div className="flex flex-col gap-3.5">
-        <Field
-          icon={<Mail size={17} style={{ color: 'var(--muted-foreground)' }} />}
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={setEmail}
-          autoComplete="email"
-        />
+      {isSignup && (
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl mb-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+          {(['email', 'phone'] as const).map((method) => {
+            const selected = signupMethod === method;
+            return (
+              <button
+                key={method}
+                type="button"
+                onClick={() => setSignupMethod(method)}
+                className="h-10 rounded-xl text-[13px] font-semibold"
+                style={{
+                  background: selected ? 'var(--card)' : 'transparent',
+                  color: selected ? 'var(--foreground)' : 'var(--muted-foreground)',
+                  border: selected ? '1px solid var(--border)' : '1px solid transparent',
+                }}
+              >
+                {method === 'email' ? 'Email' : 'Phone number'}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-        {isSignup && emailStatus !== 'idle' && (
+      <div className="flex flex-col gap-3.5">
+        {(!isSignup || signupMethod === 'email') && (
+          <Field
+            icon={<Mail size={17} style={{ color: 'var(--muted-foreground)' }} />}
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={setEmail}
+            autoComplete="email"
+          />
+        )}
+
+        {isSignup && signupMethod === 'email' && emailStatus !== 'idle' && (
           <p className="px-1 -mt-2" style={{ fontSize: 12, fontWeight: 600, color:
             emailStatus === 'available' ? 'var(--positive)' :
             emailStatus === 'checking' ? 'var(--muted-foreground)' :
@@ -122,7 +147,7 @@ export function CredentialsStep({
           </p>
         )}
 
-        {isSignup && setFirstName && setLastName && (
+        {isSignup && signupMethod === 'email' && setFirstName && setLastName && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
             <Field
               icon={<User size={17} style={{ color: 'var(--muted-foreground)' }} />}
@@ -142,7 +167,7 @@ export function CredentialsStep({
             />
           </div>
         )}
-        {isSignup && setMiddleName && (
+        {isSignup && signupMethod === 'email' && setMiddleName && (
           <Field
             icon={<User size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type="text"
@@ -152,7 +177,7 @@ export function CredentialsStep({
             autoComplete="additional-name"
           />
         )}
-        {isSignup && setUsername && (
+        {isSignup && signupMethod === 'email' && setUsername && (
           <Field
             icon={<User size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type="text"
@@ -163,7 +188,7 @@ export function CredentialsStep({
           />
         )}
 
-        {isSignup && setUsername && usernameStatus !== 'idle' && (
+        {isSignup && signupMethod === 'email' && setUsername && usernameStatus !== 'idle' && (
           <p className="px-1 -mt-2" style={{ fontSize: 12, fontWeight: 600, color:
             usernameStatus === 'available' ? 'var(--positive)' :
             usernameStatus === 'checking' ? 'var(--muted-foreground)' :
@@ -176,7 +201,17 @@ export function CredentialsStep({
           </p>
         )}
 
-        {!isForgot && (
+        {isSignup && signupMethod === 'phone' && (
+          <PhoneCountryField
+            national={phoneNational}
+            onNationalChange={setPhoneNational}
+            country={phoneCountry}
+            onCountryChange={setPhoneCountry}
+            onE164Change={onPhoneE164}
+          />
+        )}
+
+        {!isForgot && (!isSignup || signupMethod === 'email') && (
           <Field
             icon={<Lock size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type={showPassword ? 'text' : 'password'}
@@ -196,7 +231,7 @@ export function CredentialsStep({
           />
         )}
 
-        {isSignup && (
+        {isSignup && signupMethod === 'email' && (
           <>
             <Field
               icon={<Lock size={17} style={{ color: 'var(--muted-foreground)' }} />}
@@ -307,7 +342,7 @@ export function CredentialsStep({
           <Loader size={18} className="animate-spin" />
         ) : (
           <>
-            {isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
+            {isForgot ? 'Send reset link' : isSignup && signupMethod === 'phone' ? 'Send verification code' : isSignup ? 'Create account' : 'Sign in'}
             <ArrowRight size={17} />
           </>
         )}
