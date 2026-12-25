@@ -1057,6 +1057,7 @@ function JoinForm() {
     try {
       const text = await navigator.clipboard.readText();
       setCode(extractCode(text));
+      claimKeyRef.current = null;
       setError('');
       setSuccess(null);
     } catch {
@@ -1230,6 +1231,7 @@ function JoinForm() {
         <QRScanner
           onScan={(text) => {
             setCode(extractCode(text));
+            claimKeyRef.current = null;
             setScanning(false);
             setError('');
             setSuccess(null);
