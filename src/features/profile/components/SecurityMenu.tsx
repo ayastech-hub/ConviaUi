@@ -137,8 +137,8 @@ export function SecurityMenu({
           />
           <ListRow
             icon={Lock}
-            label={hasPin ? 'Change PIN' : 'Set transaction PIN'}
-            desc={hasPin ? '6-digit PIN for withdrawals' : 'Required before you send funds'}
+            label={hasPin === true ? 'Change PIN' : hasPin === false ? 'Set transaction PIN' : 'Transaction PIN'}
+            desc={hasPin === true ? '6-digit PIN for withdrawals' : hasPin === false ? 'Required before you send funds' : 'PIN status could not be verified. Open to retry safely.'}
             onClick={() => onNavigate('pin')}
             trailing={<ChevronRight size={16} style={{ color: 'var(--muted-foreground)' }} />}
           />
@@ -152,7 +152,7 @@ export function SecurityMenu({
           <ListRow
             icon={Shield}
             label="Address whitelist"
-            desc="Restrict withdrawals to known addresses"
+            desc="Save withdrawal addresses; enforcement depends on account policy"
             onClick={() => onNavigate('whitelist')}
             trailing={<ChevronRight size={16} style={{ color: 'var(--muted-foreground)' }} />}
           />
