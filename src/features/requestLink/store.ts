@@ -114,10 +114,20 @@ export async function payRequest(
       creatorId: '',
       creatorLabel: 'Convia user',
     };
+    const finalStatus = request?.status === 'paid'
+      ? 'paid'
+      : request?.status === 'processing'
+        ? 'processing'
+        : status === 'paid'
+          ? 'paid'
+          : status === 'processing'
+            ? 'processing'
+            : 'unknown';
+    const finalRequest = { ...(request || fallback), status: finalStatus };
     return {
       ok: true,
-      status: status === 'paid' ? 'paid' : status === 'processing' ? 'processing' : 'unknown',
-      request: request || fallback,
+      status: finalStatus,
+      request: finalRequest,
     };
   } catch (error: unknown) {
     const apiError = error instanceof ApiError ? error : null;
