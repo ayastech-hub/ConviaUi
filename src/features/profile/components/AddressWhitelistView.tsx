@@ -602,8 +602,7 @@ export function AddressWhitelistView({ onBack }: Props) {
               lineHeight: 1.45,
             }}
           >
-            A whitelist restricts withdrawals to approved destinations
-            when whitelist enforcement is enabled for your account.
+            These addresses are saved to your account. Withdrawal restrictions apply only when the backend confirms whitelist enforcement is enabled.
           </p>
         </div>
       </div>
