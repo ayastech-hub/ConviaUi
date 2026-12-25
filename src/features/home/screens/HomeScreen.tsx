@@ -21,7 +21,6 @@ interface HomeScreenProps {
   navigate: (s: Screen, param?: string) => void;
   darkMode: boolean;
   toggleDark: () => void;
-  notificationCount: number;
 }
 
 /**
@@ -29,7 +28,7 @@ interface HomeScreenProps {
  * Compact top chrome (no title): Account | QR + Notifications
  * Add funds / cash out open option sheets, not full pages first.
  */
-export function HomeScreen({ navigate, notificationCount: notificationCountProp }: HomeScreenProps) {
+export function HomeScreen({ navigate }: HomeScreenProps) {
   const { status } = useAuth();
 
   const [balanceVisible, setBalanceVisible] = useState(() => {
@@ -71,8 +70,8 @@ export function HomeScreen({ navigate, notificationCount: notificationCountProp 
     if (syms.length) prefetchMarketPrices(syms);
   }, [assets]);
 
-  const { unread } = useNotifications(30);
-  const notificationCount = unread || notificationCountProp || 0;
+  const { unread, error: notificationsError } = useNotifications(30);
+  const notificationCount = notificationsError ? 0 : unread;
 
   return (
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
