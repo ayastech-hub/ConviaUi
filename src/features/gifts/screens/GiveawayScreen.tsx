@@ -67,13 +67,33 @@ export function GiveawayScreen({ goBack }: Props) {
   const [hubKey, setHubKey] = useState(0);
   const [cardTheme, setCardTheme] = useState<CardTheme>('gift');
   const [detail, setDetail] = useState<Gift | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!detailId) {
       setDetail(null);
+      setDetailError(null);
+      setDetailLoading(false);
       return;
     }
-    void getGift(detailId).then(setDetail);
+    let active = true;
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
+    void getGift(detailId)
+      .then((gift) => {
+        if (!active) return;
+        setDetail(gift);
+        if (!gift) setDetailError('This giveaway could not be found or is no longer available.');
+      })
+      .catch(() => {
+        if (active) setDetailError('We could not load this giveaway. Check your connection and try again.');
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
+    return () => { active = false; };
   }, [detailId]);
 
   const back = () => {
@@ -211,6 +231,15 @@ export function GiveawayScreen({ goBack }: Props) {
             >
               <Detail gift={detail} onRefresh={(g) => setDetailId(g.id)} />
             </motion.div>
+          )}
+          {mode === 'detail' && !detail && (
+            <div className="px-5 py-8" role={detailError ? 'alert' : 'status'}>
+              <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
+                {detailLoading ? 'Loading giveaway…' : 'Giveaway unavailable'}
+              </p>
+              {detailError && <p className="mt-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>{detailError}</p>}
+              {!detailLoading && <button type="button" onClick={() => { setDetailId(''); setMode('hub'); }} className="mt-4 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Back to giveaways</button>}
+            </div>
           )}
         </AnimatePresence>
       </div>
@@ -1037,10 +1066,7 @@ function JoinForm() {
         return;
       }
 
-      setSuccess({
-        amount: result.amount,
-        asset: result.gift.asset,
-      });
+      setSuccess({ amount: result.amount, asset: result.asset });
     } finally {
       setClaiming(false);
     }
