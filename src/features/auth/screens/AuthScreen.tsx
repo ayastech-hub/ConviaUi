@@ -364,7 +364,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
           )}
 
           {step === 'otp' && (
-            <OtpStep destination={signupMethod === 'phone' ? phoneE164 : email} channel={signupMethod} otp={otp} setOtp={setOtp} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
+            <OtpStep destination={signupMethod === 'phone' ? phoneE164 : email} channel={signupMethod} otp={otp} setOtp={(next) => { setOtp(next); setError(''); }} loading={loading} error={error} onSubmit={handleOtpSubmit} onResend={handleResendOtp} />
           )}
         </AnimatePresence>
       </div>
