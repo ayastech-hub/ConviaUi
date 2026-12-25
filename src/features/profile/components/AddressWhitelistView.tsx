@@ -637,7 +637,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                       fontWeight: 800,
                     }}
                   >
-                    Remove trusted address?
+                    Remove saved address?
                   </p>
 
                   <p
