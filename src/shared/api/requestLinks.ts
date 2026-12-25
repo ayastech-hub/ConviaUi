@@ -27,8 +27,13 @@ export function createRequestLink(body: {
   note?: string;
   expiresAt?: string;
   pin?: string;
+  idempotencyKey?: string;
 }) {
-  return api.post<ApiRequestLink>('/request-links', body, { idempotent: true });
+  const { idempotencyKey, ...payload } = body;
+  return api.post<ApiRequestLink>('/request-links', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }
 
 export function listMyRequestLinks() {
@@ -39,7 +44,7 @@ export function getRequestLinkByCode(code: string) {
   return api.get<ApiRequestLink>(`/request-links/code/${encodeURIComponent(code)}`, { auth: false });
 }
 
-export function payRequestLink(code: string, pin: string, userId?: string) {
+export function payRequestLink(code: string, pin: string, userId?: string, idempotencyKey?: string) {
   return api.post<{ id: string; status: string; asset: string; amount: string; ledgerTxId?: string }>(
     '/request-links/pay',
     {
@@ -47,7 +52,7 @@ export function payRequestLink(code: string, pin: string, userId?: string) {
       pin,
       ...(userId ? { userId } : {}),
     },
-    { idempotent: true },
+    { idempotent: true, headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined },
   );
 }
 
