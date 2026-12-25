@@ -28,10 +28,14 @@ export function mapApiGiveaway(row: ApiGiveaway): Gift {
     !row.id ||
     !row.code ||
     !row.asset ||
+    !row.creatorId ||
     !Number.isFinite(total) || total <= 0 ||
     !Number.isFinite(remaining) || remaining < 0 || remaining > total ||
     !Number.isInteger(claimedCount) || claimedCount < 0 ||
-    !Number.isInteger(slots) || slots < 1
+    !Number.isInteger(slots) || slots < 1 ||
+    !['equal', 'random'].includes(row.splitType) ||
+    !Number.isFinite(new Date(row.expiresAt).getTime()) ||
+    !Number.isFinite(new Date(row.createdAt).getTime())
   ) {
     throw new Error('The giveaways service returned incomplete giveaway details.');
   }
