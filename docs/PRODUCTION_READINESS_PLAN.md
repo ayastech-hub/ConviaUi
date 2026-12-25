@@ -104,10 +104,25 @@ The address whitelist list/add/remove operations already call the security API m
 - [x] Create an isolated improvement branch.
 - [x] Remove client-side success fallback from local payments.
 - [x] Require successful email OTP verification before signup.
-- [ ] Audit and remove all mock/demo UI and executable mock fallbacks.
+- [x] Remove Google/Apple sign-in UI and its fake navigation handler; these providers remain intentionally excluded.
+- [x] Remove the unimplemented phone-signup input; phone signup remains unavailable until its backend OTP/register contract is ready.
+- [x] Remove local-only security toggles and show unsupported controls as unavailable.
+- [x] Remove local-success fallbacks from password changes and session revocation.
+- [x] Keep public invoice preview accessible to signed-out visitors.
+- [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
+- [ ] Complete repository-wide audit for any remaining mock/demo UI and executable mock fallbacks. Known items removed: mock-mode env flags and helper, demo README credentials/instructions, empty mock deposit collection, and deterministic receive-address generator.
 - [ ] Complete Session 1 acceptance checks.
 - [ ] Complete Sessions 2–5 in order.
 - [ ] Run TypeScript, production build, automated tests, and device/browser QA.
+
+## Session 1 changes already applied
+
+- Local-payment settlement no longer falls back to a client-side quote as payment success. Pending provider results stay pending; uncertain settlement results block resubmission until the user checks history.
+- Email signup now fails closed if sending or verifying OTP fails.
+- Pending withdrawal, bill, and on-ramp states no longer use the completed/success icon.
+- On-ramp payment reconciliation no longer guesses success by matching a similar amount in generic transaction history; it requires an exact order ID/reference and an authoritative credited status.
+- Security switches that were only local React state are no longer interactive. PIN status lookup failure no longer routes the user into PIN setup.
+- Critical alerts persist until dismissed; confirmation sheets remain open while async confirmation is running.
 
 ## Validation limits
 
