@@ -30,7 +30,7 @@ function parseDevice(ua?: string | null) {
 /** Active sessions with revoke. */
 export function ActiveSessionsView({ onBack }: Props) {
   const { t } = useLanguage();
-  const { userId } = useAuth();
+  const { userId, session } = useAuth();
   const [rows, setRows] = useState<securityApi.SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -93,7 +93,7 @@ export function ActiveSessionsView({ onBack }: Props) {
           <div>
             <p style={{ color: 'var(--foreground)', fontWeight: 750, fontSize: 14 }}>Signed-in devices</p>
             <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5, marginTop: 4, lineHeight: 1.45 }}>
-              Revoke sessions you do not recognize. Revoking the session used on this device may also sign you out here.
+              Review signed-in devices and revoke sessions you do not recognize. Use Sign out to end the session on this device.
             </p>
           </div>
         </div>
@@ -116,6 +116,7 @@ export function ActiveSessionsView({ onBack }: Props) {
             {rows.map((s) => {
               const { name, mobile } = parseDevice(s.userAgent);
               const Icon = mobile ? Smartphone : Monitor;
+              const isCurrent = s.id === session?.sessionId;
               return (
                 <div
                   key={s.id}
@@ -130,29 +131,33 @@ export function ActiveSessionsView({ onBack }: Props) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }} className="truncate">
-                      {name}
+                      {name}{isCurrent ? ' · This device' : ''}
                     </p>
                     <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 2 }}>
                       {s.ipAddress || '—'}
                       {s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ''}
                     </p>
                   </div>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    disabled={revoking === s.id}
-                    onClick={() => setConfirmId(s.id)}
-                    className="h-9 px-3 rounded-full flex items-center gap-1.5"
-                    style={{
-                      background: 'color-mix(in oklab, var(--destructive) 12%, transparent)',
-                      color: 'var(--destructive)',
-                      fontWeight: 700,
-                      fontSize: 12,
-                    }}
-                  >
-                    {revoking === s.id ? <Loader size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                    Revoke
-                  </motion.button>
+                  {isCurrent ? (
+                    <span className="shrink-0 text-[11px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Current</span>
+                  ) : (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.92 }}
+                      disabled={revoking === s.id}
+                      onClick={() => setConfirmId(s.id)}
+                      className="h-9 px-3 rounded-full flex items-center gap-1.5"
+                      style={{
+                        background: 'color-mix(in oklab, var(--destructive) 12%, transparent)',
+                        color: 'var(--destructive)',
+                        fontWeight: 700,
+                        fontSize: 12,
+                      }}
+                    >
+                      {revoking === s.id ? <Loader size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                      Revoke
+                    </motion.button>
+                  )}
                 </div>
               );
             })}
