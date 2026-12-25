@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, BadgeCheck, CalendarDays, Check, Clock3, FileCheck2, FileText, Fingerprint, IdCard, Loader, MapPin, ShieldCheck, Upload, UserRound } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AlertCircle, ArrowRight, BadgeCheck, Check, Clock3, FileCheck2, Fingerprint, Loader, ShieldCheck, Upload, UserRound } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { CameraCapture } from '../../../shared/components/CameraCapture';
 import { useKycStatus } from '../../../shared/hooks/useKycStatus';
@@ -12,7 +12,7 @@ type InternationalId = 'passport' | 'national_id' | 'drivers_license';
 type LocalFile = { name: string; type: string; size: number; dataUrl: string };
 type TierLimits = { currency?: string; items?: Array<{ key?: string; label: string; value: string | number; currency?: string; period?: string }> };
 
-function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="block mb-4">
       <span className="block mb-2 text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{label}</span>
@@ -146,7 +146,9 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const rawLimits = kyc?.limitsByTier as Record<string, TierLimits> | undefined;
   const basicLimits = rawLimits?.basic;
   const topLimits = rawLimits?.top;
-  const limitsLoaded = Boolean(basicLimits || topLimits);
+  const limitsLoaded = Boolean(basicLimits?.items?.length || topLimits?.items?.length);
+  const internationalTopRequirements = (kyc as { requirements?: { top?: unknown[] } } | null)?.requirements?.top;
+  const internationalTopReady = Array.isArray(internationalTopRequirements) && internationalTopRequirements.length > 0;
 
   const chooseCountry = (code: string) => {
     const selected = countryOptions.find((item) => item.code === code);
@@ -287,8 +289,9 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
             </>
           )}
 
+          {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements for this country must be supplied by the backend before an upgrade can be submitted.</div>}
           {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
-          <button type="button" disabled={!canContinue || submitting || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId))} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+          <button type="button" disabled={!canContinue || submitting || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId)) || (isInternationalUpgrade && !internationalTopReady)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
             {submitting ? <Loader size={17} className="animate-spin" /> : null}
             {isPending ? 'Verification in review' : 'Continue'} <ArrowRight size={16} />
           </button>
