@@ -79,7 +79,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
         rewardsApi.getReferralStats(userId),
       ]);
       const rawPoints = profile.points ?? profile.balance ?? profile.xp;
-      if (rawPoints === undefined || !Number.isFinite(Number(rawPoints))) {
+      if (rawPoints == null || String(rawPoints).trim() === '' || !Number.isFinite(Number(rawPoints)) || Number(rawPoints) < 0) {
         throw new Error('The rewards service did not return a valid points balance.');
       }
       setPoints(Number(rawPoints));
@@ -89,8 +89,14 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
       if (!badgeRes || !Array.isArray(badgeRes.badges)) {
         throw new Error('The rewards service returned an unsupported badge list.');
       }
-      if (!codeRes || typeof codeRes.code !== 'string' || !codeRes.code.trim()) {
-        throw new Error('Your referral code is not available yet.');
+      if (!codeRes || typeof codeRes.code !== 'string' || !codeRes.code.trim() || typeof codeRes.shareUrl !== 'string' || !codeRes.shareUrl.trim()) {
+        throw new Error('Your referral code and share link are not available yet.');
+      }
+      if (taskRes.tasks.some((task) => !task.id || !task.title || !Number.isFinite(Number(task.points)) || Number(task.points) < 0 || !task.type)) {
+        throw new Error('The rewards service returned incomplete task details.');
+      }
+      if (badgeRes.badges.some((badge) => !badge.key || !badge.name || !badge.description)) {
+        throw new Error('The rewards service returned incomplete badge details.');
       }
       const live: RewardTask[] = taskRes.tasks.map((t) => {
         const canClaim = !!t.canClaim;
@@ -126,9 +132,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
       }
 
       setReferralCode(codeRes.code);
-      setReferralShare(typeof codeRes.shareUrl === 'string' && codeRes.shareUrl
-        ? codeRes.shareUrl
-        : `https://convia.app/ref/${codeRes.code}`);
+      setReferralShare(codeRes.shareUrl);
 
       const stats = statsRes as {
         referralCount?: unknown;
