@@ -13,7 +13,7 @@ This checklist is the proposed acceptance gate for Session 1. Mark each item onl
 - [ ] **Email signup — valid OTP:** complete the real backend OTP verification and account creation. Only the authoritative success response may establish the session.
 - [x] **Phone-number authentication excluded:** email is the only active account identifier. Phone OTP UI/API and contact-discovery code are isolated under `src/features/dormant/phone/` and are not imported by active production flows. Backend route unregistration is proposed in [coviaBackend PR #2](https://github.com/ayastech-hub/coviaBackend/pull/2), which must be reviewed and merged before this exclusion is effective at the deployed API layer. This is an accepted product-scope decision, not a pending backend test.
 - [x] **Phone-based P2P discovery excluded:** users are discovered and addressed by Convia username, QR, or payment link; no phone-number search, contact matching, or pay-by-phone recipient flow is exposed.
-- [ ] **Social sign-in:** Google and Apple sign-in controls and handlers are absent. Do not reintroduce them as placeholders.
+- [x] **Social sign-in excluded:** Google and Apple sign-in controls and handlers are absent by product/security decision. Do not reintroduce them as placeholders.
 - [ ] **Session expiry/revocation:** expire or revoke a test session. The app must leave authenticated screens, clear protected access, and must not show success for an unconfirmed revocation.
 
 Provider-specific beneficiary numbers used for airtime/data purchases or supported mobile-money payouts are not Convia account identifiers. They remain only where the external provider requires a destination number.
