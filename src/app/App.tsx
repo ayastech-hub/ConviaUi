@@ -464,7 +464,7 @@ export default function App() {
       case 'chat':
         return (
           <motion.div key="chat" {...slideRight} className="absolute inset-0">
-            <SupportCenterScreen goBack={goBack} />
+            <SupportCenterScreen goBack={goBack} navigate={navigate} />
           </motion.div>
         );
       case 'support-center':
