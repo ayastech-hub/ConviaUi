@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { User, AtSign, Mail, Lock, Check, Loader, AlignLeft, Camera } from 'lucide-react';
+import { ConviaAvatar } from '../../../shared/components/ConviaAvatar';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { ProfileFormField } from '../components/ProfileFormField';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -153,8 +154,8 @@ export function EditProfileScreen({ goBack }: EditProfileScreenProps) {
         ) : (
           <>
             <div className="flex flex-col items-center mb-6">
-              <div className="w-[88px] h-[88px] rounded-[22px] overflow-hidden flex items-center justify-center" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)', fontSize: 26, fontWeight: 700 }}>
-                {avatar && /^https?:\/\//i.test(avatar) ? <img src={avatar} alt="Profile" className="w-full h-full object-cover" /> : initialsOf(displayName || username || 'C')}
+              <div className="w-[88px] h-[88px] rounded-full overflow-hidden flex items-center justify-center" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+                {avatar && /^https?:\/\//i.test(avatar) ? <img src={avatar} alt="Profile" className="w-full h-full object-cover" /> : <ConviaAvatar size={88} />}
               </div>
               <p className="flex items-center gap-1.5" style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 10 }}>
                 <Camera size={13} /> Profile photo upload is not available yet
