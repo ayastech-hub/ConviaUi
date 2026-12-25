@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: Session 1 in progress; Session 2 implementation complete; Session 3 in progress  
+Status: Session 1 in progress; Session 2 implementation complete; Session 3 implementation complete  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -78,7 +78,7 @@ PIN and OTP entry consolidation is intentionally owned by Session 3 so the authe
 Acceptance: common repeated patterns use one canonical implementation and identified existing call sites are migrated. Source review and production build are complete; visual, keyboard, and assistive-technology validation remains a Session 5 release gate.
 
 ### Session 3 — Account, profile, security, and onboarding
-Status: implementation in progress.
+Status: implementation complete; production build passed. TypeScript checking and visual/device QA remain release gates.
 
 - [x] Rework the profile identity hierarchy to show the account display name and handle clearly.
 - [x] Remove fabricated fallback shortcuts from Recently used; show an honest empty state until a real local activity exists.
@@ -91,8 +91,8 @@ Status: implementation in progress.
 - [x] Correct notification preference loading and persistence to match the live array response and `{ channel, enabled }` PUT contract. Mirror the backend default of enabled when no preference row exists.
 - [x] Require both uploaded document and selfie URLs for KYC submission, matching the backend schema. The Nigeria NIN/BVN-only path is not rendered because no direct NIN/BVN verification contract exists.
 - [x] Reconcile profile/security API coverage in `docs/PROFILE_API_GAPS.md`; document unavailable features and backend dependencies.
-- [ ] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, and account-level preference persistence.
-- [ ] Complete source-level acceptance review and validate all Session 3 changes with the available CI checks.
+- [x] Complete account/profile/security route audit, including phone-only profile initialization, email linking, MFA, whitelist enforcement status, notification delivery providers, and account-level preference persistence; document all missing contracts.
+- [x] Complete source-level acceptance review and validate Session 3 changes with the available CI production build (run 51810039239, commit `a4a2bcad1fc42f6149dd9fe9331809c685edb977`). TypeScript type-checking, automated tests, and browser/device visual QA are not configured/run and remain release gates.
 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
 
