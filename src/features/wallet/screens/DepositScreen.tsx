@@ -13,6 +13,7 @@ import { ApiError } from '../../../shared/api/types';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { QRCodeDisplay } from '../../../shared/components/QRCodeDisplay';
 import { encodeQRPayload } from '../../../shared/utils/qrPayload';
@@ -254,23 +255,21 @@ export function DepositScreen({ goBack, navigate, presetSymbol }: DepositScreenP
   return (
     <div className="flex flex-col h-full relative" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-2 px-4 mb-2">
-        <BackButton
-          onClick={() => {
-            setStep('select');
-            setAsset(null);
-            setNetwork('');
-            setConfirmed(false);
-          }}
-        />
-        <div className="flex-1 flex items-center justify-center gap-2">
-          <AssetIcon symbol={asset.symbol} size={22} />
-          <h1 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 17 }}>
-            {asset.symbol}-Deposit
-          </h1>
-        </div>
-        <div style={{ width: 40 }} />
-      </div>
+      <PageHeader
+        title={`Deposit ${asset.symbol}`}
+        leading={
+          <BackButton
+            onClick={() => {
+              setStep('select');
+              setAsset(null);
+              setNetwork('');
+              setConfirmed(false);
+            }}
+          />
+        }
+        trailing={<AssetIcon symbol={asset.symbol} size={24} />}
+        className="px-4 pb-3"
+      />
 
       {error && (
         <div className="px-4 mb-2">
