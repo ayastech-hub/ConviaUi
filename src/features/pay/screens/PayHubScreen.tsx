@@ -42,7 +42,7 @@ const BILLS: GridItem[] = [
 const TRANSFER: GridItem[] = [
   { label: 'Request', icon: 'request', screen: 'request' },
   { label: 'Payment invoice', icon: 'reqlink', screen: 'request-link' },
-  { label: 'Bank transfer', icon: 'bank', screen: 'onramp' },
+  { label: 'Buy crypto', icon: 'bank', screen: 'onramp' },
   { label: 'Scan QR', icon: 'qr', screen: 'scan' },
 ];
 
