@@ -26,7 +26,7 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
   const { fromSymbol, toSymbol, amountIn, amountOut, rate } = settlement;
   const status = settlement.status || 'completed';
   const completed = status === 'completed';
-  const rateLabel = rate > 0 ? `1 ${fromSymbol} = ${formatRate(rate)} ${toSymbol}` : null;
+  const rateLabel = completed && rate > 0 ? `1 ${fromSymbol} = ${formatRate(rate)} ${toSymbol}` : null;
 
   return (
     <div
@@ -77,7 +77,7 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
               <div className="flex items-center gap-2.5 min-w-0">
                 <AssetIcon symbol={fromSymbol} size={28} />
                 <span style={{ color: 'var(--muted-foreground)', fontSize: 13, fontWeight: 600 }}>
-                  You sent
+                  {completed ? 'You sent' : 'Requested'}
                 </span>
               </div>
               <span className="tabular-nums" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14 }}>
@@ -93,7 +93,7 @@ export function SwapSuccessView({ settlement, onSwapAgain, onDone }: SwapSuccess
                 </span>
               </div>
               <span className="tabular-nums" style={{ color: 'var(--positive)', fontWeight: 800, fontSize: 14 }}>
-                {formatAmount(amountOut, toSymbol)} {toSymbol}
+                {completed ? `${formatAmount(amountOut, toSymbol)} ${toSymbol}` : 'Not confirmed'}
               </span>
             </div>
             {rateLabel && (
