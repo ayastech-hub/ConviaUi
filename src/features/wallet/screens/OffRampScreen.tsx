@@ -275,10 +275,7 @@ export function OffRampScreen({ goBack, navigate, presetSymbol }: OffRampScreenP
     return (
       <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
         <PageTop />
-        <div className="flex items-center gap-3 px-5 mb-2">
-          <BackButton onClick={goBack} />
-          <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18 }}>Sell crypto</h2>
-        </div>
+        <PageHeader title="Sell crypto" leading={<BackButton onClick={goBack} />} className="mb-2" />
         <AccountSetupGate
           mode="offramp"
           onSetup={() => navigate?.('account-setup')}
