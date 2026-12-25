@@ -162,6 +162,9 @@ export function CardThemePicker({ selected, preview, onSelect, onBack }: Props) 
           >
             Choose how your card is presented
           </p>
+          <p className="mt-1 text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>
+            Preview only · sample values, not a real giveaway
+          </p>
         </div>
 
         <div
