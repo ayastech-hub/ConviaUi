@@ -21,6 +21,7 @@ import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { FilterChip } from '../../../shared/components/FilterChip';
 import { useToast } from '../../../shared/context/ToastContext';
 
 interface RewardsScreenProps {
@@ -208,20 +209,14 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
           ]).map((tab) => {
             const on = activeTab === tab.id;
             return (
-              <button
+              <FilterChip
                 key={tab.id}
-                type="button"
+                selected={on}
                 onClick={() => setActiveTab(tab.id)}
-                className="h-10 rounded-xl text-[13px] font-bold"
-                style={{
-                  background: on ? 'var(--liquid-chip-on-bg)' : 'transparent',
-                  color: on ? 'var(--liquid-chip-on-text)' : 'var(--liquid-chip-off-text)',
-                  border: on ? '1.5px solid var(--liquid-chip-on-border)' : '1px solid transparent',
-                  boxShadow: on ? 'var(--liquid-chip-on-shadow)' : 'none',
-                }}
+                className="h-10 flex-1 rounded-xl text-[13px] font-bold"
               >
                 {tab.label}
-              </button>
+              </FilterChip>
             );
           })}
         </div>
