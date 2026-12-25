@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { Button } from './ui/button';
+import { cn } from './ui/utils';
 
 type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 
@@ -32,7 +33,7 @@ export function AppButton({
       variant={VARIANT_MAP[variant]}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={['h-12 rounded-2xl px-5 font-semibold', className].filter(Boolean).join(' ')}
+      className={cn('h-12 rounded-2xl px-5 font-semibold', className)}
     >
       {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
       {loading ? loadingLabel : children}
