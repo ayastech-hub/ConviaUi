@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: Session 1 in progress; Session 2 implementation complete; Session 3 correction in progress; Session 4 not started  
+Status: Session 1 in progress; Session 2 implementation complete; Session 3 implementation complete; Session 4 implementation complete; Session 5 not started  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -97,7 +97,7 @@ Status: implementation complete; corrected profile and tiered KYC UI passed the 
 Acceptance: no security preference appears enabled unless its authoritative state is loaded and persisted. Unsupported features remain unavailable, and missing profile/security contracts are documented rather than simulated.
 
 ### Session 4 — Wallet, money movement, and services
-Status: implementation in progress; source changes are undergoing final review and CI validation.
+Status: implementation complete; production bundle passed at commit `96410f8810a462a53dd2812982f1c855f598e887` (run `51816618304`). Full TypeScript, automated, and visual/device QA remain Session 5 release gates.
 
 - [x] Deposit and receive require an exact asset/network address; remove generic chain-family fallback and blank QR generation.
 - [x] Reject unsupported chain names instead of defaulting them to Ethereum; show only registry networks the strict resolver recognizes.
@@ -111,7 +111,7 @@ Status: implementation in progress; source changes are undergoing final review a
 - [x] Transaction history preserves processing, unknown, failed, reversed, and completed statuses; it no longer invents USD values or timestamps.
 - [x] Local payment settlement stays unavailable while the backend returns HTTP 503; client-estimated payment amounts are hidden.
 - [x] Record backend requirements and recovery gaps in `docs/SESSION4_BACKEND_CONTRACTS.md`.
-- [ ] Complete source audit, resolve any remaining edge cases, and validate the full Session 4 application changes with CI.
+- [x] Complete the source audit for the Session 4 money flows and validate the application bundle with CI (run `51816618304`).
 
 Acceptance: every money journey is server-authoritative, idempotent where required, and has a recoverable pending/unknown state.
 
