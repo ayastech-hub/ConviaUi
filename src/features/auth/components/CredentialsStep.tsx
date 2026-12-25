@@ -1,9 +1,17 @@
 import { motion } from 'motion/react';
+import { PhoneCountryField } from './PhoneCountryField';
 import { Mail, Lock, Eye, EyeOff, Check, ArrowRight, Loader, AlertCircle, User } from 'lucide-react';
 import type { PasswordStrength } from './passwordStrength';
 
 interface CredentialsStepProps {
   mode: 'login' | 'signup' | 'forgot-password';
+  signupMethod: 'email' | 'phone';
+  setSignupMethod: (method: 'email' | 'phone') => void;
+  phoneNational: string;
+  setPhoneNational: (value: string) => void;
+  phoneCountry: import('./phoneCountries').PhoneCountry;
+  setPhoneCountry: (country: import('./phoneCountries').PhoneCountry) => void;
+  onPhoneE164: (value: string) => void;
   email: string;
   setEmail: (v: string) => void;
   firstName?: string;
@@ -40,6 +48,13 @@ interface CredentialsStepProps {
 /** Clean enterprise email/password form. */
 export function CredentialsStep({
   mode,
+  signupMethod,
+  setSignupMethod,
+  phoneNational,
+  setPhoneNational,
+  phoneCountry,
+  setPhoneCountry,
+  onPhoneE164,
   email,
   setEmail,
   firstName = '',
