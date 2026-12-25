@@ -41,7 +41,7 @@ const HERO: HeroSlide[] = [
     sub: 'View supported payout methods and the quote before confirming.',
     cta: 'Go',
     screen: 'offramp',
-    accent: 'var(--primary)',
+    accent: 'var(--foreground)',
   },
   {
     id: 'onramp',
@@ -49,7 +49,7 @@ const HERO: HeroSlide[] = [
     sub: 'Available payment methods and limits depend on your account and region.',
     cta: 'Buy',
     screen: 'onramp',
-    accent: '#38bdf8',
+    accent: 'var(--foreground)',
   },
   {
     id: 'gifts',
@@ -57,7 +57,7 @@ const HERO: HeroSlide[] = [
     sub: 'Create a giveaway card or claim with a code.',
     cta: 'Open',
     screen: 'giveaway',
-    accent: '#a78bfa',
+    accent: 'var(--foreground)',
   },
   {
     id: 'bills',
@@ -65,7 +65,7 @@ const HERO: HeroSlide[] = [
     sub: 'Check available services and providers for your country.',
     cta: 'Pay bills',
     screen: 'airtime',
-    accent: '#34d399',
+    accent: 'var(--foreground)',
   },
 ];
 
