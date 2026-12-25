@@ -49,7 +49,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate the custom service-payment amount field to `AmountField`.
 - [x] Migrate the profile form-field component to shared `FormField`, `Input`, and `Textarea` primitives.
 - [x] Migrate About, Help Center, Rates, Notifications, Receive, and Token Detail page headings to `PageHeader` (including the Notifications selection-action slot).
-- [x] Migrate payout bank selection to the shared searchable select, using only banks returned by the supported-country API.
+- [x] Migrate payout bank selection to the shared searchable select, using only banks returned by the supported-country API; standardize the account-number field and save action with shared form/button primitives.
 - [x] Migrate Notifications filters to the shared high-contrast `FilterChip`.
 - [x] Migrate Settings groups to `ListSection`, rows to `ListRow`, and the Settings panel heading to `PageHeader`; trailing toggles now sit outside navigation buttons, removing nested interactive controls.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
