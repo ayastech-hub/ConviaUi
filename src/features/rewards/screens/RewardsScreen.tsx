@@ -20,6 +20,7 @@ import * as rewardsApi from '../../../shared/api/rewards';
 import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { useToast } from '../../../shared/context/ToastContext';
 
 interface RewardsScreenProps {
@@ -183,15 +184,12 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   return (
     <div className="flex flex-col h-full relative" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton onClick={goBack} />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, letterSpacing: '-0.03em' }}>
-          Rewards
-        </h2>
-        {loading && (
-          <span style={{ color: 'var(--muted-foreground)', fontSize: 11, marginLeft: 'auto' }}>Syncing…</span>
-        )}
-      </div>
+      <PageHeader
+        title="Rewards"
+        leading={<BackButton onClick={goBack} />}
+        trailing={loading ? <span className="text-[11px] text-muted-foreground">Syncing…</span> : undefined}
+        className="mb-1"
+      />
 
       <PointsCard points={points} />
       <div className="px-5 mb-4">
