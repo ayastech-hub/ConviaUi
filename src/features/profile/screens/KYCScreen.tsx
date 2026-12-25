@@ -110,7 +110,7 @@ function TierCard({ tier, active, title, subtitle, limits, onClick, locked }: {
 }
 
 export function KYCScreen({ goBack }: { goBack: () => void }) {
-  const { kyc, loading, isPending, isApproved, isRejected, refresh } = useKycStatus();
+  const { kyc, loading, isPending, isApproved, isRejected } = useKycStatus();
   const { profile } = useMyProfile();
   const { countries } = useSupportedCountries();
   const [country, setCountry] = useState<Country | null>(null);
@@ -192,8 +192,8 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
         </div>
 
         <div className="grid grid-cols-1 gap-3 mb-5">
-          <TierCard tier="basic" title="Basic tier" subtitle="Identity details and face verification." active={targetTier === 'basic'} locked={currentTier >= 1} limits={basicLimits} />
-          <TierCard tier="top" title="Top tier" subtitle="Additional verification for higher limits." active={targetTier === 'top'} locked={currentTier >= 2} limits={topLimits} />
+          <TierCard tier="basic" title="Basic tier" subtitle="Identity details and face verification." active={targetTier === 'basic'} locked={isApproved && currentTier >= 1} limits={basicLimits} />
+          <TierCard tier="top" title="Top tier" subtitle="Additional verification for higher limits." active={targetTier === 'top'} locked={isApproved && currentTier >= 2} limits={topLimits} />
         </div>
 
         {!limitsLoaded && (
