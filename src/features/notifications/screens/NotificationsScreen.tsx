@@ -33,6 +33,7 @@ import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/Fea
 import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface NotificationsScreenProps {
   goBack: () => void;
@@ -400,93 +401,49 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
     >
       <PageTop />
 
-      <div className="flex items-center justify-between px-5 mb-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <BackButton
-            onClick={selectionMode ? clearSelection : goBack}
-          />
-
-          <h2
-            className="truncate"
-            style={{
-              color: 'var(--foreground)',
-              fontWeight: 800,
-              fontSize: 21,
-            }}
-          >
-            {selectionMode
-              ? `${selectedIds.size} selected`
-              : 'Notifications'}
-          </h2>
-        </div>
-
-        {selectionMode ? (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        title={selectionMode ? `${selectedIds.size} selected` : 'Notifications'}
+        leading={<BackButton onClick={selectionMode ? clearSelection : goBack} />}
+        trailing={
+          selectionMode ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={selectAllVisible}
+                disabled={selectedIds.size === visible.length}
+                className="rounded-full border border-border bg-card px-3 py-2 text-xs font-bold text-foreground disabled:opacity-45"
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="flex size-9 items-center justify-center rounded-full border border-destructive/20 bg-destructive/10 text-destructive"
+                aria-label="Delete selected notifications"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={selectAllVisible}
-              disabled={selectedIds.size === visible.length}
-              className="px-3 py-2 rounded-full"
-              style={{
-                background:
-                  selectedIds.size === visible.length
-                    ? 'var(--muted)'
-                    : 'var(--card)',
-                color:
-                  selectedIds.size === visible.length
-                    ? 'var(--muted-foreground)'
-                    : 'var(--foreground)',
-                border: '1px solid var(--border)',
-                fontSize: 12,
-                fontWeight: 700,
-              }}
+              onClick={() => void markAllRead()}
+              disabled={unreadCount === 0}
+              className="flex items-center gap-1.5 text-[13px] font-semibold text-primary disabled:opacity-45"
             >
-              Select all
+              {justMarkedAll ? (
+                <>
+                  <CheckCheck size={14} />
+                  Done
+                </>
+              ) : (
+                'Mark all read'
+              )}
             </button>
-
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center"
-              style={{
-                background:
-                  'color-mix(in srgb, var(--destructive) 14%, transparent)',
-                color: 'var(--destructive)',
-                border:
-                  '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
-              }}
-              aria-label="Delete selected notifications"
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void markAllRead()}
-            disabled={unreadCount === 0}
-            className="flex items-center gap-1.5"
-            style={{
-              color:
-                unreadCount > 0
-                  ? 'var(--primary)'
-                  : 'var(--muted-foreground)',
-              fontSize: 13,
-              fontWeight: 600,
-              opacity: unreadCount > 0 ? 1 : 0.45,
-            }}
-          >
-            {justMarkedAll ? (
-              <>
-                <CheckCheck size={14} />
-                Done
-              </>
-            ) : (
-              'Mark all read'
-            )}
-          </button>
-        )}
-      </div>
+          )
+        }
+        className="px-5 pb-3"
+      />
 
       {!selectionMode && (
         <div className="px-5 pb-3">
