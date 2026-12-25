@@ -945,7 +945,8 @@ export function OnRampDoneStep({
           <p style={{ color: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
             {completed ? 'Payment confirmed' : failed ? 'Payment failed' : unknown ? 'Payment status unknown' : 'Payment processing'}
           </p>
-          <p className="tabular-nums mt-2" style={{ color: 'var(--foreground)', fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>
+          <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--muted-foreground)' }}>{completed ? 'Amount credited' : 'Expected amount'}</p>
+          <p className="tabular-nums mt-1" style={{ color: 'var(--foreground)', fontSize: 24, fontWeight: 800, letterSpacing: -0.5 }}>
             {completed ? '+' : ''}{youGet > 0 ? youGet.toLocaleString(undefined, { maximumFractionDigits: 6 }) : '—'} {symbol}
           </p>
           <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 6 }}>
