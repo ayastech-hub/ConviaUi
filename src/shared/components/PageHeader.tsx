@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { cn } from './ui/utils';
 
 interface PageHeaderProps {
   title: string;
@@ -20,9 +21,7 @@ export function PageHeader({
   return (
     <header
       style={style}
-      className={['flex min-w-0 items-center gap-3 px-5 pb-4', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={cn('flex min-w-0 items-center gap-3 px-5 pb-4', className)}
     >
       {leading}
       <div className="min-w-0 flex-1">
