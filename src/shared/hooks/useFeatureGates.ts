@@ -66,6 +66,7 @@ export function useFeatureGates() {
   return {
     country,
     loading: q.isLoading,
+    policyAvailable: Boolean(q.data),
     suspended,
     isSuspended,
     isScreenBlocked,
