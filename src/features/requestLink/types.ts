@@ -1,4 +1,4 @@
-export type RequestStatus = 'open' | 'paid' | 'cancelled' | 'expired';
+export type RequestStatus = 'open' | 'processing' | 'paid' | 'cancelled' | 'expired' | 'unknown';
 
 export interface PaymentRequest {
   id: string;
