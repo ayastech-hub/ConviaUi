@@ -81,9 +81,10 @@ export function ChangePasswordFlow({ onBack }: Props) {
           value={current}
           onChange={setCurrent}
           show={show}
+          autoComplete="current-password"
         />
-        <Field label="New password" value={next} onChange={setNext} show={show} hint="At least 8 characters" />
-        <Field label="Confirm new password" value={confirm} onChange={setConfirm} show={show} />
+        <Field label="New password" value={next} onChange={setNext} show={show} hint="At least 8 characters" autoComplete="new-password" />
+        <Field label="Confirm new password" value={confirm} onChange={setConfirm} show={show} autoComplete="new-password" />
 
         <button
           type="button"
@@ -116,12 +117,14 @@ function Field({
   onChange,
   show,
   hint,
+  autoComplete,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   show: boolean;
   hint?: string;
+  autoComplete: string;
 }) {
   const id = useId();
 
@@ -133,7 +136,7 @@ function Field({
           type={show ? 'text' : 'password'}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          autoComplete="current-password"
+          autoComplete={autoComplete}
           className="h-12 rounded-2xl bg-card px-4 text-[15px] font-medium"
         />
       </FormField>
