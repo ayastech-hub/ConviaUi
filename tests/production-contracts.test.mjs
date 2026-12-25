@@ -113,3 +113,40 @@ test('CI runs source-contract checks before the production build', async () => {
   assert.match(workflow, /npm run test:source-contracts/);
   assert.match(workflow, /npm run build/);
 });
+
+test('KYC face capture guides movement but does not claim browser-side liveness verification', async () => {
+  const camera = await source('src/shared/components/CameraCapture.tsx');
+  const kyc = await source('src/features/profile/screens/KYCScreen.tsx');
+  const spec = await source('docs/BACKEND_KYC_TIERS_SPEC.md');
+  assert.match(camera, /Turn your head left/);
+  assert.match(camera, /Turn your head right/);
+  assert.match(camera, /Smile naturally/);
+  assert.match(camera, /challengeComplete/);
+  assert.match(kyc, /livenessGuide/);
+  assert.match(spec, /guidance only/);
+  assert.match(spec, /presentation-attack detection/);
+});
+
+test('support centre opens on a help hub with searchable support requests', async () => {
+  const support = await source('src/features/support/screens/SupportCenterScreen.tsx');
+  assert.match(support, /useState<'list' \| 'thread' \| 'new' \| 'agent'>\('list'\)/);
+  assert.match(support, /How can we help\?/);
+  assert.match(support, /Search your support requests/);
+  assert.match(support, /Browse by topic/);
+});
+
+test('service catalogue prefetch uses verified profile country, never a guessed default', async () => {
+  const prefetch = await source('src/shared/query/prefetchAppData.ts');
+  const hook = await source('src/shared/hooks/usePrefetchAppData.ts');
+  assert.match(prefetch, /profile\.country/);
+  assert.match(prefetch, /prefetchBillsCatalog\(country\)/);
+  assert.doesNotMatch(prefetch, /prefetchBillsCatalog\('NG'\)/);
+  assert.doesNotMatch(hook, /prefetchBillsCatalog\('NG'\)/);
+});
+
+test('toast host stays above mobile navigation and moves to desktop top-right', async () => {
+  const toast = await source('src/shared/context/ToastContext.tsx');
+  assert.match(toast, /bottom-\[max\(88px/);
+  assert.match(toast, /sm:right-5 sm:top-5 sm:bottom-auto/);
+  assert.match(toast, /item\.tone === 'error' \? 'alert' : 'status'/);
+});
