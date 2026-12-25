@@ -24,7 +24,8 @@ export interface Gift {
   code: string;
   asset: string;
   totalAmount: number;
-  perClaimAmount: number;
+  remainingAmount?: number;
+  perClaimAmount: number | null;
   slots: number;
   claimedCount: number;
   splitMode: SplitMode;
@@ -43,6 +44,9 @@ export function remainingSlots(g: Gift): number {
 }
 
 export function remainingAmount(g: Gift): number {
+  if (typeof g.remainingAmount === 'number' && Number.isFinite(g.remainingAmount)) {
+    return Math.max(0, Number(g.remainingAmount.toFixed(8)));
+  }
   const taken = g.claims.reduce((s, c) => s + c.amount, 0);
   return Math.max(0, Number((g.totalAmount - taken).toFixed(8)));
 }
