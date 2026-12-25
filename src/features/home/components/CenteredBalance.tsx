@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Eye, EyeOff, ChevronDown, Check, Search, X } from 'lucide-react';
+import { Eye, EyeOff, ChevronDown, Check, X } from 'lucide-react';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { useCurrency, type Currency } from '../../../shared/context/CurrencyContext';
 import { useAuth } from '../../../shared/context/AuthContext';
