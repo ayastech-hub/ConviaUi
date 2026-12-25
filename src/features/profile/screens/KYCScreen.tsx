@@ -146,7 +146,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const basicLimits = rawLimits?.basic;
   const topLimits = rawLimits?.top;
   const limitsLoaded = Boolean(basicLimits?.items?.length || topLimits?.items?.length);
-  const internationalTopRequirements = (kyc as { requirements?: { top?: unknown[] } } | null)?.requirements?.top;
+  const internationalTopRequirements = kyc?.requirements?.top;
   const internationalTopReady = Array.isArray(internationalTopRequirements) && internationalTopRequirements.length > 0;
 
   const chooseCountry = (code: string) => {
@@ -289,6 +289,14 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
           )}
 
           {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements for this country must be supplied by the backend before an upgrade can be submitted.</div>}
+          {isInternationalUpgrade && internationalTopReady && (
+            <div className="rounded-xl p-3 mb-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
+              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--foreground)' }}>Backend-required Top-tier items</p>
+              <ul className="space-y-1">
+                {internationalTopRequirements?.map((item, index) => <li key={item.key || `${item.label}-${index}`} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.label}{item.required === false ? ' (optional)' : ''}</li>)}
+              </ul>
+            </div>
+          )}
           {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
           <button type="button" disabled={!canContinue || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId)) || (isInternationalUpgrade && !internationalTopReady)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
             {isPending ? 'Verification in review' : 'Review requirements'} <ArrowRight size={16} />
