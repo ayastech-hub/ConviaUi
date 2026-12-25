@@ -1,6 +1,6 @@
 import { FeatureGated } from '../shared/components/FeatureGated';
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 
 import type { Screen } from '../shared/data/mockData';
 import { BottomNav } from '../shared/components/BottomNav';
@@ -598,8 +598,9 @@ export default function App() {
   };
 
   return (
-    <div className={darkMode ? 'dark' : ''} style={{ width: '100%', height: '100%' }}>
-      <MaintenanceGate>
+    <MotionConfig reducedMotion="user">
+      <div className={darkMode ? 'dark' : ''} style={{ width: '100%', height: '100%' }}>
+        <MaintenanceGate>
         <div
           className="relative flex flex-col overflow-hidden"
           style={{
@@ -622,7 +623,8 @@ export default function App() {
             </div>
           )}
         </div>
-      </MaintenanceGate>
-    </div>
+        </MaintenanceGate>
+      </div>
+    </MotionConfig>
   );
 }
