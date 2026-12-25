@@ -1,6 +1,6 @@
-import { SetPinFullScreen } from './PinFullScreen';
+import { TransactionPinFlow } from './TransactionPinFlow';
 
-/** @deprecated Prefer SetPinFullScreen — kept as alias so existing imports keep working. */
+/** Compatibility entry point used by money flows; delegates to the shared PIN flow. */
 export function SetTransactionPinSheet(props: {
   open: boolean;
   userId: string;
@@ -8,11 +8,11 @@ export function SetTransactionPinSheet(props: {
   onComplete: () => void;
   title?: string;
 }) {
+  if (!props.open) return null;
   return (
-    <SetPinFullScreen
-      open={props.open}
+    <TransactionPinFlow
       userId={props.userId}
-      onClose={props.onClose}
+      onBack={props.onClose}
       onComplete={props.onComplete}
     />
   );
