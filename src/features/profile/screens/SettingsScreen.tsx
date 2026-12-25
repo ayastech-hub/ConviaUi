@@ -367,7 +367,7 @@ export function SettingsScreen({
                 <SettingRow
                   icon={Bell}
                   label="In-app"
-                  sub={saving === 'in_app' ? 'Saving…' : 'Inbox inside the app'}
+                  sub={saving === 'in_app' ? 'Saving…' : 'Critical money and security alerts remain in-app'}
                   trailing={
                     <ToggleSwitch
                       checked={prefs.in_app}
@@ -377,7 +377,7 @@ export function SettingsScreen({
                 <SettingRow
                   icon={Smartphone}
                   label="Push"
-                  sub={saving === 'push' ? 'Saving…' : 'Device alerts'}
+                  sub={saving === 'push' ? 'Saving…' : 'Device alerts when a push token is registered'}
                   trailing={
                     <ToggleSwitch checked={prefs.push} disabled={loadingPrefs || !prefsLoaded || saving !== null} label="Push notifications" onChange={() => void setChannel('push', !prefs.push)} />
                   }
@@ -385,20 +385,14 @@ export function SettingsScreen({
                 <SettingRow
                   icon={Mail}
                   label="Email"
-                  sub={saving === 'email' ? 'Saving…' : 'Receipts and security'}
-                  trailing={
-                    <ToggleSwitch
-                      checked={prefs.email}
-                      disabled={loadingPrefs || !prefsLoaded || saving !== null} label="Email notifications" onChange={() => void setChannel('email', !prefs.email)} />
-                  }
+                  sub="Unavailable until an email notification provider is configured"
+                  trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
                 />
                 <SettingRow
                   icon={MessageSquare}
                   label="SMS"
-                  sub={saving === 'sms' ? 'Saving…' : 'Optional text alerts'}
-                  trailing={
-                    <ToggleSwitch checked={prefs.sms} disabled={loadingPrefs || !prefsLoaded || saving !== null} label="SMS notifications" onChange={() => void setChannel('sms', !prefs.sms)} />
-                  }
+                  sub="Unavailable until an SMS notification provider is configured"
+                  trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
                 />
               </Card>
             </motion.div>
