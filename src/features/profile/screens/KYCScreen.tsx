@@ -16,7 +16,6 @@ import { SelfieVerificationStep } from '../components/kyc/SelfieVerificationStep
 import { ReviewStep } from '../components/kyc/ReviewStep';
 import { SuccessView } from '../components/kyc/SuccessView';
 import { KycStatusView } from '../components/kyc/KycStatusView';
-import { NigeriaIdStep } from '../components/kyc/NigeriaIdStep';
 import { CountryPickStep } from '../components/kyc/CountryPickStep';
 import {
   KYC_STEPS,
@@ -64,10 +63,6 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
   const [postalCode, setPostalCode] = useState('');
   const [personalErrors, setPersonalErrors] = useState<Record<string, string>>({});
 
-  const [nin, setNin] = useState('');
-  const [bvn, setBvn] = useState('');
-  const [idMethod, setIdMethod] = useState<'nin' | 'bvn' | null>(null);
-  const [idErrors, setIdErrors] = useState<Record<string, string>>({});
 
   const [docType, setDocType] = useState<DocType | null>(null);
   const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
@@ -123,7 +118,6 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
 
   const clearPersonalError = (field: string) => setPersonalErrors((prev) => ({ ...prev, [field]: '' }));
   const clearDocError = (field: string) => setDocErrors((prev) => ({ ...prev, [field]: '' }));
-  const clearIdError = (field: string) => setIdErrors((prev) => ({ ...prev, [field]: '' }));
 
   const currentId = flowSteps[activeStep]?.id;
 
@@ -133,15 +127,6 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
       setDirection(1);
       setActiveStep(1); // second step of country-specific flow
       return;
-    }
-    if (currentId === 'nin') {
-      const errors: Record<string, string> = {};
-      if (idMethod === 'nin' && nin.length !== 11) errors.nin = 'Enter a valid 11-digit NIN';
-      else if (idMethod === 'bvn' && bvn.length !== 11) errors.bvn = 'Enter a valid 11-digit BVN';
-      else if (!idMethod || (nin.length !== 11 && bvn.length !== 11))
-        errors.method = 'Choose NIN or BVN to verify';
-      setIdErrors(errors);
-      if (Object.keys(errors).length > 0) return;
     }
     if (currentId === 'personal') {
       const errors = validatePersonalInfo({ fullName, dob, country, address1, address2, city, postalCode });
@@ -286,19 +271,6 @@ export function KYCScreen({ goBack }: KYCScreenProps) {
                 options={countryOptions}
                 selected={country}
                 onSelect={setCountry}
-                onContinue={handleNext}
-              />
-            )}
-            {currentId === 'nin' && (
-              <NigeriaIdStep
-                nin={nin}
-                setNin={setNin}
-                bvn={bvn}
-                setBvn={setBvn}
-                method={idMethod}
-                setMethod={setIdMethod}
-                errors={idErrors}
-                clearError={clearIdError}
                 onContinue={handleNext}
               />
             )}
