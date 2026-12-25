@@ -51,7 +51,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   const [referredCount, setReferredCount] = useState(0);
   const [verifiedCount, setVerifiedCount] = useState(0);
   const [unverifiedCount, setUnverifiedCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(userId));
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [badges, setBadges] = useState<Badge[]>([])
 
@@ -64,7 +64,10 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
   };
 
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
