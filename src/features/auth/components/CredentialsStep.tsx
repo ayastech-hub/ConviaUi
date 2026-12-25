@@ -191,7 +191,6 @@ export function CredentialsStep({
               onChange={setConfirmPassword}
               autoComplete="new-password"
             />
-            {/* Strength */}
             <div className="px-1">
               <div className="flex gap-1 mb-1.5">
                 {[0, 1, 2, 3].map((i) => (
@@ -213,7 +212,6 @@ export function CredentialsStep({
               </div>
               <p style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>{strength.label}</p>
             </div>
-            {/* Referral applied silently from /ref/CODE or ?ref= — no fake gift field on signup */}
             <label className="flex items-start gap-2.5 px-1 cursor-pointer">
               <button
                 type="button"
