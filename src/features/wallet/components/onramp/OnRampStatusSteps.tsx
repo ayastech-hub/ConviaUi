@@ -40,7 +40,7 @@ const CARD = 'var(--card, #1b1b1e)';
 const BORDER = 'var(--border, #303034)';
 const FG = 'var(--foreground, #f5f5f5)';
 const MUTED = 'var(--muted-foreground, #99999f)';
-const PRIMARY = 'var(--primary, #96d6cd)';
+const PRIMARY = 'var(--primary, #171717)';
 const PRIMARY_FG = 'var(--primary-foreground, #071312)';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
