@@ -643,6 +643,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
                 .replace(/(\..*)\./g, '$1');
 
               setAmount(value);
+              createIdempotencyRef.current = null;
               setError('');
             }}
             inputMode="decimal"
