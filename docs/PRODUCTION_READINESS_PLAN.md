@@ -1,6 +1,6 @@
 # Convia UI production-readiness plan
 
-Status: Session 1 in progress; Session 2 implementation complete; Session 3 implementation complete; Session 4 implementation complete; Session 5 not started  
+Status: Session 1 still requires final acceptance; Sessions 2–4 implementation complete; Session 5 source-level implementation complete, with CI and manual release QA gates pending  
 Target branch: `chore/uiux-production-readiness`  
 Base branch: `main`  
 Base commit: `a194c9c6d3f4b464fc5dd6f18c0f7fbab0d12fd5`
@@ -116,13 +116,30 @@ Status: implementation complete; production bundle passed at commit `96410f8810a
 Acceptance: every money journey is server-authoritative, idempotent where required, and has a recoverable pending/unknown state.
 
 ### Session 5 — Remaining product surfaces and release QA
-- Review notifications, rewards, giveaway, explore, support, help, legal, public pages, and navigation.
-- Remove dead routes, misleading labels, stale copy, and unsupported actions.
-- Complete responsive QA on small/large Android, iPhone safe areas, tablet, and desktop; light and dark themes; keyboard and screen-reader checks.
-- Add automated checks and end-to-end journeys for signup/login, public invoice resume, PIN, deposit, withdrawal, swap, bill payment, and payment status reconciliation.
-- Re-run the complete audit against the release candidate.
+Status: source-level implementation complete; source-contract CI and production build are running. Manual browser/device, keyboard, screen-reader and end-to-end release gates remain open.
 
-Acceptance: all visible actions are functional or explicitly unavailable; no demo state can be mistaken for real account or financial data.
+- [x] Make platform maintenance status fail closed; an unavailable or malformed public status response no longer means the platform is healthy.
+- [x] Remove the guessed Nigeria fallback from regional feature policy. Use the country returned by the profile/account session and block protected flows when no verified country/policy is available.
+- [x] Apply the regional feature gate to the legacy Services route so it cannot bypass the current utility-screen gate.
+- [x] Derive the Home notification badge from the notifications API instead of passing a hardcoded zero.
+- [x] Treat malformed notification list/preferences responses as errors, and stop swallowing partial failures when marking all notifications read.
+- [x] Remove the unused direct-message/payment prototype and scripted local support-chat prototype, including sample conversations, hardcoded balances and a simulated confirmed payment. Keep the backend-backed AI support agent and human case workflows.
+- [x] Make support transaction lookup failures visible; a missing transaction list is not shown as an empty successful result.
+- [x] Require explicit backend `ok === true` before showing deposit reconciliation or confirmed support-tool actions as complete.
+- [x] Remove fabricated giveaway claims/remaining amounts and swallowed list/detail/cancellation errors. Reuse the same idempotency key when a claim is retried with the same code.
+- [x] Remove superseded generic KYC components and their misleading local success/review copy after the Nigeria/international KYC flow replaced them.
+- [x] Update Help Center guidance for email/phone signup, Nigeria NIN/BVN verification, international proof of address, Basic/Top limits and the current Pay navigation.
+- [x] Remove unqualified instant-settlement and instant-swap marketing claims from Explore, Pay and Home promotional copy; label sample giveaway-card values as preview-only.
+- [x] Restore browser zoom support on mobile and keep decorative product accents consistent with the monochrome design direction.
+- [x] Replace stale architecture documentation with the current feature/domain structure and support/KYC ownership.
+- [x] Add dependency-free Node source-contract regression checks and run them in GitHub Actions before the production build.
+- [ ] Complete responsive visual QA on small/large Android, iPhone safe areas, tablet and desktop, in both light and dark themes.
+- [ ] Complete keyboard-only and screen-reader checks for navigation, forms, dialogs, status updates and error recovery.
+- [ ] Add/run end-to-end journeys for signup/login, public invoice resume, PIN, deposit, withdrawal, swap, bill payment and payment-status reconciliation. Source-contract checks are not substitutes for E2E.
+- [ ] Complete the full TypeScript type-check and browser runtime audit. The current production build workflow only bundles the application.
+- [ ] Re-run the complete audit against the release candidate and resolve all remaining P0/P1 issues.
+
+Acceptance: all visible actions are functional or explicitly unavailable; no demo state can be mistaken for real account or financial data. Session 5 source changes may be considered implemented, but the product is not release-approved until every manual and automated release gate above passes.
 
 ## Backend dependency register
 
@@ -179,11 +196,12 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
 - [x] Fail closed on country/account feature gates: show a loading state while policy is fetched and block access with an unavailable message if no policy can be verified; never render the protected screen during the check.
 - [x] Remove hardcoded withdrawal minimum fallbacks; require a verified backend minimum and a current network fee quote before allowing the on-chain withdrawal flow to continue.
-- [ ] Complete the full source-level audit for any remaining mock/demo UI and executable mock fallbacks. Initial repository path audit confirms there are no mock/MSW directories, no runtime mock-mode helper, no mock environment flags, and no demo credentials in README. The only remaining path containing `mock` is the legacy-named `src/shared/data/mockData.ts`, which has been inspected and contains domain types only. Continue reviewing feature-level fallback branches before marking this complete.
+- [ ] Complete the full source-level audit for any remaining mock/demo UI and executable mock fallbacks. The unused direct-message/payment and scripted local support-chat prototypes were removed; the remaining `src/shared/data/mockData.ts` is a legacy-named domain-types file. Continue reviewing all remaining feature-level fallback branches before marking this complete.
 - [ ] Complete Session 1 acceptance checks.
 - [x] Complete Session 2 source migrations and acceptance checks; production build passed on the final application-code commit. Cross-device visual, keyboard, and screen-reader QA remains in Session 5.
-- [ ] Complete the corrected Session 3, then Sessions 4–5 in order.
-- [ ] Run TypeScript, production build, automated tests, and device/browser QA.
+- [x] Complete Session 3 and Session 4 implementation in order.
+- [x] Complete Session 5 source-level changes and add source-contract CI checks; manual release QA remains open.
+- [ ] Run full TypeScript type-checking, end-to-end tests, and device/browser QA. The source-contract regression suite and production bundle are separate checks and do not replace these gates.
 
 ## Session 2 changes already applied
 
