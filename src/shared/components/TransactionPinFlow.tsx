@@ -131,14 +131,19 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
   return (
     <PinFullScreenShell title={title} subtitle={subtitle} onBack={onBack}>
       {step === 'loading' ? (
-        <div className="flex flex-col items-center gap-3 py-8" role="status" aria-live="polite">
-          <Loader size={22} className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Checking PIN status…</p>
-          {statusError && <p role="alert" className="text-center" style={{ color: 'var(--destructive)', fontSize: 13 }}>{statusError}</p>}
-          {statusError && (
-            <button type="button" onClick={() => void loadStatus()} className="w-full h-11 rounded-full font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-              Retry
-            </button>
+        <div className="flex flex-col items-center gap-3 py-8">
+          {statusError ? (
+            <>
+              <p role="alert" className="text-center" style={{ color: 'var(--destructive)', fontSize: 13 }}>{statusError}</p>
+              <button type="button" onClick={() => void loadStatus()} className="w-full h-11 rounded-full font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                Retry
+              </button>
+            </>
+          ) : (
+            <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
+              <Loader size={22} className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
+              <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Checking PIN status…</p>
+            </div>
           )}
         </div>
       ) : step === 'done' ? (
