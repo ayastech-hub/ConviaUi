@@ -77,7 +77,7 @@ The following items are not ready for production use. Do not simulate them. Keep
 | Email linking for phone-only accounts | Backend email verification routes exist, but the frontend does not yet expose the complete add-and-verify-email flow. On-ramp provider order creation requires a real email. | Add a secure email-linking flow before allowing phone-only accounts to create card or bank on-ramp orders. Never synthesize an email address. |
 | Two-factor enrollment | Backend routes exist (`/auth/mfa/enroll`, `/auth/mfa/confirm`, `/auth/mfa/verify`, `/auth/mfa/disable`), but the frontend enrollment/challenge flow is not wired. | Implement the complete TOTP enrollment and verification UX; keep the current menu item unavailable until that flow is complete. |
 | Biometric unlock preference | Local toggle was removed; native device authentication and persisted device binding are not wired. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
-| Login/transaction event alert preferences | Backend supports channel-level notification preferences, but the UI does not have event-specific login/transaction preference contracts. | Confirm event-specific preference schema before exposing separate toggles. Channel-level preferences remain in Settings. | 
+| Login/transaction event alert preferences | Backend supports channel-level notification preferences, but the UI does not have event-specific login/transaction preference contracts. | Confirm event-specific preference schema before exposing separate toggles. Channel-level preferences remain in Settings. |
 | Local-payment settlement | Backend `/local-payments/settle` currently returns HTTP 503 while the real provider integration is disabled. | Keep the payment sheet unavailable until the provider is connected and the backend route is enabled; never substitute a client-side settlement. |
 | Dollar Vault | Frontend API helpers refer to `/vault/*`, but the current backend route tree has no Vault routes. The old screen showed hardcoded demo balances and activity. | Implement and deploy the Vault balance, quote, execution, and activity routes; until then show an unavailable state and no balances/actions. |
 
@@ -105,7 +105,6 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Create an isolated improvement branch.
 - [x] Remove client-side success fallback from local payments.
 - [x] Require successful email OTP verification before signup.
-- [x] Wire phone OTP signup to the existing backend routes and establish the returned session.
 - [x] Remove Google/Apple sign-in UI and its fake navigation handler; these providers remain intentionally excluded.
 - [x] Wire phone signup to the existing backend phone OTP send/verify routes; successful verification establishes the session.
 - [x] Remove local-only security toggles and show unsupported controls as unavailable.
