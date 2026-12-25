@@ -30,9 +30,10 @@ export function OtpStep({ email, otp, setOtp, loading, error, onSubmit, onResend
             id={`otp-${i}`}
             type="text"
             inputMode="numeric"
-            maxLength={1}
+            maxLength={6}
+            aria-label={`Digit ${i + 1} of 6`}
             value={digit}
-            autoComplete="one-time-code"
+            autoComplete={i === 0 ? 'one-time-code' : 'off'}
             className="w-11 h-12 rounded-xl text-center tabular-nums outline-none"
             style={{
               background: 'var(--muted)',
@@ -42,11 +43,16 @@ export function OtpStep({ email, otp, setOtp, loading, error, onSubmit, onResend
               fontSize: 18,
             }}
             onChange={(e) => {
-              const val = e.target.value.replace(/\D/g, '').slice(-1);
-              const next = [...otp];
-              next[i] = val;
-              setOtp(next);
-              if (val && i < 5) document.getElementById(`otp-${i + 1}`)?.focus();
+              const digits = e.target.value.replace(/\D/g, '').slice(0, 6 - i);
+              const updated = [...otp];
+              digits.split('').forEach((digit, offset) => {
+                updated[i + offset] = digit;
+              });
+              setOtp(updated);
+              if (digits) {
+                const nextIndex = Math.min(i + digits.length, 5);
+                document.getElementById(`otp-${nextIndex}`)?.focus();
+              }
             }}
             onKeyDown={(e) => {
               if (e.key === 'Backspace' && !otp[i] && i > 0) {
