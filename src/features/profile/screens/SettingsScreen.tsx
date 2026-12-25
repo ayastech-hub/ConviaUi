@@ -24,7 +24,6 @@ import {
   KeyRound,
   BookUser,
   SlidersHorizontal,
-  ChevronLeft,
 } from 'lucide-react';
 import type { Screen } from '../../../shared/data/mockData';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
@@ -36,6 +35,8 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import * as notifApi from '../../../shared/api/notifications';
 import * as rewardsApi from '../../../shared/api/rewards';
 import { PageTop } from '../../../shared/components/PageTop';
+import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { ListRow } from '../../../shared/components/ListRow';
 import { ListSection } from '../../../shared/components/ListSection';
 
@@ -219,22 +220,11 @@ export function SettingsScreen({
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      {/* Centered title + bare back */}
-      <div className="relative flex items-center justify-center px-4 pt-1 pb-4 min-h-[44px]">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.92 }}
-          onClick={() => (panel ? setPanel(null) : goBack())}
-          aria-label="Back"
-          className="absolute left-3 flex items-center justify-center p-1"
-          style={{ background: 'transparent', border: 'none' }}
-        >
-          <ChevronLeft size={24} strokeWidth={2.35} style={{ color: 'var(--foreground)' }} />
-        </motion.button>
-        <h1 style={{ color: 'var(--foreground)', fontWeight: 600, fontSize: 17 }}>
-          {panel === 'notifications' ? 'Notifications' : panel === 'preferences' ? 'Preferences' : 'Settings'}
-        </h1>
-      </div>
+      <PageHeader
+        title={panel === 'notifications' ? 'Notifications' : panel === 'preferences' ? 'Preferences' : 'Settings'}
+        leading={<BackButton onClick={() => (panel ? setPanel(null) : goBack())} />}
+        className="px-4 pt-1 pb-4"
+      />
 
       <div className="px-4 pb-28 flex-1">
         <AnimatePresence mode="wait">
