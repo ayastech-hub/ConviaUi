@@ -90,6 +90,13 @@ function dualKeyFor(entry: RecentEntry): DualIconKey {
   return map[screen] || 'history';
 }
 
+const FALLBACK_RECENT: RecentEntry[] = [
+  { screen: 'rewards', label: 'Rewards', at: 0 },
+  { screen: 'onramp', label: 'Buy crypto', at: 0 },
+  { screen: 'deposit', label: 'Deposit', at: 0 },
+  { screen: 'history', label: 'History', at: 0 },
+];
+
 export function ProfileScreen({ navigate, goBack }: ProfileScreenProps) {
   const { email, username: sessionUsername, displayName: sessionDisplayName, status, userId } =
     useAuth();
@@ -148,7 +155,7 @@ export function ProfileScreen({ navigate, goBack }: ProfileScreenProps) {
         : 'Verify identity';
 
   const recentNotifs = useMemo(() => (notifItems || []).slice(0, 3), [notifItems]);
-  const recentShow = recent.slice(0, 4);
+  const recentShow = recent.length > 0 ? recent.slice(0, 4) : FALLBACK_RECENT;
   const showSkeleton = status === 'authenticated' && (profileLoading || balLoading) && !profile;
 
   return (
@@ -320,10 +327,7 @@ export function ProfileScreen({ navigate, goBack }: ProfileScreenProps) {
           <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 15, marginBottom: 14 }}>
             Recently used
           </p>
-          {recentShow.length === 0 ? (
-            <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Your recently used services will appear here.</p>
-          ) : (
-            <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {recentShow.map((s) => (
               <motion.button
                 key={`${s.screen}-${s.param || ''}-${s.at}`}
@@ -345,8 +349,7 @@ export function ProfileScreen({ navigate, goBack }: ProfileScreenProps) {
                 </span>
               </motion.button>
             ))}
-            </div>
-          )}
+          </div>
         </div>
 
         {/* Recent transactions */}
