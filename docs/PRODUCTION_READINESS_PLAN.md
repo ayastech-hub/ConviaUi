@@ -56,6 +56,8 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate receive-request amount entry to the shared AmountField.
 - [x] Migrate Help Center search to the shared SearchField.
 - [x] Migrate Help Center search and primary support CTA to shared SearchField and AppButton.
+- [x] Migrate session revocation to ConfirmSheet; failed revocation keeps the confirmation open.
+- [x] Migrate password update actions to AppButton.
 - [x] Migrate Settings list rows to the shared ListRow contract and remove an obsolete prop.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
@@ -147,7 +149,8 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 ## Session 2 changes already applied
 
 - Added the shared monochrome token direction and documented component standards.
-- Continued Session 2 migrations in Help Center and Settings; removed an unused animation import after replacing the local CTA.
+- Continued Session 2 migrations in Help Center, Settings, session revocation, and password update actions.
+- Removed mock-mode environment flags from all tracked env files, removed the empty mock deposit collection, and changed development/example API defaults to localhost so local development cannot accidentally target production.
 - Migrated the swap slippage selector, receive-request amount input, and Help Center search to shared primitives.
 - Added canonical AppButton, FormField, AmountField, SearchField, FilterChip, StatusBadge, InlineAlert, EmptyState, LoadingState, PageShell, and PageHeader components.
 - Migrated ConfirmSheet to the Radix sheet primitive, shared action buttons, and persistent inline errors.
