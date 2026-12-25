@@ -44,6 +44,9 @@ Status: foundation created; existing screens still require migration.
 - [x] Make legacy ScreenHeader delegate to canonical PageHeader while preserving its existing API and layout spacing.
 - [x] Migrate expiry preset controls to high-contrast FilterChip and remove nested interactive controls from the date picker.
 - [x] Migrate request-link loading, transaction receipt status, and unavailable Vault layout to shared primitives.
+- [x] Migrate the request-link page heading to `PageHeader`.
+- [x] Migrate History filter triggers to the shared high-contrast `FilterChip` (with forwarded ref support for anchored menus).
+- [x] Migrate the custom service-payment amount field to `AmountField`.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
