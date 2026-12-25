@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button } from './ui/button';
+import { AppButton } from './AppButton';
 import {
   Sheet,
   SheetContent,
@@ -84,26 +84,25 @@ export function ConfirmSheet({
         )}
 
         <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <Button
+          <AppButton
             type="button"
-            variant="outline"
-            size="lg"
+            variant="secondary"
             disabled={busy}
             onClick={onClose}
-            className="h-12 rounded-full"
+            className="rounded-full"
           >
             {cancelLabel}
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             type="button"
-            variant={destructive ? 'destructive' : 'default'}
-            size="lg"
-            disabled={busy}
+            variant={destructive ? 'destructive' : 'primary'}
+            loading={busy}
+            loadingLabel="Please wait…"
             onClick={() => void confirm()}
-            className="h-12 rounded-full"
+            className="rounded-full"
           >
-            {busy ? 'Please wait…' : confirmLabel}
-          </Button>
+            {confirmLabel}
+          </AppButton>
         </div>
       </SheetContent>
     </Sheet>
