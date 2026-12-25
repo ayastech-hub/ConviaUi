@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { LoadingState } from '../../../shared/components/LoadingState';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { QRCodeDisplay } from '../../../shared/components/QRCodeDisplay';
@@ -111,28 +112,12 @@ export function RequestLinkScreen({ goBack }: Props) {
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 pb-3">
-        <BackButton onClick={back} />
-
-        <div className="flex-1 min-w-0">
-          <h1
-            className="truncate"
-            style={{
-              color: 'var(--foreground)',
-              fontWeight: 800,
-              fontSize: 17,
-              letterSpacing: -0.2,
-            }}
-          >
-            {title}
-          </h1>
-          {mode === 'hub' && (
-            <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginTop: 1 }}>
-              Get paid from your Convia balance
-            </p>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={title}
+        subtitle={mode === 'hub' ? 'Get paid from your Convia balance' : undefined}
+        leading={<BackButton onClick={back} />}
+        className="pb-3"
+      />
 
       <div className="flex-1 overflow-y-auto">
         <AnimatePresence mode="wait">
