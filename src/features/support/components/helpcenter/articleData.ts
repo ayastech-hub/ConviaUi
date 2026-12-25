@@ -54,10 +54,10 @@ export const allArticles: HelpArticle[] = [
     title: 'Create a Convia account',
     category: 'Account',
     time: '2 min',
-    summary: 'Create an account with email verification or phone verification. Google and Apple sign-in are not offered.',
+    summary: 'Create a Convia account with email verification. Google, Apple, and phone-number sign-in are not offered.',
     steps: [
       'Open Sign up from the auth screen.',
-      'Choose email or phone. Email signup uses an email verification code and a password; phone signup verifies a one-time code.',
+      'Enter your email address, create a strong password, and complete the email verification step.',
       'For email signup, enter your legal name and a strong password. Username is optional.',
       'Agree to the Terms of Service and complete the verification step before the account is created.',
       'After successful registration, you land on Home. Complete KYC when you need features that require verification.',
@@ -70,7 +70,7 @@ export const allArticles: HelpArticle[] = [
     time: '2 min',
     summary: 'Sessions use access + refresh tokens stored on this device.',
     steps: [
-      'For email accounts, use the registered email and password. Phone-only signup and phone sign-in availability depend on the live authentication flow exposed to your account.',
+      'Use the email address and password associated with your Convia account. Phone-number sign-in is not available.',
       'If login fails in the browser, check that the API is reachable and CORS is enabled.',
       'Your session is stored locally; signing out clears it and cached portfolio data.',
       'Use Forgot password only if that recovery flow is enabled for your environment.',
