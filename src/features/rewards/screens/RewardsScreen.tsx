@@ -238,7 +238,7 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
             {loadError}
           </InlineAlert>
         )}
-        {activeTab === 'overview' && (
+        {!loadError && activeTab === 'overview' && (
           <OverviewTab
             points={points ?? 0}
             referredCount={referredCount}
@@ -248,10 +248,10 @@ export function RewardsScreen({ goBack }: RewardsScreenProps) {
             onGoToTasks={() => setActiveTab('tasks')}
           />
         )}
-        {activeTab === 'tasks' && (
+        {!loadError && activeTab === 'tasks' && (
           <TasksTab tasks={tasks} onClaim={(id) => void claimTask(id)} claimingId={claimingId} />
         )}
-        {activeTab === 'badges' && <BadgesTab badges={badges} />}
+        {!loadError && activeTab === 'badges' && <BadgesTab badges={badges} />}
         {!userId && (
           <p className="text-center text-sm mt-6" style={{ color: 'var(--muted-foreground)' }}>
             Sign in to load rewards and referral code.
