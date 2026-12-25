@@ -459,6 +459,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           />
         )}
         {!payCurrency && <FeatureAlert reason="generic" message="Your account country is missing or not supported for local purchases. Complete your profile before buying." />}
+        {limitsLoading && <FeatureAlert reason="generic" message="Loading the current fiat limits for your account country…" />}
         {limitsError && <FeatureAlert reason="generic" message={limitsError} />}
 
       </div>
