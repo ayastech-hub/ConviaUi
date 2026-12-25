@@ -25,6 +25,7 @@ import { WalletFeatureBanner } from '../../../shared/components/WalletFeatureBan
 import { executeSwap, getSwapQuote } from '../../../shared/api/swap';
 import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface SwapScreenProps {
   goBack: () => void;
@@ -410,11 +411,10 @@ setPhase('success');
     <div className="relative flex flex-col min-h-full h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="px-5 pt-1 pb-4 flex items-center justify-center">
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18, letterSpacing: -0.3 }}>
-          {t('swap.title') || 'Swap'}
-        </h2>
-      </div>
+      <PageHeader
+        title={t('swap.title') || 'Swap'}
+        className="px-5 pt-1 pb-4"
+      />
 
       <div className="px-5 mb-2">
         {!registryLoading && cryptoAssets.length === 0 && <EmptyCatalogBanner />}
