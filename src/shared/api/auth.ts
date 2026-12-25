@@ -6,6 +6,7 @@ export async function register(input: {
   password: string;
   username?: string;
   referralCode?: string;
+  signupToken: string;
 }): Promise<RegisterResponse> {
   return api.post<RegisterResponse>('/auth/register', input, { auth: false });
 }
@@ -14,12 +15,13 @@ export async function login(input: {
   email: string;
   password: string;
   deviceId?: string;
+  totpCode?: string;
 }): Promise<LoginResponse> {
   return api.post<LoginResponse>('/auth/login', input, { auth: false });
 }
 
 export async function logout(sessionId: string): Promise<void> {
-  await api.post<void>('/auth/logout', { sessionId }, { auth: false });
+  await api.post<void>('/auth/logout', { sessionId });
 }
 
 export async function sendMagicLink(email: string): Promise<void> {
@@ -27,8 +29,7 @@ export async function sendMagicLink(email: string): Promise<void> {
 }
 
 export async function sendPasswordResetEmail(email: string): Promise<void> {
-  // Backend exposes magic-link / email flows; use magic-link as reset entry until dedicated route is confirmed.
-  await sendMagicLink(email);
+  await api.post('/auth/password/request-reset', { email: email.trim().toLowerCase() }, { auth: false });
 }
 
 /** Derive a valid username (3–24, alphanumeric + underscore) from an email local-part. */
@@ -56,7 +57,7 @@ export function sendEmailOtp(email: string, purpose: 'signup' | 'login' | 'reset
 }
 
 export function verifyEmailOtp(email: string, code: string) {
-  return api.post<{ verified: boolean }>('/auth/email/verify-otp', { email, code }, { auth: false });
+  return api.post<{ verified: boolean; signupToken: string }>('/auth/email/verify-otp', { email, code }, { auth: false });
 }
 
 
