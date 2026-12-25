@@ -1,6 +1,14 @@
-import { motion, AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { Button } from './ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from './ui/sheet';
 
 interface ConfirmSheetProps {
   open: boolean;
@@ -13,14 +21,13 @@ interface ConfirmSheetProps {
   onClose: () => void;
 }
 
-/** Bottom enterprise confirm sheet — replaces window.confirm. */
 export function ConfirmSheet({
   open,
   title,
   body,
   confirmLabel = 'Confirm',
-  cancelLabel = 'Keep',
-  destructive,
+  cancelLabel = 'Cancel',
+  destructive = false,
   onConfirm,
   onClose,
 }: ConfirmSheetProps) {
@@ -42,78 +49,64 @@ export function ConfirmSheet({
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            className="absolute inset-0 z-[80]"
-            style={{ background: 'rgba(0,0,0,0.55)' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => {
-              if (!busy) onClose();
-            }}
-          />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirm-sheet-title"
-            className="absolute left-0 right-0 bottom-0 z-[81] px-5 pt-4 pb-8"
-            style={{
-              background: 'var(--card)',
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              borderTop: '1px solid var(--border)',
-              maxWidth: 480,
-              margin: '0 auto',
-            }}
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          >
-            <div className="w-10 h-1 rounded-full mx-auto mb-5" style={{ background: 'var(--border)' }} />
-            <h3 id="confirm-sheet-title" style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18, textAlign: 'center' }}>{title}</h3>
-            {body && (
-              <div className="mt-2.5 text-center" style={{ color: 'var(--muted-foreground)', fontSize: 14, lineHeight: 1.5 }}>
+    <Sheet
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onClose();
+      }}
+    >
+      <SheetContent
+        side="bottom"
+        className="mx-auto w-full max-w-[480px] rounded-t-[28px] border px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+        onEscapeKeyDown={(event) => {
+          if (busy) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (busy) event.preventDefault();
+        }}
+      >
+        <SheetHeader className="px-0 pt-0 text-center">
+          <SheetTitle className="text-[18px] font-extrabold text-foreground">
+            {title}
+          </SheetTitle>
+          {body && (
+            <SheetDescription asChild>
+              <div className="text-sm leading-relaxed text-muted-foreground">
                 {body}
               </div>
-            )}
-            {error && <p role="alert" className="mt-3 text-center text-sm" style={{ color: 'var(--destructive)' }}>{error}</p>}
-            <div className="grid grid-cols-2 gap-2.5 mt-6">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                disabled={busy}
-                onClick={onClose}
-                className="h-12 rounded-full font-bold text-[14px]"
-                style={{
-                  opacity: busy ? 0.6 : 1,
-                  background: 'var(--muted)',
-                  color: 'var(--foreground)',
-                  border: '1px solid var(--border)',
-                }}
-              >
-                {cancelLabel}
-              </motion.button>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                disabled={busy}
-                onClick={() => void confirm()}
-                className="h-12 rounded-full font-bold text-[14px]"
-                style={{
-                  background: destructive ? 'var(--destructive, #ef4444)' : 'var(--primary)',
-                  color: destructive ? '#fff' : 'var(--primary-foreground)',
-                }}
-              >
-                {busy ? 'Please wait…' : confirmLabel}
-              </motion.button>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+            </SheetDescription>
+          )}
+        </SheetHeader>
+
+        {error && (
+          <p role="alert" aria-live="assertive" className="mt-3 text-center text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <SheetFooter className="mt-5 grid grid-cols-2 gap-2.5 p-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={busy}
+            onClick={onClose}
+            className="h-12 rounded-full"
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            type="button"
+            variant={destructive ? 'destructive' : 'default'}
+            size="lg"
+            disabled={busy}
+            onClick={() => void confirm()}
+            className="h-12 rounded-full"
+          >
+            {busy ? 'Please wait…' : confirmLabel}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
