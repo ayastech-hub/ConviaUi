@@ -148,7 +148,14 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const topLimits = rawLimits?.top;
   const limitsLoaded = Boolean(basicLimits?.items?.length && topLimits?.items?.length);
   const internationalTopRequirements = kyc?.requirements?.top;
-  const internationalTopReady = Array.isArray(internationalTopRequirements) && internationalTopRequirements.length > 0;
+  const supportedInternationalRequirementKeys = ['identity_document', 'proof_of_address', 'selfie', 'legal_name', 'date_of_birth'];
+  const internationalTopReady = Boolean(
+    Array.isArray(internationalTopRequirements) &&
+    internationalTopRequirements.length > 0 &&
+    internationalTopRequirements.every((item) =>
+      item.required === false || Boolean(item.key && supportedInternationalRequirementKeys.includes(item.key)),
+    ),
+  );
 
   const chooseCountry = (code: string) => {
     const selected = countryOptions.find((item) => item.code === code);
@@ -377,7 +384,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
                   <button type="button" onClick={() => setShowCamera(true)} className="w-full h-11 rounded-xl mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: 'var(--foreground)', color: 'var(--background)' }}><UserRound size={16} /> Capture selfie</button>
                 )}
               </div>
-              {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements for this country must be supplied by the backend before an upgrade can be submitted.</div>}
+              {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements must include supported document/verification keys before this UI can safely prepare an upgrade. Unsupported or missing requirements keep the upgrade unavailable.</div>}
               {isInternationalUpgrade && internationalTopReady && (
                 <div className="rounded-xl p-3 mb-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                   <p className="text-xs font-semibold mb-2" style={{ color: 'var(--foreground)' }}>Backend-required Top-tier items</p>
