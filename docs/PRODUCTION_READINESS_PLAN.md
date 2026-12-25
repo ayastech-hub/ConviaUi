@@ -35,7 +35,7 @@ Acceptance: no money or authentication flow can advance to a success state witho
 Status: foundation created; existing screens still require migration.
 
 - [x] Establish neutral monochrome light/dark theme tokens and high-contrast neutral selected-filter treatment.
-- [x] Add shared action button, form field, amount field, search field, filter chip, status badge, inline alert, empty state, loading state, page shell, and page header primitives.
+- [x] Add shared action button, form field, amount field, search field, searchable select, filter chip, status badge, inline alert, empty state, loading state, page shell, and page header primitives.
 - [x] Replace the custom confirmation overlay with the accessible Radix sheet primitive; preserve async busy and failure behavior.
 - [x] Prevent nested interactive elements in shared list rows.
 - [x] Make the toast context fail clearly when its provider is missing; keep one mounted toast host.
@@ -49,6 +49,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate the custom service-payment amount field to `AmountField`.
 - [x] Migrate the profile form-field component to shared `FormField`, `Input`, and `Textarea` primitives.
 - [x] Migrate About, Help Center, Rates, and Notifications page headings to `PageHeader` (including the Notifications selection-action slot).
+- [x] Migrate payout bank selection to the shared searchable select, using only banks returned by the supported-country API.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
 - [ ] Remove legacy duplicates only after all call sites have migrated.
