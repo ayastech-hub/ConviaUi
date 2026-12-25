@@ -102,6 +102,10 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setProductCode(null);
     setSelectedAmount(null);
     setCustomAmount('');
+    setPhoneNumber('');
+    setCustomerRef('');
+    setContactPhone('');
+    setEmail('');
     setMinLocalAmount(null);
     setLiveVariations([]);
     setBillerCurrency('');
@@ -310,7 +314,7 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       return;
     }
     setPrefixMismatch(selectedBillerCode !== suggested.code);
-  }, [phoneNumber, activeService, step, selectedBillerCode, manualNetwork, billersQuery.data]);
+  }, [phoneNumber, activeService, step, selectedBillerCode, manualNetwork, billersQuery.data, country]);
 
   const canPay = () => {
     const providerAvailable = Boolean(billersQuery.data?.billers?.some((b) => String(b.code || b.billerCode || '') === selectedBillerCode));
