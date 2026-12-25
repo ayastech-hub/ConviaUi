@@ -34,10 +34,6 @@ interface ServiceAmountInputProps {
   minLocalAmount?: number | null;
 }
 
-/**
- * Enterprise bill form — structure aligned with top NG fintech UIs.
- * Separate screens per service (no data/airtime tab switch). Live provider plans.
- */
 export function ServiceAmountInput({
   serviceId,
   phoneNumber,
@@ -95,7 +91,6 @@ export function ServiceAmountInput({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Provider header card */}
       <button
         type="button"
         onClick={onChangeProvider}
@@ -112,7 +107,6 @@ export function ServiceAmountInput({
         <ChevronDown size={18} style={{ color: 'var(--muted-foreground)' }} />
       </button>
 
-      {/* Electricity meter type */}
       {needsMeter && (
         <div
           className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl"
@@ -238,7 +232,6 @@ export function ServiceAmountInput({
         />
       )}
 
-      {/* Airtime / electricity amount chips */}
       {(serviceId === 'airtime' || needsMeter) && (
         <div>
           <p style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 14, marginBottom: 12 }}>
