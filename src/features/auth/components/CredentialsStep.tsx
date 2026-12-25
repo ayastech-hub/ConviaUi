@@ -45,7 +45,7 @@ interface CredentialsStepProps {
   onOpenPrivacy?: () => void;
 }
 
-/** Clean enterprise email/password form. */
+/** Email and phone signup entry with password fields only for email accounts. */
 export function CredentialsStep({
   mode,
   signupMethod,
@@ -209,6 +209,12 @@ export function CredentialsStep({
             onCountryChange={setPhoneCountry}
             onE164Change={onPhoneE164}
           />
+        )}
+
+        {isSignup && signupMethod === 'phone' && (
+          <p className="px-1 -mt-1" style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
+            We will text a one-time verification code. You can add your profile details after verifying your number.
+          </p>
         )}
 
         {!isForgot && (!isSignup || signupMethod === 'email') && (
