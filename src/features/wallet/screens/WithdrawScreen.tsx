@@ -110,7 +110,10 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
     if (!selectedAsset) return [] as string[];
     try {
       const keys = chainKeysForSymbol?.(selectedAsset.symbol, 'withdraw') || [];
-      if (keys.length) return keys;
+      const supported = keys.flatMap((key) => {
+        try { return [resolveChain(key).chainKey]; } catch { return []; }
+      });
+      if (supported.length) return supported;
     } catch {
       /* fall */
     }
