@@ -476,7 +476,7 @@ export default function App() {
       case 'portfolio':
         return (
           <motion.div key="portfolio" {...fadeIn} className="absolute inset-0 flex flex-col" style={{ paddingBottom: LAYOUT.bottomNav }}>
-            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} notificationCount={0} />
+            <HomeScreen navigate={navigate} darkMode={darkMode} toggleDark={toggleDark} />
           </motion.div>
         );
       case 'login':
