@@ -259,7 +259,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   };
 
   const handleOtpSubmit = async () => {
-    if (otp.some((d) => !d)) { setError('Please enter all 6 digits'); return; }
+    if (otp.length !== 6 || otp.some((d) => !d)) { setError('Please enter all 6 digits'); return; }
     setError('');
     setLoading(true);
     try {
