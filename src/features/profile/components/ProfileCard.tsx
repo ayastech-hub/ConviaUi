@@ -16,14 +16,6 @@ function countryFlagUrl(code?: string | null) {
   return `https://flagcdn.com/w40/${c}.png`;
 }
 
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 /**
  * Premium identity card — restrained, bank-grade hierarchy.
@@ -50,7 +42,6 @@ export function ProfileCard({ onOpenProfile }: ProfileCardProps) {
   const country = profile?.country;
   const currency = profile?.preferredCurrency;
   const avatarUrl = profile?.avatarUrl || null;
-  const initials = initialsOf(displayName || 'C');
   const flag = countryFlagUrl(country);
 
   const statusLabel = !authenticated
