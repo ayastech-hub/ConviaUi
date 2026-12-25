@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from './ui/input';
 
@@ -19,13 +18,12 @@ export function SearchField({
   disabled = false,
   autoFocus = false,
 }: SearchFieldProps) {
-  const id = useId();
-
   return (
     <div className="relative flex h-12 items-center rounded-2xl border border-border bg-muted/70 px-3 transition-colors focus-within:border-foreground/40 focus-within:bg-card">
       <Search size={17} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+      <label htmlFor="convia-search-field" className="sr-only">{label}</label>
       <Input
-        id={id}
+        id="convia-search-field"
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
