@@ -274,7 +274,7 @@ export function LocalPaymentSheet({
           >
             {(busy || processingPaymentId) && <Loader size={16} className="animate-spin" />}
             {!settlementAvailable ? 'Unavailable' : processingPaymentId ? 'Awaiting confirmation' : submissionUncertain ? 'Check transaction history' : `Confirm ${symbol}`}
-            {!processingPaymentId && !submissionUncertain && fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            {settlementAvailable && !processingPaymentId && !submissionUncertain && fiatAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}
           </button>
         </div>
       </motion.div>
