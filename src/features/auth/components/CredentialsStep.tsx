@@ -213,7 +213,7 @@ export function CredentialsStep({
 
         {isSignup && signupMethod === 'phone' && (
           <p className="px-1 -mt-1" style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
-            We will text a one-time verification code. You can add your profile details after verifying your number.
+            We will text a one-time verification code. Phone-only profile setup and email linking are not available yet.
           </p>
         )}
 
