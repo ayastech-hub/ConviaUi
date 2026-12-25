@@ -71,7 +71,7 @@ export const NG_TIER2_STEPS: KycStepDef[] = [
 
 export function stepsForCountry(code: string | null | undefined, tier2 = false): KycStepDef[] {
   const c = (code || '').toUpperCase();
-  if (c === 'NG') return tier2 ? NG_TIER2_STEPS : NG_TIER1_STEPS;
+  if (c === 'NG') return tier2 ? NG_TIER2_STEPS : KYC_STEPS;
   // Before country chosen, show international path starting with country
   if (!c) {
     return [
