@@ -272,7 +272,8 @@ export default function App() {
     // Do not wait for a full page refresh.
     if (status === 'anonymous') {
       const authScreens = new Set(['login', 'signup', 'forgot-password', 'onboarding']);
-      if (!authScreens.has(current)) {
+      const publicScreens = new Set(['pay']);
+      if (!authScreens.has(current) && !publicScreens.has(current)) {
         markOnboardingSeen();
         navigate('signup');
       }
