@@ -61,6 +61,7 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate Notifications empty state to EmptyState.
 - [x] Remove the hardcoded three-day rewards streak; backend explicitly retires daily-login rewards with HTTP 410.
 - [x] Remove silent empty-list/zero-points fallbacks on Rewards API failures and show a retryable error instead.
+- [x] Migrate reward task claims and overview actions to the shared AppButton.
 - [x] Use shared loading states for reward tasks and achievements; do not show an empty-state message while the initial request is pending.
 - [x] Migrate Settings list rows to the shared ListRow contract and remove an obsolete prop.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
