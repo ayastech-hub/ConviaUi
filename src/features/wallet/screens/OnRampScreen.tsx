@@ -177,8 +177,8 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
 
   const placeOrder = async () => {
     if (!userId || !gates.canOnramp) return;
-    const customerEmail = authEmail || profile?.email || '';
-    if (!customerEmail.includes('@')) {
+    const customerEmail = (authEmail || profile?.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
       setApiError({ message: 'Add an email address to your profile before creating a payment order.' });
       return;
     }
