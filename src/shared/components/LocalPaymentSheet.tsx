@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Loader } from 'lucide-react';
 import { AssetIcon } from './AssetIcon';
@@ -47,9 +47,8 @@ export function LocalPaymentSheet({
   const [submissionUncertain, setSubmissionUncertain] = useState(false);
   const [error, setError] = useState('');
 
-  useMemo(() => {
+  useEffect(() => {
     if (!primary && options[0]) setPrimary(options[0]);
-    return null;
   }, [primary, options]);
 
   const preview = useMemo(
