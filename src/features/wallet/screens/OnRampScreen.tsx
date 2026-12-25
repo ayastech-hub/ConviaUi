@@ -24,7 +24,6 @@ import { BackButton } from '../../../shared/components/BackButton';
 import { localFiatForCountry } from '../../../shared/lib/countryFiat';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { getRate } from '../../../shared/rates/fx';
-import { fetchTransactions } from '../../../shared/api/transactions';
 import { openInlineCardCheckout } from '../../../shared/payments/inlineCheckout';
 
 interface OnRampScreenProps {
@@ -84,6 +83,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
   const [checkingPaid, setCheckingPaid] = useState(false);
   const [cardConfirming, setCardConfirming] = useState(false);
   const [paidToast, setPaidToast] = useState<string | null>(null);
+  const [paymentOutcome, setPaymentOutcome] = useState<'completed' | 'processing'>('processing');
 
   useEffect(() => {
     if (!tokenPreset || !cryptoAssets.length) return;
@@ -227,6 +227,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
               void queryClient.invalidateQueries({ queryKey: queryKeys.notifications(userId) });
             }
             setCardConfirming(false);
+            setPaymentOutcome('completed');
             setStep('done');
             return;
           }
@@ -236,12 +237,14 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
             return;
           }
           if (latest.status === 'RECONCILIATION_REQUIRED') {
-            setApiError({ message: 'Payment is being verified. Balance will update shortly.' });
+            setApiError({ message: 'Payment is being verified. Your wallet will update after confirmation.' });
+            setPaymentOutcome('processing');
             setStep('done');
             return;
           }
         }
-        setApiError({ message: 'Payment still processing. Check history shortly.' });
+        setApiError({ message: 'Payment is still processing. Check your transaction history before starting another purchase.' });
+        setPaymentOutcome('processing');
         setStep('done');
         return;
       }
@@ -316,25 +319,17 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
         const rows = await listDepositRequests(userId);
         const list = Array.isArray(rows) ? rows : [];
         const match =
-          list.find((r) => order?.orderId && r.id === order.orderId) ||
+          list.find((r) => Boolean(order?.orderId) && r.id === order?.orderId) ||
           list.find(
             (r) =>
-              order?.reference &&
-              String(r.externalPaymentRef || '') === String(order.reference),
-          ) ||
-          list.find((r) => {
-            if (!order?.quote?.fiatAmount && !order?.payment?.amount) return false;
-            const want = Number(order?.payment?.amount || order?.quote?.fiatAmount || 0);
-            const got = Number(r.fiatAmount) || 0;
-            const sameAsset =
-              !r.asset || r.asset.toUpperCase() === selectedAsset.symbol.toUpperCase();
-            // same order window: created after this screen session roughly — prefer exact id/ref first
-            return sameAsset && want > 0 && Math.abs(got - want) < 0.01;
-          });
+              Boolean(order?.reference) &&
+              String(r.externalPaymentRef || '') === String(order?.reference),
+          );
 
         if (match && isCreditedStatus(match.status)) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
           void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+          setPaymentOutcome('completed');
           setStep('done');
           return;
         }
@@ -357,47 +352,13 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           if (st.credited || isCreditedStatus(st.status)) {
             void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
             void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+            setPaymentOutcome('completed');
             setStep('done');
             return;
           }
         } catch {
-          /* ignore — route may 404 until backend deploy */
+          /* Status lookup is optional until the backend deploys the route. */
         }
-      }
-
-      // 3) Ledger history fallback
-      try {
-        const hist = await fetchTransactions(userId, { limit: 30 });
-        const items = hist.transactions || [];
-        const expected = Number(order?.quote?.netCrypto || youGet) || 0;
-        const hit = items.find((it) => {
-          const type = String((it as { type?: string; kind?: string }).type || (it as { kind?: string }).kind || '').toLowerCase();
-          const okType =
-            type.includes('onramp') ||
-            type.includes('deposit') ||
-            type.includes('fiat') ||
-            type.includes('credit');
-          const amt = Math.abs(Number((it as { amount?: string }).amount) || 0);
-          const assetOk =
-            !(it as { asset?: string }).asset ||
-            String((it as { asset?: string }).asset).toUpperCase() === selectedAsset.symbol.toUpperCase();
-          const status = String((it as { status?: string }).status || 'confirmed').toLowerCase();
-          return (
-            okType &&
-            assetOk &&
-            status !== 'failed' &&
-            status !== 'pending' &&
-            (expected <= 0 || Math.abs(amt - expected) < expected * 0.08 + 0.001)
-          );
-        });
-        if (hit) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
-          void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
-          setStep('done');
-          return;
-        }
-      } catch {
-        /* ignore */
       }
 
       setPaidToast(
@@ -535,7 +496,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           )}
 
           {step === 'done' && (
-            <OnRampDoneStep youGet={youGet} symbol={selectedAsset.symbol} onDone={goBack} />
+            <OnRampDoneStep youGet={youGet} symbol={selectedAsset.symbol} status={paymentOutcome} onDone={goBack} />
           )}
         </AnimatePresence>
         {quoting && step === 'form' && (
