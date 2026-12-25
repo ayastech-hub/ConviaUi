@@ -24,8 +24,8 @@ export type KycRecord = {
   identityType?: 'nin' | 'bvn' | string;
   nextStep?: { action?: string; requiredIdentityType?: 'nin' | 'bvn' | string };
   requirements?: {
-    basic?: Array<{ key?: string; label: string; type?: string; required?: boolean }>;
-    top?: Array<{ key?: string; label: string; type?: string; required?: boolean }>;
+    basic?: Array<{ key: string; label: string; type?: string; required?: boolean }>;
+    top?: Array<{ key: string; label: string; type?: string; required?: boolean }>;
   };
   limitsByTier?: { basic?: KycTierLimits; top?: KycTierLimits };
   [key: string]: unknown;
