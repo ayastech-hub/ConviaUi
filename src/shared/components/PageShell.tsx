@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from './ui/utils';
 
 interface PageShellProps {
   children: ReactNode;
@@ -17,18 +18,14 @@ export function PageShell({
 }: PageShellProps) {
   return (
     <main
-      className={['flex h-full min-h-0 flex-col bg-background text-foreground', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={cn('flex h-full min-h-0 flex-col bg-background text-foreground', className)}
     >
       <div
-        className={[
+        className={cn(
           'min-h-0 flex-1',
           scrollable ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden',
           contentClassName,
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        )}
       >
         {children}
       </div>
