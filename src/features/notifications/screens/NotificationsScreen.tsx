@@ -475,10 +475,10 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
                         className="min-w-4 h-4 px-1 rounded-full flex items-center justify-center"
                         style={{
                           background: active
-                            ? 'var(--primary)'
+                            ? 'var(--primary-foreground)'
                             : 'var(--card)',
                           color: active
-                            ? 'var(--primary-foreground, #fff)'
+                            ? 'var(--primary)'
                             : 'var(--muted-foreground)',
                           fontSize: 9,
                           fontWeight: 800,
