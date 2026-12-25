@@ -162,17 +162,20 @@ export function SettingsScreen({
     setPrefError(null);
     try {
       const rows = await notifApi.getPreferences(userId);
-      const channels = new Map(rows.map((row) => [row.channel, row.enabled]));
-      const required: PrefChannel[] = ['in_app', 'email', 'sms', 'push'];
-      if (required.some((channel) => typeof channels.get(channel) !== 'boolean')) {
-        throw new Error('incomplete_notification_preferences');
+      if (!Array.isArray(rows)) throw new Error('invalid_notification_preferences');
+      // The backend treats channels without a stored row as enabled.
+      const next: Record<PrefChannel, boolean> = {
+        in_app: true,
+        email: true,
+        sms: true,
+        push: true,
+      };
+      for (const row of rows) {
+        if (['in_app', 'email', 'sms', 'push'].includes(row.channel)) {
+          next[row.channel as PrefChannel] = row.enabled;
+        }
       }
-      setPrefs({
-        in_app: channels.get('in_app') as boolean,
-        email: channels.get('email') as boolean,
-        sms: channels.get('sms') as boolean,
-        push: channels.get('push') as boolean,
-      });
+      setPrefs(next);
       setPrefsLoaded(true);
     } catch {
       setPrefsLoaded(false);
