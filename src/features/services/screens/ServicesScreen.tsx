@@ -131,23 +131,9 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
     setNetworkSheetOpen(false);
     setManualNetwork(false);
     setPrefixMismatch(false);
-    if (id === 'data') {
-      setSelectedBillerCode('mtn-data');
-      setSelectedProvider('MTN Data');
-      setProviderImage(getCachedLogo('mtn-data') || null);
-    } else if (id === 'airtime') {
-      setSelectedBillerCode('mtn');
-      setSelectedProvider('MTN');
-      setProviderImage(getCachedLogo('mtn') || null);
-    } else if (id === 'bills') {
-      setSelectedBillerCode('dstv');
-      setSelectedProvider('DStv');
-      setProviderImage(getCachedLogo('dstv') || null);
-    } else {
-      setSelectedProvider(null);
-      setSelectedBillerCode(null);
-      setProviderImage(null);
-    }
+    setSelectedProvider(null);
+    setSelectedBillerCode(null);
+    setProviderImage(null);
     setStep('detail');
   }, [serviceId]);
 
@@ -174,24 +160,9 @@ export function ServicesScreen({ navigate, goBack, serviceId }: ServicesScreenPr
       setNetworkSheetOpen(false);
       setManualNetwork(false);
       setPrefixMismatch(false);
-      // Defaults so packages load immediately (user can change at top)
-      if (item.id === 'data') {
-        setSelectedBillerCode('mtn-data');
-        setSelectedProvider('MTN Data');
-        setProviderImage(getCachedLogo('mtn-data') || null);
-      } else if (item.id === 'airtime') {
-        setSelectedBillerCode('mtn');
-        setSelectedProvider('MTN');
-        setProviderImage(getCachedLogo('mtn') || null);
-      } else if (item.id === 'bills') {
-        setSelectedBillerCode('dstv');
-        setSelectedProvider('DStv');
-        setProviderImage(getCachedLogo('dstv') || null);
-      } else {
-        setSelectedProvider(null);
-        setSelectedBillerCode(null);
-        setProviderImage(null);
-      }
+      setSelectedProvider(null);
+      setSelectedBillerCode(null);
+      setProviderImage(null);
       setStep('detail');
     } else {
       navigate(item.id as Screen);
