@@ -112,16 +112,20 @@ export function TransactionPinFlow({ userId: userIdProp, onBack, onComplete }: T
     }
   };
 
-  const title = step === 'done'
-    ? 'Transaction PIN updated'
+  const title = step === 'loading'
+    ? 'Transaction PIN'
+    : step === 'done'
+      ? (hasPin ? 'Transaction PIN updated' : 'Transaction PIN set')
     : step === 'current'
       ? 'Confirm current PIN'
       : step === 'confirm'
         ? 'Confirm your new PIN'
         : 'Create transaction PIN';
 
-  const subtitle = step === 'done'
-    ? 'Your PIN has been saved.'
+  const subtitle = step === 'loading'
+    ? 'Verifying your current PIN status…'
+    : step === 'done'
+      ? 'Your PIN has been saved.'
     : step === 'current'
       ? 'Enter your current 6-digit PIN to continue.'
       : step === 'new'
