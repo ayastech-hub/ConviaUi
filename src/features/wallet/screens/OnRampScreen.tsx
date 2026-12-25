@@ -86,8 +86,17 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
   const [paymentOutcome, setPaymentOutcome] = useState<'completed' | 'processing' | 'failed' | 'unknown'>('processing');
 
   useEffect(() => {
+    if (!cryptoAssets.length) {
+      setSelectedAsset(null);
+      return;
+    }
+    const current = cryptoAssets.find((asset) => asset.symbol === selectedAsset?.symbol);
+    setSelectedAsset(current || cryptoAssets.find((asset) => asset.symbol === 'USDT') || cryptoAssets[0]);
+  }, [cryptoAssets]);
+
+  useEffect(() => {
     if (!tokenPreset || !cryptoAssets.length) return;
-    const hit = cryptoAssets.find((a) => a.symbol.toUpperCase() === tokenPreset.toUpperCase());
+    const hit = cryptoAssets.find((asset) => asset.symbol.toUpperCase() === tokenPreset.toUpperCase());
     if (hit && selectedAsset?.symbol !== hit.symbol) setSelectedAsset(hit);
   }, [tokenPreset, cryptoAssets]);
 
@@ -310,13 +319,28 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           || (payRaw.expiryDate as string | undefined),
       };
       setOrder(normalized);
-      setStep('processing');
-      if (!normalized.payment?.accountNumber) {
-        setApiError({
-          message: res.note || 'Could not get a bank account for this payment. Try again or use card.',
-        });
+      const orderStatus = String(normalized.payment?.status || normalized.status || '').toLowerCase();
+      if (['completed', 'credited', 'success', 'confirmed'].includes(orderStatus)) {
+        setPaymentOutcome('completed');
+        setStep('done');
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        return;
       }
-      // Stay on processing with VA until user taps I've paid / webhook credits
+      if (['failed', 'rejected', 'cancelled', 'expired', 'reversed'].includes(orderStatus)) {
+        setPaymentOutcome('failed');
+        setStep('done');
+        return;
+      }
+      if (['pending', 'processing', 'created', 'awaiting_payment', 'pending_funding'].includes(orderStatus)) {
+        setStep('processing');
+        if (!normalized.payment?.accountNumber) {
+          setApiError({ message: res.note || 'Your payment account is still being prepared. Keep this order open and wait for the account details.' });
+        }
+        return;
+      }
+      setPaymentOutcome('unknown');
+      setStep('done');
     } catch (err) {
       if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
         orderIdempotencyRef.current = null;
@@ -412,6 +436,16 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
 
 
 
+  if (!selectedAsset) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center px-6 text-center" style={{ background: 'var(--background)' }}>
+        <PageTop />
+        <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>{assetsLoading ? 'Loading supported assets…' : 'No supported assets are available for buying right now.'}</p>
+        <button type="button" onClick={goBack} className="mt-5 h-11 px-6 rounded-full font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Back</button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
@@ -424,6 +458,9 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
             detail={apiError.code}
           />
         )}
+        {!payCurrency && <FeatureAlert reason="generic" message="Your account country is missing or not supported for local purchases. Complete your profile before buying." />}
+        {limitsError && <FeatureAlert reason="generic" message={limitsError} />}
+
       </div>
 
       <PageHeader
@@ -440,21 +477,21 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
         <AnimatePresence mode="wait">
           {step === 'form' && (
             <OnRampFormStep
-              minFiat={onrampMin}
+              minFiat={onrampMin ?? 0}
               currency={payCurrencyDisplay}
               format={format}
               amount={amount}
-              setAmount={setAmount}
+              setAmount={(value) => { setAmount(value); orderIdempotencyRef.current = null; }}
               amountMode={amountMode}
               setAmountMode={() => {}}
               usdAmount={usdAmount}
               rampAssets={cryptoAssets}
               selectedAsset={selectedAsset}
-              setSelectedAsset={setSelectedAsset}
+              setSelectedAsset={(asset) => { setSelectedAsset(asset); orderIdempotencyRef.current = null; }}
               showTokenDropdown={showTokenDropdown}
               setShowTokenDropdown={setShowTokenDropdown}
               paymentMethod={paymentMethod === 'card' ? 'card' : 'bank'}
-              setPaymentMethod={(m) => setPaymentMethod(m === 'card' ? 'card' : 'bank')}
+              setPaymentMethod={(m) => { setPaymentMethod(m === 'card' ? 'card' : 'bank'); orderIdempotencyRef.current = null; }}
               cards={[]}
               selectedCardId={null}
               setSelectedCardId={() => {}}
