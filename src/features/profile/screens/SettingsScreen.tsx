@@ -37,6 +37,7 @@ import * as notifApi from '../../../shared/api/notifications';
 import * as rewardsApi from '../../../shared/api/rewards';
 import { PageTop } from '../../../shared/components/PageTop';
 import { ListRow } from '../../../shared/components/ListRow';
+import { ListSection } from '../../../shared/components/ListSection';
 
 interface SettingsScreenProps {
   goBack: () => void;
@@ -81,20 +82,12 @@ function SettingRow({
       onClick={onClick}
       trailing={trailing}
       iconSize={20}
-      className={last ? undefined : 'border-b border-border'}
     />
   );
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return (
-    <div
-      className="rounded-2xl overflow-hidden mb-3"
-      style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-    >
-      {children}
-    </div>
-  );
+  return <ListSection className="mb-3">{children}</ListSection>;
 }
 
 export function SettingsScreen({
