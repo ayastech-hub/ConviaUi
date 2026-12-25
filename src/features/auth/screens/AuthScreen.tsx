@@ -14,9 +14,7 @@ import * as authApi from '../../../shared/api/auth';
 import { PageTop } from '../../../shared/components/PageTop';
 import { countryFromIso, type PhoneCountry } from '../components/phoneCountries';
 
-// Native biometric login (`BiometricStep`) intentionally not imported here —
-// see the comment at the top of `../components/BiometricStep.tsx` for why.
-// On web, submitting login credentials goes straight to the success state.
+// Authentication uses email/password login and email or phone OTP signup. Social sign-in is intentionally omitted.
 
 interface AuthScreenProps {
   mode: 'login' | 'signup' | 'forgot-password';
