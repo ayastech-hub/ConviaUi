@@ -63,7 +63,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
   const [error, setError] = useState('');
   const [step, setStep] = useState<Step>('credentials');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [signupToken, setSignupToken] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   const strength = useMemo(() => passwordStrength(password), [password]);
@@ -245,7 +244,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     try {
       const code = otp.join('');
       const verification = await authApi.verifyEmailOtp(email.trim().toLowerCase(), code);
-      setSignupToken(verification.signupToken);
       await completeSignupWithToken(verification.signupToken);
     } catch (err) {
       const msg = err instanceof ApiError ? (err.body.message || err.code) : 'Verification failed';
@@ -354,13 +352,13 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
           )}
           {step === 'mfa' && (
             <OtpStep
+              variant="authenticator"
               destination="your authenticator app"
               otp={otp}
               setOtp={(next) => { setOtp(next); setError(''); }}
               loading={loading}
               error={error}
               onSubmit={handleMfaSubmit}
-              onResend={() => { setOtp(['', '', '', '', '', '']); setError('Enter the current code from your authenticator app.'); }}
             />
           )}
         </AnimatePresence>
