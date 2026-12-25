@@ -857,6 +857,7 @@ function Detail({
   const [copied, setCopied] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
     setReq(initial);
@@ -894,14 +895,15 @@ function Detail({
 
   const doCancel = async () => {
     setCancelling(true);
+    setCancelError('');
 
     try {
       const updated = await cancelRequest(req.id);
 
-      if (updated) {
-        setReq(updated);
-        onUpdate(updated);
-      }
+      setReq(updated);
+      onUpdate(updated);
+    } catch {
+      setCancelError('Could not cancel this invoice. Its status has not been changed. Try again.');
     } finally {
       setCancelling(false);
       setConfirmCancel(false);
@@ -1119,6 +1121,8 @@ function Detail({
           Share
         </motion.button>
       </div>
+
+      {cancelError && <p role="alert" className="mt-3 text-xs" style={{ color: 'var(--destructive)' }}>{cancelError}</p>}
 
       {open && (
         <button
