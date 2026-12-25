@@ -4,6 +4,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { useKycStatus } from '../../../shared/hooks/useKycStatus';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { CurrencyIcon } from '../../../shared/icons/CurrencyIcon';
+import { ConviaAvatar } from '../../../shared/components/ConviaAvatar';
 
 interface ProfileCardProps {
   onOpenProfile?: () => void;
@@ -123,16 +124,7 @@ export function ProfileCard({ onOpenProfile }: ProfileCardProps) {
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (
-                  <span
-                    style={{
-                      color: '#F4F7F6',
-                      fontWeight: 750,
-                      fontSize: 24,
-                      letterSpacing: '-0.05em',
-                    }}
-                  >
-                    {initials}
-                  </span>
+                  <ConviaAvatar size={68} />
                 )}
               </div>
             </div>
