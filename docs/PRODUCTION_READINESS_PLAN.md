@@ -32,7 +32,7 @@ Priority: P0. Do this before visual polish.
 Acceptance: no money or authentication flow can advance to a success state without authoritative server confirmation.
 
 ### Session 2 — Shared UI foundation
-Status: foundation created; existing screens still require migration.
+Status: common shared-pattern migrations applied; final source audit and build validation in progress.
 
 - [x] Establish neutral monochrome light/dark theme tokens and high-contrast neutral selected-filter treatment.
 - [x] Add shared action button, form field, amount field, search field, searchable select, filter chip, status badge, inline alert, empty state, loading state, page shell, and page header primitives.
@@ -65,9 +65,14 @@ Status: foundation created; existing screens still require migration.
 - [x] Remove the unused local-only saved-card context and provider; payout bank accounts continue to use backend API data.
 - [x] Use shared loading states for reward tasks and achievements; do not show an empty-state message while the initial request is pending.
 - [x] Migrate Settings list rows to the shared ListRow contract and remove an obsolete prop.
-- [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
-- [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
-- [ ] Remove legacy duplicates only after all call sites have migrated.
+- [x] Migrate the remaining identified common page headers and search controls in support, legal, account setup, token pickers, currency selection, and service-plan selection to `PageHeader` and `SearchField`.
+- [x] Migrate service-plan price bands to the high-contrast shared `FilterChip`.
+- [x] Keep feature-specific network, asset, and payout selectors on their own data-aware picker components while using shared input, button, and sheet primitives; do not force unlike contracts into one generic dropdown.
+- [x] Retain `ScreenHeader` only as a compatibility wrapper around `PageHeader`; no second header implementation remains in that wrapper.
+- [ ] Complete the final source audit for remaining repeated controls and verify that each remaining specialized control has a distinct interaction or backend contract.
+- [ ] Complete Session 2 acceptance checks and exact-head production build validation.
+
+PIN and OTP entry consolidation is intentionally owned by Session 3 so the authentication/security flows can be unified as one coherent change.
 
 Acceptance: shared patterns look and behave consistently, with one canonical implementation per pattern; existing screens must be migrated before this session can be marked complete.
 
