@@ -11,7 +11,8 @@ interface Props {
   selectedChain: string;
   address: string;
   amount: string;
-  minWithdraw: number;
+  minWithdraw: number | null;
+  minWithdrawLoading: boolean;
   feeQuote: WithdrawQuote | null;
   quoting?: boolean;
   error: string;
@@ -30,6 +31,7 @@ export function WithdrawOnChainForm({
   address,
   amount,
   minWithdraw,
+  minWithdrawLoading,
   feeQuote,
   quoting,
   error,
@@ -47,9 +49,9 @@ export function WithdrawOnChainForm({
   const feeNative = feeQuote ? Number(feeQuote.totalFeeAmountInAsset) || 0 : 0;
   const feeUsd = feeQuote ? Number(feeQuote.totalFeeUsd) || 0 : 0;
   const received = Math.max(0, amt - feeNative);
-  const belowMin = minWithdraw > 0 && amt > 0 && amt < minWithdraw;
+  const belowMin = minWithdraw !== null && minWithdraw > 0 && amt > 0 && amt < minWithdraw;
   const over = amt > bal && amt > 0;
-  const canGo = amt > 0 && !!address.trim() && !!selectedChain && !belowMin && !over && !error;
+  const canGo = amt > 0 && !!address.trim() && !!selectedChain && !minWithdrawLoading && minWithdraw !== null && !belowMin && !over && !error;
 
   const setMax = () => {
     const max = Math.max(0, bal);
@@ -114,7 +116,7 @@ export function WithdrawOnChainForm({
           <input
             value={amount}
             onChange={(e) => onAmountChange(e.target.value.replace(/[^0-9.]/g, ''))}
-            placeholder={minWithdraw > 0 ? `Min. ${minWithdraw}` : 'Amount'}
+            placeholder={minWithdrawLoading ? 'Checking minimum…' : minWithdraw !== null ? `Min. ${minWithdraw}` : 'Minimum unavailable'}
             inputMode="decimal"
             className="flex-1 bg-transparent outline-none tabular-nums"
             style={{ color: 'var(--foreground)', fontSize: 15, fontWeight: 600 }}
@@ -130,6 +132,11 @@ export function WithdrawOnChainForm({
             {bal.toLocaleString(undefined, { maximumFractionDigits: 8 })} {asset.symbol}
           </span>
         </p>
+        {minWithdraw === null && !minWithdrawLoading && (
+          <p style={{ color: 'var(--destructive)', fontSize: 12, marginBottom: 8 }}>
+            Minimum withdrawal could not be verified. Please retry the network selection.
+          </p>
+        )}
         {amt > 0 && belowMin && (
           <p style={{ color: 'var(--destructive)', fontSize: 12, marginBottom: 8 }}>
             Minimum withdrawal is {minWithdraw} {asset.symbol}
