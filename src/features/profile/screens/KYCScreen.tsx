@@ -124,7 +124,6 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   const [selfie, setSelfie] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [notice, setNotice] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const countryOptions = useMemo(() => {
     const live = countries.map((item) => ({ code: item.code.toUpperCase(), name: item.name || item.code }));
@@ -132,11 +131,11 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
   }, [countries]);
 
   useEffect(() => {
-    if (!country && profile?.country) {
-      const code = String(profile.country).toUpperCase();
+    if (!country && (profile?.country || kyc?.countryCode)) {
+      const code = String(profile?.country || kyc?.countryCode).toUpperCase();
       setCountry(countryOptions.find((item) => item.code === code) || { code, name: code });
     }
-  }, [country, countryOptions, profile?.country]);
+  }, [country, countryOptions, profile?.country, kyc?.countryCode]);
 
   const isNigeria = country?.code === 'NG';
   const currentTier = Number(kyc?.currentTier ?? kyc?.tier ?? 0);
@@ -283,7 +282,7 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
                     <button type="button" className="ml-auto text-xs font-semibold" style={{ color: 'var(--foreground)' }} onClick={() => setShowCamera(true)}>Retake</button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => setShowCamera(true)} className="w-full h-11 rounded-xl mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: 'var(--foreground)', color: 'var(--background)' }}><UserRound size={16} /> Start face verification</button>
+                  <button type="button" onClick={() => setShowCamera(true)} className="w-full h-11 rounded-xl mt-3 flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: 'var(--foreground)', color: 'var(--background)' }}><UserRound size={16} /> Capture selfie</button>
                 )}
               </div>
             </>
@@ -291,9 +290,8 @@ export function KYCScreen({ goBack }: { goBack: () => void }) {
 
           {isInternationalUpgrade && !internationalTopReady && <div className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>Top-tier requirements for this country must be supplied by the backend before an upgrade can be submitted.</div>}
           {notice && <div role="status" className="rounded-xl p-3 mb-3 text-xs leading-relaxed" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}>{notice}</div>}
-          <button type="button" disabled={!canContinue || submitting || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId)) || (isInternationalUpgrade && !internationalTopReady)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-            {submitting ? <Loader size={17} className="animate-spin" /> : null}
-            {isPending ? 'Verification in review' : 'Continue'} <ArrowRight size={16} />
+          <button type="button" disabled={!canContinue || isPending || (isUpgradeNigerian && (!requiredUpgradeId || idType !== requiredUpgradeId)) || (isInternationalUpgrade && !internationalTopReady)} onClick={requestVerification} className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            {isPending ? 'Verification in review' : 'Review requirements'} <ArrowRight size={16} />
           </button>
           <p className="text-[11px] text-center mt-3 leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Backend integration is pending. This screen does not transmit or submit identity documents or personal identity numbers yet.</p>
         </div>
