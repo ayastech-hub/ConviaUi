@@ -249,7 +249,7 @@ export function SettingsScreen({
                 <SettingRow
                   icon={KeyRound}
                   label={accountLabel}
-                  sub="Manage security settings, name, and avatar"
+                  sub="Manage your profile details"
                   onClick={() => go('edit-profile')}
                 />
               </Card>
