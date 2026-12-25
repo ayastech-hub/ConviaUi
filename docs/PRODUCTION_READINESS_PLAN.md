@@ -10,8 +10,9 @@ This work is split into five ordered implementation sessions. Each session must 
 ## Product and authentication decisions
 
 - Google and Apple sign-in are intentionally excluded for security reasons. Do not restore them or add placeholder social-auth buttons.
-- Email/password authentication with email OTP is the currently wired signup path.
-- Phone-number signup is not considered implemented merely because phone input state exists. It must remain unavailable until the backend provides and documents a complete phone verification and registration contract.
+- Email signup uses the backend email OTP send/verify routes, followed by account registration.
+- Phone signup uses the backend phone OTP send/verify routes. Successful phone verification returns the session tokens and creates/resolves the user; it does not require a password.
+- Google and Apple remain excluded. Do not add social-auth controls or route them to a fake destination.
 - A successful signup requires a successful OTP verification response. Missing, unavailable, or failing OTP endpoints must fail closed.
 - Never report a payment, withdrawal, swap, bill, or other money movement as successful based on client-side calculations or optimistic state.
 
@@ -72,7 +73,7 @@ The following items were not shown as fully persisted/live in the audited fronte
 
 | Feature | Frontend evidence / current gap | Required backend contract before enabling |
 |---|---|---|
-| Phone-number signup | Phone state exists, but signup currently sends email OTP and registers by email. | Phone OTP send, verify, registration, uniqueness/rate-limit rules, and session issuance. |
+| Phone profile completion | Phone OTP verification creates/resolves the user and issues a session, but the phone verification request does not include profile names or a username. | Let the user complete profile details through the existing profile update contract after signup, or extend the phone verification contract before making those fields mandatory. |
 | Two-factor enrollment | Security UI copy says enrollment is coming soon; switch only changes local React state. | Enrollment, challenge/verify, recovery, disable, and required-step-up contracts. |
 | Biometric unlock preference | Local toggle only; native device authentication and persisted preference are not wired here. | Device-bound biometric capability and server-side session policy; never store biometric secrets in the app. |
 | Login alert preference | Local toggle only. | Read/update preference and notification delivery contract. |
@@ -104,8 +105,9 @@ The address whitelist list/add/remove operations already call the security API m
 - [x] Create an isolated improvement branch.
 - [x] Remove client-side success fallback from local payments.
 - [x] Require successful email OTP verification before signup.
+- [x] Wire phone OTP signup to the existing backend routes and establish the returned session.
 - [x] Remove Google/Apple sign-in UI and its fake navigation handler; these providers remain intentionally excluded.
-- [x] Remove the unimplemented phone-signup input; phone signup remains unavailable until its backend OTP/register contract is ready.
+- [x] Wire phone signup to the existing backend phone OTP send/verify routes; successful verification establishes the session.
 - [x] Remove local-only security toggles and show unsupported controls as unavailable.
 - [x] Remove local-success fallbacks from password changes and session revocation.
 - [x] Keep public invoice preview accessible to signed-out visitors.
