@@ -29,6 +29,7 @@ import { TransactionReceipt } from '../../../shared/components/TransactionReceip
 import { formatTokenAmount } from '../../../shared/utils/formatAmount';
 import { PageTop } from '../../../shared/components/PageTop';
 import { SearchField } from '../../../shared/components/SearchField';
+import { FilterChip as SharedFilterChip } from '../../../shared/components/FilterChip';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
@@ -272,35 +273,19 @@ function FilterChip({
   return (
     <>
       <div className="relative flex-shrink-0">
-        <button
+        <SharedFilterChip
           ref={buttonRef}
-          type="button"
+          selected={open}
           onClick={onToggle}
-          className="flex h-9 items-center gap-1.5 rounded-xl px-3"
-          style={{
-            background: open
-              ? 'var(--liquid-chip-on-bg)'
-              : 'var(--card)',
-            color: open
-              ? 'var(--liquid-chip-on-text)'
-              : 'var(--foreground)',
-            border: open
-              ? '1px solid var(--liquid-pill-border)'
-              : '1px solid var(--border)',
-            fontSize: 12,
-            fontWeight: 650,
-          }}
+          className="h-9 gap-1.5 rounded-xl px-3"
         >
           {label}
           <ChevronDown
             size={14}
-            style={{
-              opacity: 0.65,
-              transform: open ? 'rotate(180deg)' : undefined,
-              transition: 'transform 150ms ease',
-            }}
+            className="text-current opacity-65 transition-transform duration-150"
+            style={{ transform: open ? 'rotate(180deg)' : undefined }}
           />
-        </button>
+        </SharedFilterChip>
       </div>
 
       {menu}
