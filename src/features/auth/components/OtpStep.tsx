@@ -1,7 +1,8 @@
 import { motion } from 'motion/react';
 
 interface OtpStepProps {
-  email: string;
+  destination: string;
+  channel: 'email' | 'phone';
   otp: string[];
   setOtp: (otp: string[]) => void;
   loading: boolean;
@@ -11,16 +12,16 @@ interface OtpStepProps {
 }
 
 /** 6-digit email OTP after credentials on signup. */
-export function OtpStep({ email, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
+export function OtpStep({ destination, channel, otp, setOtp, loading, error, onSubmit, onResend }: OtpStepProps) {
   return (
     <motion.div key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
       <p className="text-center mb-1" style={{ color: 'var(--foreground)', fontWeight: 700, fontSize: 17 }}>
-        Verify your email
+        {channel === 'email' ? 'Verify your email' : 'Verify your phone number'}
       </p>
       <p className="text-center mb-6" style={{ color: 'var(--muted-foreground)', fontSize: 13, lineHeight: 1.45 }}>
         Enter the 6-digit code sent to
         <br />
-        <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{email}</span>
+        <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{destination}</span>
       </p>
 
       <div className="flex justify-center gap-2 mb-4">
@@ -76,7 +77,7 @@ export function OtpStep({ email, otp, setOtp, loading, error, onSubmit, onResend
         className="w-full py-3.5 rounded-full font-bold text-[15px] mb-3"
         style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', opacity: loading ? 0.7 : 1 }}
       >
-        {loading ? 'Verifying…' : 'Verify & create account'}
+        {loading ? 'Verifying…' : 'Verify & continue'}
       </button>
 
       {onResend && (
