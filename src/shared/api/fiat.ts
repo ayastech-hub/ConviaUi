@@ -58,8 +58,13 @@ export function localOnrampOrder(body: {
   method: 'bank_transfer' | 'card' | 'dedicated_account';
   preferredProvider?: 'monnify' | 'flutterwave';
   callbackUrl?: string;
+  idempotencyKey?: string;
 }) {
-  return api.post<LocalOnrampOrder>('/fiat/local/onramp', body, { idempotent: true });
+  const { idempotencyKey, ...payload } = body;
+  return api.post<LocalOnrampOrder>('/fiat/local/onramp', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }
 
 export type LocalOfframpResult = {
@@ -193,7 +198,10 @@ export function createCardPayment(body: {
   callbackUrl?: string;
   idempotencyKey?: string;
 }) {
-  return api.post<PaymentIntent>('/payments/card', body, { idempotent: true });
+  return api.post<PaymentIntent>('/payments/card', body, {
+    idempotent: true,
+    headers: body.idempotencyKey ? { 'Idempotency-Key': body.idempotencyKey } : undefined,
+  });
 }
 
 export function getPayment(id: string) {
