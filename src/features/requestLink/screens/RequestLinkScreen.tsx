@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Link2,
@@ -26,6 +26,8 @@ import { cancelRequest, createRequest, getRequest, listRequests } from '../store
 import { payUrl, type PaymentRequest } from '../types';
 import { ConfirmSheet } from '../../../shared/components/ConfirmSheet';
 import { ExpiryPicker } from '../../../shared/components/ExpiryPicker';
+import { newIdempotencyKey } from '../../../shared/api/client';
+import { ApiError } from '../../../shared/api/types';
 
 type Mode = 'hub' | 'create' | 'detail';
 
@@ -291,18 +293,31 @@ function Mine({
   const { userId } = useAuth();
   const [list, setList] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     setLoading(true);
+    setLoadError('');
 
-    void listRequests(userId || undefined)
+    if (!userId) {
+      setList([]);
+      setLoadError('Sign in to view your invoices.');
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
+
+    void listRequests()
       .then((result) => {
         if (!cancelled) setList(result.slice(0, 12));
       })
       .catch(() => {
-        if (!cancelled) setList([]);
+        if (!cancelled) {
+          setList([]);
+          setLoadError('Could not load your invoices. Try again.');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -311,7 +326,7 @@ function Mine({
     return () => {
       cancelled = true;
     };
-  }, [userId, refreshKey]);
+  }, [userId, refreshKey, retryKey]);
 
   return (
     <section>
@@ -342,6 +357,11 @@ function Mine({
 
       {loading ? (
         <RequestListSkeleton />
+      ) : loadError ? (
+        <div className="rounded-[22px] px-5 py-6 text-center" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+          <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{loadError}</p>
+          <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="mt-3 text-sm font-semibold" style={{ color: 'var(--primary)' }}>Retry</button>
+        </div>
       ) : list.length === 0 ? (
         <EmptyRequests />
       ) : (
@@ -497,20 +517,9 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
   const { assets } = useWalletAssets();
   const { userId } = useAuth();
 
-  const tokens = useMemo(() => {
-    const list = assets.length ? assets : [];
-    const preferred = list.filter(
-      (asset) =>
-        asset.balance > 0 ||
-        ['USDT', 'USDC', 'BTC', 'ETH'].includes(asset.symbol),
-    );
+  const tokens = useMemo(() => assets.filter((asset) => Boolean(asset.symbol)), [assets]);
 
-    return preferred.length
-      ? preferred
-      : [{ symbol: 'USDT', balance: 0 } as any];
-  }, [assets]);
-
-  const [asset, setAsset] = useState(tokens[0]?.symbol || 'USDT');
+  const [asset, setAsset] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -518,18 +527,25 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
   const [customDate, setCustomDate] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const createIdempotencyRef = useRef<string | null>(null);
 
   const n = Number(amount) || 0;
 
   useEffect(() => {
-    if (!asset && tokens[0]?.symbol) {
-      setAsset(tokens[0].symbol);
-    }
+    if (!asset && tokens[0]?.symbol) setAsset(tokens[0].symbol);
   }, [asset, tokens]);
 
-  const selectedToken = tokens.find((token: any) => token.symbol === asset);
+  const selectedToken = tokens.find((token) => token.symbol === asset);
 
   const submit = async () => {
+    if (!userId) {
+      setError('Sign in to create an invoice.');
+      return;
+    }
+    if (!asset || !tokens.some((token) => token.symbol === asset)) {
+      setError('No supported payment asset is available for this account.');
+      return;
+    }
     if (!(n > 0)) {
       setError('Enter an amount greater than zero.');
       return;
@@ -548,16 +564,18 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
     setSubmitting(true);
 
     try {
+      createIdempotencyRef.current ||= newIdempotencyKey();
       const request = await createRequest({
         asset,
         amount: amount.trim(),
         note,
         expiresAt,
-        creatorId: userId || 'local',
+        idempotencyKey: createIdempotencyRef.current,
       });
-
+      createIdempotencyRef.current = null;
       onDone(request.id);
     } catch (e: unknown) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) createIdempotencyRef.current = null;
       const message =
         e &&
         typeof e === 'object' &&
@@ -642,6 +660,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
           <button
             type="button"
             onClick={() => setShowToken((value) => !value)}
+            disabled={!tokens.length}
             className="inline-flex items-center gap-2 mt-3 px-3 py-2 rounded-xl"
             style={{
               background: 'var(--muted)',
@@ -691,12 +710,13 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  {tokens.slice(0, 12).map((token: any) => (
+                  {tokens.slice(0, 12).map((token) => (
                     <button
                       key={token.symbol}
                       type="button"
                       onClick={() => {
                         setAsset(token.symbol);
+                        createIdempotencyRef.current = null;
                         setShowToken(false);
                       }}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left"
@@ -743,7 +763,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
         <Field label="Note">
           <input
             value={note}
-            onChange={(event) => setNote(event.target.value.slice(0, 80))}
+            onChange={(event) => { setNote(event.target.value.slice(0, 80)); createIdempotencyRef.current = null; }}
             placeholder="What is this payment for?"
             className="w-full bg-transparent outline-none"
             style={{
@@ -758,9 +778,10 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
           presets={EXPIRY}
           presetId={expiry}
           customDate={customDate}
-          onPreset={setExpiry}
+          onPreset={(value) => { setExpiry(value); createIdempotencyRef.current = null; }}
           onCustomDate={(date) => {
             setCustomDate(date);
+            createIdempotencyRef.current = null;
             if (date) setExpiry('custom');
           }}
         />
@@ -799,7 +820,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
           type="button"
           whileTap={{ scale: submitting ? 1 : 0.98 }}
           onClick={() => void submit()}
-          disabled={submitting}
+          disabled={submitting || !userId || !tokens.length}
           className="w-full h-[52px] rounded-2xl font-bold text-[14px] flex items-center justify-center gap-2"
           style={{
             background: 'var(--primary)',
