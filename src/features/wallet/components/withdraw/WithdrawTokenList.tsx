@@ -6,6 +6,8 @@ import { AssetIcon } from '../../../../shared/components/AssetIcon';
 import { useCurrency } from '../../../../shared/context/CurrencyContext';
 import { PageTop } from '../../../../shared/components/PageTop';
 import { BackButton } from '../../../../shared/components/BackButton';
+import { PageHeader } from '../../../../shared/components/PageHeader';
+import { SearchField } from '../../../../shared/components/SearchField';
 
 interface WithdrawTokenListProps {
   assets: Asset[];
@@ -36,27 +38,10 @@ export function WithdrawTokenList({ assets, goBack, onSelect }: WithdrawTokenLis
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-3">
-        <BackButton onClick={goBack} />
-        <h1 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 18, flex: 1, textAlign: 'center', marginRight: 40 }}>
-          Select Coin
-        </h1>
-      </div>
+      <PageHeader title="Select Coin" leading={<BackButton onClick={goBack} />} className="mb-3" />
 
       <div className="px-5 mb-3">
-        <div
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-full"
-          style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
-        >
-          <Search size={16} style={{ color: 'var(--muted-foreground)' }} />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search"
-            className="flex-1 bg-transparent outline-none"
-            style={{ color: 'var(--foreground)', fontSize: 14 }}
-          />
-        </div>
+        <SearchField value={q} onChange={setQ} placeholder="Search assets" label="Search assets" />
         <label className="flex items-center gap-2 mt-3 cursor-pointer select-none">
           <input
             type="checkbox"
