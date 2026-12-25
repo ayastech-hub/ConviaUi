@@ -17,9 +17,9 @@ export type PlatformStatus = {
 
 /** Public — no auth. Maintenance + active admin banners. */
 export async function fetchPlatformStatus(): Promise<PlatformStatus> {
-  try {
-    return await api.get<PlatformStatus>('/public/status', { auth: false });
-  } catch {
-    return { maintenance: false, message: null, banners: [] };
+  const status = await api.get<PlatformStatus>('/public/status', { auth: false });
+  if (!status || typeof status.maintenance !== 'boolean') {
+    throw new Error('The platform status response is invalid.');
   }
+  return status;
 }
