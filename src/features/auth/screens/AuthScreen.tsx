@@ -1,5 +1,5 @@
 import { getPendingPay, setPendingPay } from '../../../shared/utils/pendingPay';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ConviaLogo } from '../../../shared/components/ConviaLogo';
 import type { Screen } from '../../../shared/data/mockData';
@@ -107,15 +107,6 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
     return () => clearTimeout(tmr);
   }, [username, mode]);
 
-
-  const finishWithSuccess = (delay: number) => {
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSuccess(true);
-      setTimeout(() => finishAuth(), 400);
-    }, delay);
-  };
 
   const handleSubmit = async () => {
     setError('');
