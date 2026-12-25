@@ -59,6 +59,8 @@ Status: foundation created; existing screens still require migration.
 - [x] Migrate session revocation to ConfirmSheet; failed revocation keeps the confirmation open.
 - [x] Migrate password update actions to AppButton.
 - [x] Migrate Notifications empty state to EmptyState.
+- [x] Remove the hardcoded three-day rewards streak; backend explicitly retires daily-login rewards with HTTP 410.
+- [x] Remove silent empty-list/zero-points fallbacks on Rewards API failures and show a retryable error instead.
 - [x] Migrate Settings list rows to the shared ListRow contract and remove an obsolete prop.
 - [ ] Migrate remaining existing page headers, fields, filters, dropdowns, and list rows to the shared primitives.
 - [ ] Consolidate PIN and OTP entry components with the dedicated Session 3 authentication/security work.
@@ -107,6 +109,7 @@ The following items are not ready for production use. Do not simulate them. Keep
 | Login/transaction event alert preferences | Backend supports channel-level notification preferences, but the UI does not have event-specific login/transaction preference contracts. | Confirm event-specific preference schema before exposing separate toggles. Channel-level preferences remain in Settings. |
 | Local-payment settlement | Backend `/local-payments/settle` currently returns HTTP 503 while the real provider integration is disabled. | Keep the payment sheet unavailable until the provider is connected and the backend route is enabled; never substitute a client-side settlement. |
 | Dollar Vault | Frontend API helpers refer to `/vault/*`, but the current backend route tree has no Vault routes. The old screen showed hardcoded demo balances and activity. | Implement and deploy the Vault balance, quote, execution, and activity routes; until then show an unavailable state and no balances/actions. |
+| Daily login streak rewards | Backend `/rewards/:userId/daily-login` explicitly returns HTTP 410 (`daily_login_removed`). The previous UI displayed a hardcoded three-day streak. | Removed the hardcoded streak and retired client API helper. Do not re-enable unless the backend owner deliberately restores a real streak contract. |
 
 The wallet backend already exposes authenticated wallet address and deposit-info routes; use those server-returned addresses only. The address whitelist list/add/remove operations already call the security API module; retain those server-backed operations. The screen-level enable/enforcement state must be derived from the backend's actual policy contract, not a local toggle. Notification channel preferences also have live backend GET/PUT routes; keep those channel-level settings separate from event-specific security alerts.
 
