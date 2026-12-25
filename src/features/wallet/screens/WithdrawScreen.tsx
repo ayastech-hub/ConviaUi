@@ -85,7 +85,8 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
   const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
   const [feeQuote, setFeeQuote] = useState<WithdrawQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
-  const [minWithdraw, setMinWithdraw] = useState(0);
+  const [minWithdraw, setMinWithdraw] = useState<number | null>(null);
+  const [minWithdrawLoading, setMinWithdrawLoading] = useState(false);
   const [chainFees, setChainFees] = useState<ChainFeeRow[]>([]);
   const [mode, setMode] = useState<'onchain' | 'internal'>('onchain');
   const [showSetPin, setShowSetPin] = useState(false);
@@ -168,21 +169,26 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
   // Live min for selected chain
   useEffect(() => {
     if (!userId || !selectedAsset || !selectedChain) {
-      setMinWithdraw(0);
+      setMinWithdraw(null);
+      setMinWithdrawLoading(false);
       return;
     }
     let cancelled = false;
+    setMinWithdraw(null);
+    setMinWithdrawLoading(true);
     void fetchDepositInfo(userId, selectedAsset.symbol, selectedChain)
       .then((info) => {
-        if (!cancelled) setMinWithdraw(Number(info.minWithdrawal) || 0);
+        if (!cancelled) {
+          const minimum = Number(info.minWithdrawal);
+          setMinWithdraw(Number.isFinite(minimum) && minimum > 0 ? minimum : null);
+          setMinWithdrawLoading(false);
+        }
       })
       .catch(() => {
         if (cancelled) return;
-        const sym = selectedAsset.symbol.toUpperCase();
-        if (sym === 'TON') setMinWithdraw(0.2);
-        else if (['USDT', 'USDC', 'USD'].includes(sym)) setMinWithdraw(3);
-        else if (sym === 'TRX') setMinWithdraw(50);
-        else setMinWithdraw(0);
+        setMinWithdraw(null);
+        setMinWithdrawLoading(false);
+        setError('Could not verify the minimum withdrawal for this network. Try again before continuing.');
       });
     return () => {
       cancelled = true;
@@ -472,6 +478,7 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
           address={address}
           amount={amount}
           minWithdraw={minWithdraw}
+          minWithdrawLoading={minWithdrawLoading}
           feeQuote={feeQuote}
           quoting={quoting}
           error={error}
