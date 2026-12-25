@@ -158,6 +158,18 @@ Return opaque media IDs for submission, not public permanent URLs. Enforce MIME/
 - Enforce tier limits server-side on every affected money route. Returning limits to the UI is informational; it is not enforcement.
 - Apply downgrade, suspension, and review holds consistently across account state and money routes.
 
+## Face capture and liveness challenge
+
+The frontend camera presents a guided sequence before taking one final selfie:
+1. Look straight ahead and center the face in the oval.
+2. Turn the head left and return to center.
+3. Turn the head right and return to center.
+4. Smile naturally and relax.
+
+The current browser implementation records only the final still image. The movement prompts and user confirmations are **guidance only**; they do not detect facial landmarks, prove that a real person moved, detect a replay/deepfake, or establish liveness. Do not label this client-side sequence as a passed liveness check.
+
+Before production KYC submission, the backend must issue or validate a short-lived, single-use challenge through an approved identity/face-verification provider. The provider must verify the challenge response and image/video evidence, perform presentation-attack detection, match the face to the identity record, and return a signed/authoritative result. Prefer a provider-hosted or SDK capture flow when it supplies stronger liveness evidence. The backend must reject stale, replayed, reused, or mismatched challenge references. The UI must keep KYC submission unavailable until this contract is deployed.
+
 ## Frontend rules until backend delivery
 
 - Keep the Nigeria and international journeys visually separate.
