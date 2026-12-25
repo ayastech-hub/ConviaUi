@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Check, XCircle, Home, RotateCcw } from 'lucide-react';
+import { Check, XCircle, Home, RotateCcw, Clock3 } from 'lucide-react';
 
 export interface ServiceSuccessInfo {
   label: string;
@@ -36,7 +36,8 @@ function formatLocal(amount: string, currency: string) {
 }
 
 export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: ServicePaymentSuccessProps) {
-  const ok = info.status === 'completed' || info.status === 'processing';
+  const completed = info.status === 'completed';
+  const processing = info.status === 'processing';
   const title =
     info.status === 'completed'
       ? 'Payment successful'
@@ -53,12 +54,14 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
       <div
         className="w-16 h-16 rounded-full flex items-center justify-center mb-5"
         style={{
-          background: ok ? 'color-mix(in oklab, var(--positive) 18%, transparent)' : 'color-mix(in oklab, var(--destructive) 18%, transparent)',
-          border: `1px solid ${ok ? 'var(--positive)' : 'var(--destructive)'}`,
+          background: completed ? 'color-mix(in oklab, var(--positive) 18%, transparent)' : processing ? 'var(--muted)' : 'color-mix(in oklab, var(--destructive) 18%, transparent)',
+          border: `1px solid ${completed ? 'var(--positive)' : processing ? 'var(--border)' : 'var(--destructive)'}`,
         }}
       >
-        {ok ? (
+        {completed ? (
           <Check size={32} style={{ color: 'var(--positive)' }} strokeWidth={2.5} />
+        ) : processing ? (
+          <Clock3 size={30} style={{ color: 'var(--muted-foreground)' }} strokeWidth={2} />
         ) : (
           <XCircle size={32} style={{ color: 'var(--destructive)' }} strokeWidth={2} />
         )}
@@ -66,9 +69,9 @@ export function ServicePaymentSuccess({ info, onNewPayment, onBackToHome }: Serv
 
       <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, marginBottom: 6 }}>{title}</h2>
       <p style={{ color: 'var(--muted-foreground)', fontSize: 14, textAlign: 'center', marginBottom: 20, maxWidth: 280 }}>
-        {ok
+        {completed || processing
           ? `${info.label} · ${info.provider}`
-          : info.failureReason || 'The provider could not complete this payment. Your balance was not charged or has been refunded.'}
+          : info.failureReason || 'The provider could not complete this payment. Check the transaction status before trying again.'}
       </p>
 
       <div
