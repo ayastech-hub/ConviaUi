@@ -34,6 +34,7 @@ import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { FilterChip } from '../../../shared/components/FilterChip';
 
 interface NotificationsScreenProps {
   goBack: () => void;
@@ -461,25 +462,11 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
                 item.id === 'unread' ? unreadCount : undefined;
 
               return (
-                <button
+                <FilterChip
                   key={item.id}
-                  type="button"
+                  selected={active}
                   onClick={() => setFilter(item.id)}
-                  className="flex-1 min-w-max px-3 py-1.5 rounded-lg"
-                  style={{
-                    background: active ? 'var(--card)' : 'transparent',
-                    color: active
-                      ? 'var(--foreground)'
-                      : 'var(--muted-foreground)',
-                    border: active
-                      ? '1px solid var(--border)'
-                      : '1px solid transparent',
-                    boxShadow: active
-                      ? '0 1px 3px color-mix(in srgb, var(--foreground) 7%, transparent)'
-                      : undefined,
-                    fontSize: 12,
-                    fontWeight: active ? 700 : 600,
-                  }}
+                  className="min-w-max flex-1 rounded-lg px-3 py-1.5"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {item.label}
