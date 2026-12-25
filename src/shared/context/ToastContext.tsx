@@ -197,15 +197,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext);
   if (!ctx) {
-    // Safe no-op when provider missing (tests)
-    const noop = () => {};
-    return {
-      toast: noop,
-      success: noop,
-      error: noop,
-      info: noop,
-      warning: noop,
-    };
+    throw new Error('useToast must be used within ToastProvider.');
   }
   return ctx;
 }
