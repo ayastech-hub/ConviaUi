@@ -85,7 +85,7 @@ export function AuthScreen({ mode, navigate, goBack, switchTab }: AuthScreenProp
 
   // Live username availability
   useEffect(() => {
-    if (mode !== 'signup' || signupMethod !== 'email') return;
+    if (mode !== 'signup') return;
     const u = username.trim().toLowerCase();
     if (!u) {
       setUsernameStatus('idle');
