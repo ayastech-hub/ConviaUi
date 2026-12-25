@@ -22,12 +22,32 @@ export function SecurityMenu({
   const { t } = useLanguage();
   const { userId } = useAuth();
   const [antiPhishing, setAntiPhishing] = useState('');
+  const [antiPhishingLoading, setAntiPhishingLoading] = useState(true);
+  const [antiPhishingError, setAntiPhishingError] = useState(false);
   const [hasPin, setHasPin] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const loadAntiPhishingCode = async () => {
+    if (!userId) {
+      setAntiPhishingLoading(false);
+      setAntiPhishingError(true);
+      return;
+    }
+    setAntiPhishingLoading(true);
+    setAntiPhishingError(false);
+    try {
+      const result = await securityApi.getAntiPhishingCode(userId);
+      setAntiPhishing(result.code);
+    } catch {
+      setAntiPhishingError(true);
+    } finally {
+      setAntiPhishingLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!userId) return;
-    securityApi.getAntiPhishingCode(userId).then((r) => setAntiPhishing(r.code)).catch(() => {});
+    void loadAntiPhishingCode();
     securityApi
       .getTransactionPinStatus(userId)
       .then((s) => setHasPin(Boolean(s.hasPin ?? s.isSet ?? s.set)))
@@ -53,6 +73,14 @@ export function SecurityMenu({
       <div className="flex-1 overflow-y-auto px-5">
         
 
+        {antiPhishingLoading && (
+          <p role="status" className="mb-3" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>Loading anti-phishing code…</p>
+        )}
+        {antiPhishingError && (
+          <button type="button" onClick={() => void loadAntiPhishingCode()} disabled={antiPhishingLoading} className="w-full rounded-xl p-3 mb-3 text-left disabled:opacity-50" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)', fontSize: 12 }}>
+            Could not load your anti-phishing code. Tap to retry.
+          </button>
+        )}
         {antiPhishing ? (
           <button
             type="button"
