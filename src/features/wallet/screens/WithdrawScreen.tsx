@@ -308,13 +308,14 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
         netAmount?: string;
         status?: string;
         withdrawalRequestId?: string;
+        id?: string;
         createdAt?: string;
         updatedAt?: string;
       };
 
       let hash = res.txHash || '';
       let statusLabel: Transaction['status'] = mapWithdrawalStatus(res.status);
-      const requestId = String(res.withdrawalRequestId || '');
+      const requestId = String(res.withdrawalRequestId || res.id || '');
 
       if (requestId && ['pending', 'processing'].includes(statusLabel)) {
         const deadline = Date.now() + 45_000;
@@ -326,7 +327,7 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
             const nextStatus = mapWithdrawalStatus(st.status);
             statusLabel = nextStatus;
             if (['confirmed', 'failed', 'reversed', 'unknown'].includes(nextStatus)) break;
-            if (String(st.status).toLowerCase() === 'needs_ops') break;
+            if (['needs_ops', 'pending_funding'].includes(String(st.status).toLowerCase())) break;
           } catch {
             statusLabel = 'unknown';
             break;
