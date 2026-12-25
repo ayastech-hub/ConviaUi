@@ -1,5 +1,5 @@
 import {
-  Shield, Lock, Smartphone, ChevronRight, Copy, Check,
+  Shield, Bell, Lock, Smartphone, ChevronRight, Copy, Check,
 } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { ListSection } from '../../../shared/components/ListSection';
