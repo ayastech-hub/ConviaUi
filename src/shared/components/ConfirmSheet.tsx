@@ -51,7 +51,9 @@ export function ConfirmSheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={() => {
+              if (!busy) onClose();
+            }}
           />
           <motion.div
             role="dialog"
