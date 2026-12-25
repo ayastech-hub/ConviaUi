@@ -140,11 +140,6 @@ export function EnterPinFullScreen({
         onChange={(next) => {
           setPin(next);
           setLocalError(null);
-          const j = next.join('');
-          if (/^\d{6}$/.test(j)) {
-            // slight delay so last digit paints before network
-            setTimeout(() => trySubmit(j), 80);
-          }
         }}
         error={showError || undefined}
         length={6}
