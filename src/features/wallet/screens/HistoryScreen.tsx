@@ -30,6 +30,7 @@ import { formatTokenAmount } from '../../../shared/utils/formatAmount';
 import { PageTop } from '../../../shared/components/PageTop';
 import { SearchField } from '../../../shared/components/SearchField';
 import { EmptyState } from '../../../shared/components/EmptyState';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { useTransactions } from '../../../shared/hooks/useTransactions';
 import {
@@ -974,29 +975,20 @@ export function HistoryScreen({ goBack }: Props) {
     >
       <PageTop />
 
-      <div className="px-5 pb-3 pt-0.5">
-        <div className="flex items-center gap-3">
-          <BackButton onClick={goBack} />
-
-          <h1
-            style={{
-              color: 'var(--foreground)',
-              fontWeight: 800,
-              fontSize: 20,
-              letterSpacing: -0.45,
-            }}
-          >
-            Transactions
-          </h1>
-
-          {isFetching && (
+      <PageHeader
+        title="Transactions"
+        leading={<BackButton onClick={goBack} />}
+        trailing={
+          isFetching ? (
             <span
-              className="ml-auto h-1.5 w-1.5 animate-pulse rounded-full"
-              style={{ background: 'var(--primary)' }}
+              className="size-1.5 animate-pulse rounded-full bg-primary"
+              role="status"
+              aria-label="Updating transactions"
             />
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+        className="px-5 pb-3 pt-0.5"
+      />
 
       <div className="px-5 pb-2.5">
         <SearchField
