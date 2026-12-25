@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Loader } from 'lucide-react';
 import { AssetIcon } from './AssetIcon';
@@ -6,6 +6,7 @@ import { useWalletAssets } from '../hooks/useWalletAssets';
 import { useCurrency } from '../context/CurrencyContext';
 import { buildClientQuote, fiatPerAsset, formatCrypto } from '../payments/localPaymentQuote';
 import * as localPayApi from '../api/localPayments';
+import { newIdempotencyKey } from '../api/client';
 
 type Props = {
   fiatAmount: number;
@@ -16,8 +17,6 @@ type Props = {
   onCancel: () => void;
   settlementAvailable?: boolean;
 };
-
-const PREFERRED = ['USDT', 'USDC', 'ETH', 'BTC'];
 
 export function LocalPaymentSheet({
   fiatAmount,
@@ -38,17 +37,20 @@ export function LocalPaymentSheet({
     return m;
   }, [assets]);
 
-  const options = useMemo(() => {
-    const syms = new Set([...PREFERRED, ...assets.map((a) => a.symbol.toUpperCase())]);
-    return [...syms];
-  }, [assets]);
+  const options = useMemo(() => [...new Set(assets.map((asset) => asset.symbol.toUpperCase()))], [assets]);
 
-  const [primary, setPrimary] = useState(() => options.find((s) => (balances[s] ?? 0) > 0) || 'USDT');
+  const [primary, setPrimary] = useState(() => options.find((symbol) => (balances[symbol] ?? 0) > 0) || options[0] || '');
+  const settlementIdempotencyRef = useRef<string | null>(null);
   const [fallbacks, setFallbacks] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [processingPaymentId, setProcessingPaymentId] = useState('');
   const [submissionUncertain, setSubmissionUncertain] = useState(false);
   const [error, setError] = useState('');
+
+  useMemo(() => {
+    if (!primary && options[0]) setPrimary(options[0]);
+    return null;
+  }, [primary, options]);
 
   const preview = useMemo(
     () =>
@@ -73,6 +75,10 @@ export function LocalPaymentSheet({
       setError('Local payments are unavailable until a live payment provider is connected.');
       return;
     }
+    if (!primary) {
+      setError('No supported wallet assets are available for this payment.');
+      return;
+    }
     if (preview.shortfallFiat > 0.01) {
       setError(`Need ${symbol}${preview.shortfallFiat.toFixed(2)} more — enable a fallback or top up.`);
       return;
@@ -94,10 +100,12 @@ export function LocalPaymentSheet({
       });
 
       settlementStarted = true;
+      settlementIdempotencyRef.current ||= newIdempotencyKey();
       const result = await localPayApi.settleLocalPayment({
         quoteId: quote.quoteId,
         confirmFiatAmount: quote.fiatAmount,
         confirmFiatCurrency: quote.fiatCurrency,
+        idempotencyKey: settlementIdempotencyRef.current,
       });
 
       if (result.status === 'settled') {
@@ -106,6 +114,7 @@ export function LocalPaymentSheet({
           legs: result.legs.map((l) => ({ asset: l.asset, cryptoAmount: l.cryptoAmount })),
         });
       } else {
+        setSubmissionUncertain(true);
         setProcessingPaymentId(result.paymentId);
         setError(`Payment submitted and is awaiting provider confirmation. Do not submit it again. Reference: ${result.paymentId}`);
       }
@@ -120,6 +129,31 @@ export function LocalPaymentSheet({
       setBusy(false);
     }
   };
+
+  if (!settlementAvailable) {
+    return (
+      <div className="fixed inset-0 z-[90] flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.55)' }} onClick={onCancel}>
+        <div className="w-full max-w-[440px] rounded-t-[28px] p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }} onClick={(event) => event.stopPropagation()}>
+          <div className="w-10 h-1 rounded-full mx-auto mb-5" style={{ background: 'var(--border)' }} />
+          <p className="font-bold text-base" style={{ color: 'var(--foreground)' }}>Local payments unavailable</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>Local payment settlement is disabled until the backend payment provider and settlement reconciliation are enabled. No wallet balance will be debited.</p>
+          <button type="button" onClick={onCancel} className="w-full h-11 rounded-full mt-5 font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Close</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!options.length) {
+    return (
+      <div className="fixed inset-0 z-[90] flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.55)' }} onClick={onCancel}>
+        <div className="w-full max-w-[440px] rounded-t-[28px] p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }} onClick={(event) => event.stopPropagation()}>
+          <p className="font-bold text-base" style={{ color: 'var(--foreground)' }}>No supported wallet assets</p>
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted-foreground)' }}>Your wallet does not currently have an asset supported for this payment.</p>
+          <button type="button" onClick={onCancel} className="w-full h-11 rounded-full mt-5 font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Close</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
