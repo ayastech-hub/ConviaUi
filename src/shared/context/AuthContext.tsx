@@ -28,13 +28,14 @@ type AuthContextValue = {
   email: string | null;
   username: string | null;
   displayName: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, totpCode?: string) => Promise<void>;
   register: (
     email: string,
     password: string,
     names: { firstName: string; lastName: string; middleName?: string },
     username?: string,
-    referralCode?: string,
+    referralCode: string | undefined,
+    signupToken: string,
   ) => Promise<void>;
   logout: () => Promise<void>;
   setSession: (s: SessionTokens | null) => void;
@@ -107,12 +108,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session?.userId]);
 
     const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, totpCode?: string) => {
       const deviceId =
         typeof localStorage !== 'undefined'
           ? localStorage.getItem('convia.deviceId') || undefined
           : undefined;
-      const res = await authApi.login({ email, password, deviceId });
+      const res = await authApi.login({ email, password, deviceId, ...(totpCode ? { totpCode } : {}) });
       setSession({
         accessToken: res.accessToken,
         refreshToken: res.refreshToken,
@@ -134,7 +135,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       names: { firstName: string; lastName: string; middleName?: string },
       username?: string,
-      referralCode?: string,
+      referralCode: string | undefined,
+      signupToken: string,
     ) => {
       const payload: {
         email: string;
@@ -144,11 +146,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         middleName?: string;
         username?: string;
         referralCode?: string;
+        signupToken: string;
       } = {
         email,
         password,
         firstName: names.firstName.trim(),
         lastName: names.lastName.trim(),
+        signupToken,
       };
       if (names.middleName?.trim()) payload.middleName = names.middleName.trim();
       if (username && username.trim().length >= 3) {
