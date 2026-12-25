@@ -1,17 +1,9 @@
 import { motion } from 'motion/react';
-import { PhoneCountryField } from './PhoneCountryField';
 import { Mail, Lock, Eye, EyeOff, Check, ArrowRight, Loader, AlertCircle, User } from 'lucide-react';
 import type { PasswordStrength } from './passwordStrength';
 
 interface CredentialsStepProps {
   mode: 'login' | 'signup' | 'forgot-password';
-  signupMethod: 'email' | 'phone';
-  setSignupMethod: (method: 'email' | 'phone') => void;
-  phoneNational: string;
-  setPhoneNational: (value: string) => void;
-  phoneCountry: import('./phoneCountries').PhoneCountry;
-  setPhoneCountry: (country: import('./phoneCountries').PhoneCountry) => void;
-  onPhoneE164: (value: string) => void;
   email: string;
   setEmail: (v: string) => void;
   firstName?: string;
@@ -45,16 +37,9 @@ interface CredentialsStepProps {
   onOpenPrivacy?: () => void;
 }
 
-/** Email and phone signup entry with password fields only for email accounts. */
+/** Email-only account credentials and signup form. */
 export function CredentialsStep({
   mode,
-  signupMethod,
-  setSignupMethod,
-  phoneNational,
-  setPhoneNational,
-  phoneCountry,
-  setPhoneCountry,
-  onPhoneE164,
   email,
   setEmail,
   firstName = '',
@@ -99,31 +84,8 @@ export function CredentialsStep({
       transition={{ duration: 0.22 }}
       className="flex flex-col flex-1 min-w-0 w-full"
     >
-      {isSignup && (
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl mb-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-          {(['email', 'phone'] as const).map((method) => {
-            const selected = signupMethod === method;
-            return (
-              <button
-                key={method}
-                type="button"
-                onClick={() => setSignupMethod(method)}
-                className="h-10 rounded-xl text-[13px] font-semibold"
-                style={{
-                  background: selected ? 'var(--card)' : 'transparent',
-                  color: selected ? 'var(--foreground)' : 'var(--muted-foreground)',
-                  border: selected ? '1px solid var(--border)' : '1px solid transparent',
-                }}
-              >
-                {method === 'email' ? 'Email' : 'Phone number'}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       <div className="flex flex-col gap-3.5">
-        {(!isSignup || signupMethod === 'email') && (
+        {(
           <Field
             icon={<Mail size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type="email"
@@ -134,7 +96,7 @@ export function CredentialsStep({
           />
         )}
 
-        {isSignup && signupMethod === 'email' && emailStatus !== 'idle' && (
+        {isSignup && emailStatus !== 'idle' && (
           <p className="px-1 -mt-2" style={{ fontSize: 12, fontWeight: 600, color:
             emailStatus === 'available' ? 'var(--positive)' :
             emailStatus === 'checking' ? 'var(--muted-foreground)' :
@@ -201,23 +163,8 @@ export function CredentialsStep({
           </p>
         )}
 
-        {isSignup && signupMethod === 'phone' && (
-          <PhoneCountryField
-            national={phoneNational}
-            onNationalChange={setPhoneNational}
-            country={phoneCountry}
-            onCountryChange={setPhoneCountry}
-            onE164Change={onPhoneE164}
-          />
-        )}
 
-        {isSignup && signupMethod === 'phone' && (
-          <p className="px-1 -mt-1" style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
-            We will text a one-time verification code. Phone-only profile setup and email linking are not available yet.
-          </p>
-        )}
-
-        {!isForgot && (!isSignup || signupMethod === 'email') && (
+        {!isForgot && (
           <Field
             icon={<Lock size={17} style={{ color: 'var(--muted-foreground)' }} />}
             type={showPassword ? 'text' : 'password'}
@@ -352,7 +299,7 @@ export function CredentialsStep({
           <Loader size={18} className="animate-spin" />
         ) : (
           <>
-            {isForgot ? 'Send reset link' : isSignup && signupMethod === 'phone' ? 'Send verification code' : isSignup ? 'Create account' : 'Sign in'}
+            {isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
             <ArrowRight size={17} />
           </>
         )}
