@@ -258,7 +258,7 @@ export function SettingsScreen({
 
               {/* Security */}
               <Card>
-                <SettingRow icon={Shield} label="Security" onClick={() => go('security')} last />
+                <SettingRow icon={Shield} label="Security" onClick={() => go('security')} />
               </Card>
 
               {/* Main group — Convia features */}
@@ -297,7 +297,6 @@ export function SettingsScreen({
                   label="Referral"
                   sub={refCode ? `Code ${refCode}` : 'Invite friends'}
                   onClick={() => setShowReferral(true)}
-                  last
                 />
               </Card>
 
@@ -305,7 +304,7 @@ export function SettingsScreen({
               <Card>
                 <SettingRow icon={Info} label="About Convia" onClick={() => go('about')} />
                 <SettingRow icon={FileText} label="Privacy policy" onClick={() => go('privacy')} />
-                <SettingRow icon={FileText} label="Terms of service" onClick={() => go('terms')} last />
+                <SettingRow icon={FileText} label="Terms of service" onClick={() => go('terms')} />
               </Card>
 
               {/* Help row */}
@@ -399,7 +398,6 @@ export function SettingsScreen({
                   trailing={
                     <ToggleSwitch checked={prefs.sms} onChange={() => void setChannel('sms', !prefs.sms)} />
                   }
-                  last
                 />
               </Card>
             </motion.div>
@@ -464,7 +462,6 @@ export function SettingsScreen({
                   label="Hide balances"
                   sub="On home and account"
                   trailing={<ToggleSwitch checked={hideBalance} onChange={toggleHideBalance} />}
-                  last
                 />
               </Card>
             </motion.div>
