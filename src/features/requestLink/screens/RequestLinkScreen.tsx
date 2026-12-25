@@ -1295,6 +1295,7 @@ function DetailMeta({
 
 function StatusBadge({ status }: { status: string }) {
   const active = status === 'open';
+  const processing = status === 'processing';
 
   return (
     <span
@@ -1305,7 +1306,7 @@ function StatusBadge({ status }: { status: string }) {
           : 'var(--muted)',
         color: active
           ? 'var(--primary)'
-          : 'var(--muted-foreground)',
+          : processing ? 'var(--warning)' : 'var(--muted-foreground)',
         fontSize: 10,
         fontWeight: 750,
         border: '1px solid var(--border)',
@@ -1316,7 +1317,7 @@ function StatusBadge({ status }: { status: string }) {
         style={{
           background: active
             ? 'var(--primary)'
-            : 'var(--muted-foreground)',
+            : processing ? 'var(--warning)' : 'var(--muted-foreground)',
         }}
       />
       {statusLabel(status)}
@@ -1332,7 +1333,7 @@ function StatusDot({ status }: { status: string }) {
         background:
           status === 'open'
             ? 'var(--primary)'
-            : 'var(--muted-foreground)',
+            : status === 'processing' ? 'var(--warning)' : 'var(--muted-foreground)',
       }}
     />
   );
@@ -1373,10 +1374,12 @@ function Field({
 
 function statusLabel(status: string) {
   if (status === 'open') return 'Awaiting payment';
+  if (status === 'processing') return 'Payment processing';
   if (status === 'paid') return 'Paid';
   if (status === 'cancelled') return 'Cancelled';
   if (status === 'expired') return 'Expired';
-  return status;
+  if (status === 'unknown') return 'Status unknown';
+  return 'Unavailable';
 }
 
 function formatExpiry(value: string) {
