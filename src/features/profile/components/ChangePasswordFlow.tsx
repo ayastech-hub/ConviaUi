@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { CheckCircle2, Lock, Eye, EyeOff } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -6,6 +6,8 @@ import { api } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
 import { AppButton } from '../../../shared/components/AppButton';
+import { FormField } from '../../../shared/components/FormField';
+import { Input } from '../../../shared/components/ui/input';
 
 interface Props {
   onBack: () => void;
@@ -121,25 +123,20 @@ function Field({
   show: boolean;
   hint?: string;
 }) {
+  const id = useId();
+
   return (
     <div className="mb-4">
-      <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>{label}</p>
-      <input
-        type={show ? 'text' : 'password'}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full h-12 px-4 rounded-2xl outline-none"
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          color: 'var(--foreground)',
-          fontSize: 15,
-          fontWeight: 500,
-        }}
-      />
-      {hint && (
-        <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginTop: 6 }}>{hint}</p>
-      )}
+      <FormField label={label} htmlFor={id} hint={hint}>
+        <Input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete="current-password"
+          className="h-12 rounded-2xl bg-card px-4 text-[15px] font-medium"
+        />
+      </FormField>
     </div>
   );
 }
