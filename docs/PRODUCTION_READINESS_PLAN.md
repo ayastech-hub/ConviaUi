@@ -148,6 +148,7 @@ The wallet backend already exposes authenticated wallet address and deposit-info
 - [x] Keep public invoice preview accessible to signed-out visitors.
 - [x] Make OTP paste, confirmation dialogs, alerts, and PIN submission safer.
 - [x] Fail closed on country/account feature gates: show a loading state while policy is fetched and block access with an unavailable message if no policy can be verified; never render the protected screen during the check.
+- [x] Remove hardcoded withdrawal minimum fallbacks; require a verified backend minimum and a current network fee quote before allowing the on-chain withdrawal flow to continue.
 - [ ] Complete the full source-level audit for any remaining mock/demo UI and executable mock fallbacks. Initial repository path audit confirms there are no mock/MSW directories, no runtime mock-mode helper, no mock environment flags, and no demo credentials in README. The only remaining path containing `mock` is the legacy-named `src/shared/data/mockData.ts`, which has been inspected and contains domain types only. Continue reviewing feature-level fallback branches before marking this complete.
 - [ ] Complete Session 1 acceptance checks.
 - [ ] Complete Session 2 migrations and acceptance checks.
