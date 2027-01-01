@@ -105,7 +105,7 @@ export function DepositChainPicker({ open, symbol, chains, selected, onSelect, o
                       )}
                     </div>
                     <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 2 }}>
-                      Deposit Completion: {row.confirmations} confirmation(s)
+                      Deposit Completion: {row.confirmations > 0 ? `${row.confirmations} confirmation(s)` : '—'}
                     </p>
                     <p style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
                       Min. Deposit Amount: {row.minDeposit > 0 ? row.minDeposit : '—'} {symbol}

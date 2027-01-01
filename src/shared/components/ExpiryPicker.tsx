@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, X } from 'lucide-react';
+import { FilterChip } from './FilterChip';
 
 export type ExpiryPreset = { id: string; label: string; ms: number };
 
@@ -12,7 +13,6 @@ interface ExpiryPickerProps {
   label?: string;
 }
 
-/** Enterprise expiry control — preset chips + polished date field. */
 export function ExpiryPicker({
   presets,
   presetId,
@@ -23,99 +23,87 @@ export function ExpiryPicker({
 }: ExpiryPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const min = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const usingCustom = !!customDate;
+  const usingCustom = Boolean(customDate);
 
   const display = usingCustom
     ? formatDisplay(customDate)
-    : presets.find((p) => p.id === presetId)?.label || presetId;
+    : presets.find((preset) => preset.id === presetId)?.label || presetId;
+
+  const openPicker = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') input.showPicker();
+    else input.click();
+  };
 
   return (
-    <div>
-      <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>{label}</p>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-xs font-semibold text-muted-foreground">{label}</legend>
 
-      <div className="flex gap-2 mb-2.5">
-        {presets.map((o) => {
-          const on = presetId === o.id && !usingCustom;
-          return (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => {
-                onPreset(o.id);
-                onCustomDate('');
-              }}
-              className="flex-1 h-10 rounded-full text-[12px] font-bold"
-              style={{
-                background: on ? 'var(--liquid-chip-on-bg)' : 'var(--liquid-chip-off-bg)',
-                color: on ? 'var(--liquid-chip-on-text)' : 'var(--liquid-chip-off-text)',
-                border: on ? '1.5px solid var(--liquid-chip-on-border)' : '1px solid var(--liquid-chip-off-border)',
-                boxShadow: on ? 'var(--liquid-chip-on-shadow)' : 'none',
-                backdropFilter: on ? 'blur(16px)' : undefined,
-                WebkitBackdropFilter: on ? 'blur(16px)' : undefined,
-              }}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <button
-        type="button"
-        onClick={() => inputRef.current?.showPicker?.() ?? inputRef.current?.click()}
-        className="w-full flex items-center gap-3 px-3.5 h-12 rounded-2xl text-left"
-        style={{
-          background: usingCustom ? 'var(--card)' : 'var(--muted)',
-          border: usingCustom
-            ? '1.5px solid color-mix(in oklab, var(--primary) 45%, var(--border))'
-            : '1px solid var(--border)',
-        }}
-      >
-        <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{
-            background: usingCustom
-              ? 'color-mix(in oklab, var(--primary) 16%, transparent)'
-              : 'var(--card)',
-            border: '1px solid var(--border)',
-          }}
-        >
-          <Calendar size={16} style={{ color: usingCustom ? 'var(--primary)' : 'var(--muted-foreground)' }} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600 }}>
-            {usingCustom ? 'Custom date' : 'Or pick a date'}
-          </p>
-          <p style={{ color: 'var(--foreground)', fontSize: 14, fontWeight: 650 }}>
-            {usingCustom ? display : 'Choose calendar date'}
-          </p>
-        </div>
-        {usingCustom && (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
+      <div className="mb-3 flex gap-2">
+        {presets.map((preset) => (
+          <FilterChip
+            key={preset.id}
+            selected={presetId === preset.id && !usingCustom}
+            onClick={() => {
+              onPreset(preset.id);
               onCustomDate('');
             }}
-            style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, padding: '4px 8px' }}
+            className="flex-1"
           >
-            Clear
-          </span>
-        )}
-        <input
-          ref={inputRef}
-          type="date"
-          min={min}
-          value={customDate}
-          onChange={(e) => {
-            if (e.target.value) onCustomDate(e.target.value);
+            {preset.label}
+          </FilterChip>
+        ))}
+      </div>
+
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={openPicker}
+          className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl border px-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          style={{
+            background: usingCustom ? 'var(--card)' : 'var(--muted)',
+            borderColor: usingCustom ? 'var(--foreground)' : 'var(--border)',
           }}
-          className="sr-only"
-          aria-label="Pick expiry date"
-        />
-      </button>
-    </div>
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-background">
+            <Calendar size={16} className="text-muted-foreground" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold text-muted-foreground">
+              {usingCustom ? 'Custom date' : 'Or pick a date'}
+            </span>
+            <span className="block truncate text-sm font-semibold text-foreground">
+              {usingCustom ? display : 'Choose calendar date'}
+            </span>
+          </span>
+        </button>
+
+        {usingCustom && (
+          <button
+            type="button"
+            onClick={() => onCustomDate('')}
+            aria-label="Clear custom expiry date"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <input
+        ref={inputRef}
+        type="date"
+        min={min}
+        value={customDate}
+        onChange={(event) => {
+          if (event.target.value) onCustomDate(event.target.value);
+        }}
+        className="sr-only"
+        aria-label="Pick expiry date"
+        tabIndex={-1}
+      />
+    </fieldset>
   );
 }
 

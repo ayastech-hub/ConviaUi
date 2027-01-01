@@ -40,9 +40,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   {
     title: 'Finance',
     items: [
-      { id: 'vault', label: 'Dollar Vault', icon: Shield },
       { id: 'onramp', label: 'Buy', icon: CreditCard },
-      { id: 'offramp', label: 'Sell', icon: Landmark },
+      { id: 'offramp', label: 'Cash', icon: Landmark },
       { id: 'send', label: 'Send', icon: ArrowUpRight },
       { id: 'swap', label: 'Swap', icon: RefreshCw },
     ],

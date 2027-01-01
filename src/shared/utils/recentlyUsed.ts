@@ -13,7 +13,7 @@ export type RecentEntry = {
 const LABELS: Partial<Record<Screen, string>> = {
   rewards: 'Rewards',
   onramp: 'Buy crypto',
-  offramp: 'Sell crypto',
+  offramp: 'Cash out',
   deposit: 'Deposit',
   withdraw: 'Withdraw',
   send: 'Send',
@@ -33,7 +33,6 @@ const LABELS: Partial<Record<Screen, string>> = {
   kyc: 'KYC',
   security: 'Security',
   notifications: 'Notifications',
-  'payment-methods': 'Banks',
   'support-center': 'Support',
   profile: 'Account',
   settings: 'Settings',

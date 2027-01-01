@@ -1,5 +1,4 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { motion } from 'motion/react';
 import { X, Camera, Loader, RefreshCw, Check, Image as ImageIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
@@ -11,6 +10,8 @@ interface CameraCaptureProps {
   guideShape?: 'rect' | 'oval';
   /** environment = document, user = selfie */
   facingMode?: 'user' | 'environment';
+  /** Guided movement prompts; these are not a biometric liveness verdict. */
+  livenessGuide?: boolean;
 }
 
 /**
@@ -23,6 +24,7 @@ export function CameraCapture({
   subtitle = 'Position within the frame',
   guideShape = 'rect',
   facingMode = 'environment',
+  livenessGuide = false,
 }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,6 +33,14 @@ export function CameraCapture({
   const [captured, setCaptured] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [ready, setReady] = useState(false);
+  const [challengeStep, setChallengeStep] = useState(0);
+  const challenges = [
+    { title: 'Look straight ahead', detail: 'Center your face inside the oval and look directly at the camera.' },
+    { title: 'Turn your head left', detail: 'Slowly turn your face to your left, then return to the center.' },
+    { title: 'Turn your head right', detail: 'Slowly turn your face to your right, then return to the center.' },
+    { title: 'Smile naturally', detail: 'Give a gentle, natural smile, then relax your face.' },
+  ];
+  const challengeComplete = !livenessGuide || challengeStep >= challenges.length;
 
   useEffect(() => {
     let mounted = true;
@@ -200,18 +210,33 @@ export function CameraCapture({
                 </div>
               )}
             </div>
-            <div className="px-5 py-5 pb-[max(24px,env(safe-area-inset-bottom))] flex flex-col items-center gap-3">
-              <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }} className="flex items-center gap-1">
-                <ImageIcon size={12} /> Hold steady · good light
-              </p>
+            <div className="px-5 py-4 pb-[max(24px,env(safe-area-inset-bottom))] flex flex-col items-center gap-3">
+              {livenessGuide && challengeStep < challenges.length ? (
+                <div className="w-full max-w-sm">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-white text-xs font-semibold">Live capture guidance</span>
+                    <span className="text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>{challengeStep + 1} of {challenges.length}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden mb-3" style={{ background: 'rgba(255,255,255,0.16)' }}>
+                    <div className="h-full rounded-full" style={{ width: ((challengeStep / challenges.length) * 100) + '%', background: '#fff' }} />
+                  </div>
+                  <p className="text-white text-sm font-bold text-center">{challenges[challengeStep].title}</p>
+                  <p className="text-xs text-center mt-1" style={{ color: 'rgba(255,255,255,0.62)' }}>{challenges[challengeStep].detail}</p>
+                  <button type="button" disabled={!ready} onClick={() => setChallengeStep((step) => Math.min(step + 1, challenges.length))} className="w-full h-11 rounded-full mt-3 text-sm font-bold disabled:opacity-50" style={{ background: '#fff', color: '#111' }}>I’ve completed this step</button>
+                </div>
+              ) : (
+                <p style={{ color: 'rgba(255,255,255,0.62)', fontSize: 12 }} className="flex items-center gap-1">
+                  <ImageIcon size={12} /> {livenessGuide ? 'Guidance complete · capture one clear image' : 'Hold steady · good light'}
+                </p>
+              )}
               <button
                 type="button"
-                disabled={!ready || capturing}
+                disabled={!ready || capturing || !challengeComplete}
                 onClick={handleCapture}
                 className="w-[72px] h-[72px] rounded-full flex items-center justify-center"
                 style={{
                   background: 'white',
-                  opacity: !ready || capturing ? 0.5 : 1,
+                  opacity: !ready || capturing || !challengeComplete ? 0.5 : 1,
                   boxShadow: '0 0 0 6px rgba(255,255,255,0.25)',
                 }}
                 aria-label="Capture"

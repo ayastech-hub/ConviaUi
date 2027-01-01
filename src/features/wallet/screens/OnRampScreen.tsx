@@ -1,5 +1,5 @@
 import { fetchFiatLimits, limitFor } from '../../../shared/api/fiatLimits';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Asset } from '../../../shared/data/mockData';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft } from 'lucide-react';
@@ -21,11 +21,12 @@ import { queryClient, queryKeys } from '../../../shared/query/queryClient';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
-import { localFiatForCountry } from '../../../shared/lib/countryFiat';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { COUNTRY_TO_FIAT } from '../../../shared/lib/countryFiat';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { getRate } from '../../../shared/rates/fx';
-import { fetchTransactions } from '../../../shared/api/transactions';
 import { openInlineCardCheckout } from '../../../shared/payments/inlineCheckout';
+import { newIdempotencyKey } from '../../../shared/api/client';
 
 interface OnRampScreenProps {
   goBack: () => void;
@@ -42,34 +43,32 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
   const tokenPreset =
     methodHint ? undefined : presetSymbol;
   const { t } = useLanguage();
-  const { assets: cryptoAssets } = useWalletAssets();
+  const { assets: cryptoAssets, loading: assetsLoading } = useWalletAssets();
   const { userId, email: authEmail } = useAuth();
   const gates = useAccountGates();
   const { profile } = useMyProfile();
   const { currency, format } = useCurrency();
 
-  const [selectedAsset, setSelectedAsset] = useState<Asset>(
-    cryptoAssets.find((a) => a.symbol === 'USDT') ||
-      cryptoAssets[0] || {
-        id: 'usdt',
-        symbol: 'USDT',
-        name: 'Tether',
-        price: 1,
-        change24h: 0,
-        balance: 0,
-        valueUSD: 0,
-        color: '#26A17B',
-        bgColor: 'rgba(38,161,123,0.15)',
-        chains: [],
-        sparkline: [],
-      },
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(
+    () => cryptoAssets.find((asset) => asset.symbol === 'USDT') || cryptoAssets[0] || null,
   );
   const [paymentMethod, setPaymentMethod] = useState<'bank' | 'card'>(methodHint === 'card' ? 'card' : 'bank');
   const [cardPaymentId, setCardPaymentId] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [limits, setLimits] = useState<Awaited<ReturnType<typeof fetchFiatLimits>> | null>(null);
+  const [limitsLoading, setLimitsLoading] = useState(true);
+  const [limitsError, setLimitsError] = useState<string | null>(null);
+  const orderIdempotencyRef = useRef<string | null>(null);
   useEffect(() => {
-    void fetchFiatLimits().then(setLimits).catch(() => undefined);
+    setLimitsLoading(true);
+    setLimitsError(null);
+    void fetchFiatLimits()
+      .then(setLimits)
+      .catch(() => {
+        setLimits(null);
+        setLimitsError('Fiat limits are unavailable. Buying is disabled until Convia can verify the current limits.');
+      })
+      .finally(() => setLimitsLoading(false));
   }, []);
   const [amountMode] = useState<'fiat' | 'usd'>('fiat'); // local fiat only for payment rails
   const [step, setStep] = useState<'form' | 'review' | 'processing' | 'done'>(
@@ -84,15 +83,26 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
   const [checkingPaid, setCheckingPaid] = useState(false);
   const [cardConfirming, setCardConfirming] = useState(false);
   const [paidToast, setPaidToast] = useState<string | null>(null);
+  const [paymentOutcome, setPaymentOutcome] = useState<'completed' | 'processing' | 'failed' | 'unknown'>('processing');
+
+  useEffect(() => {
+    if (!cryptoAssets.length) {
+      setSelectedAsset(null);
+      return;
+    }
+    const current = cryptoAssets.find((asset) => asset.symbol === selectedAsset?.symbol);
+    setSelectedAsset(current || cryptoAssets.find((asset) => asset.symbol === 'USDT') || cryptoAssets[0]);
+  }, [cryptoAssets]);
 
   useEffect(() => {
     if (!tokenPreset || !cryptoAssets.length) return;
-    const hit = cryptoAssets.find((a) => a.symbol.toUpperCase() === tokenPreset.toUpperCase());
-    if (hit && selectedAsset.symbol !== hit.symbol) setSelectedAsset(hit);
+    const hit = cryptoAssets.find((asset) => asset.symbol.toUpperCase() === tokenPreset.toUpperCase());
+    if (hit && selectedAsset?.symbol !== hit.symbol) setSelectedAsset(hit);
   }, [tokenPreset, cryptoAssets]);
 
-  // Always charge in country local currency (NGN/GHS/…), never display USD as the pay rail
-  const payCurrency = localFiatForCountry(profile?.country || gates.country, 'NGN');
+  // The pay rail must match the verified account country; never guess a default currency.
+  const countryCode = String(profile?.country || gates.country || '').toUpperCase().slice(0, 2);
+  const payCurrency = COUNTRY_TO_FIAT[countryCode] || '';
   const fiatCurrency = payCurrency;
   const localPerUsd = getRate(payCurrency);
   const effectiveFiatAmount = (() => {
@@ -116,16 +126,24 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
     code: payCurrency,
     name: FIAT_META[payCurrency]?.name || payCurrency,
     symbol: FIAT_META[payCurrency]?.symbol || payCurrency,
-    rate: localPerUsd || 1,
-    flag: (profile?.country || gates.country || 'NG').toString().slice(0, 2),
+    rate: localPerUsd,
+    flag: countryCode,
   };
 
-  const onrampMin = limitFor(limits, fiatCurrency || currency.code).onrampMin;
+  const onrampLimit = limitFor(limits, fiatCurrency);
+  const onrampMin = onrampLimit?.onrampMin ?? null;
 
   // Live quote only when amount meets minimum — never hit API below min
   useEffect(() => {
-    if (!fiatAmount || Number(fiatAmount) <= 0 || !gates.canOnramp) {
+    if (fiatCurrency && limits && onrampMin === null) {
+      setApiError({ message: 'Convia did not return an on-ramp limit for this currency. Buying is unavailable until the limit is configured.' });
       setQuote(null);
+      setQuoting(false);
+      return;
+    }
+    if (!selectedAsset || !fiatCurrency || !limits || onrampMin === null || !fiatAmount || Number(fiatAmount) <= 0 || !gates.canOnramp) {
+      setQuote(null);
+      setQuoting(false);
       return;
     }
     if (onrampMin > 0 && Number(fiatAmount) < onrampMin) {
@@ -163,7 +181,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [fiatAmount, fiatCurrency, selectedAsset.symbol, gates.canOnramp, amountMode, onrampMin]);
+  }, [fiatAmount, fiatCurrency, selectedAsset?.symbol, gates.canOnramp, amountMode, onrampMin, limits, selectedAsset]);
 
   const youGet = quote ? Number(quote.netCrypto) : 0;
   const usdAmount =
@@ -176,10 +194,21 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
 
 
   const placeOrder = async () => {
-    if (!userId || !gates.canOnramp) return;
+    if (!userId || !selectedAsset || !fiatCurrency || !limits || onrampMin === null || !quote || Date.parse(quote.expiresAt) <= Date.now() || !gates.canOnramp) {
+      setApiError({ message: limitsError || 'A current country-specific quote and fiat limit are required before buying.' });
+      return;
+    }
+    const customerEmail = (authEmail || profile?.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      setApiError({ message: 'Add an email address to your profile before creating a payment order.' });
+      return;
+    }
     setSubmitting(true);
     setApiError(null);
+    setPaymentOutcome('processing');
+    setCardConfirming(false);
     try {
+      orderIdempotencyRef.current ||= newIdempotencyKey();
       if (paymentMethod === 'card') {
         // PaymentIntent — no PAN on Convia; Flutterwave/Monnify open overlay on this page
         const payment = await createCardPayment({
@@ -187,6 +216,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           currency: fiatCurrency,
           asset: selectedAsset.symbol,
           callbackUrl: typeof window !== 'undefined' ? `${window.location.origin}/payments/return` : undefined,
+          idempotencyKey: orderIdempotencyRef.current,
         });
         setCardPaymentId(payment.id);
         const action = payment.customerAction;
@@ -195,18 +225,14 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
             action,
             amount: action.amount || payment.amount || fiatAmount,
             currency: action.currency || payment.currency || fiatCurrency,
-            email: authEmail || `${userId}@users.convia.app`,
-            customerName: 'Convia User',
+            email: customerEmail,
+            customerName: profile?.displayName || undefined,
             description: `Buy ${selectedAsset.symbol}`,
           });
-          if (inline.status === 'error') {
-            setApiError({ message: inline.message });
-            setStep('form');
-            return;
-          }
-          if (inline.status === 'closed') {
-            setApiError({ message: 'Payment window closed. You can try again.' });
-            setStep('form');
+          if (inline.status === 'error' || inline.status === 'closed') {
+            setPaymentOutcome('unknown');
+            setCardConfirming(false);
+            setStep('done');
             return;
           }
         } else if (action?.type === 'REDIRECT' && action.url) {
@@ -215,44 +241,58 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
         }
         setCardConfirming(true);
         setStep('processing');
-        // Poll status until SUCCESS / FAILED (max ~2 min)
+        // Poll the authoritative payment status; a timeout is not a failure or a credit.
         const started = Date.now();
+        let lastPaymentStatus = String(payment.status || '').toUpperCase();
         while (Date.now() - started < 120_000) {
           await new Promise((r) => setTimeout(r, 2500));
-          const latest = await refreshPayment(payment.id);
-          if (latest.status === 'SUCCESS') {
+          let latest;
+          try {
+            latest = await refreshPayment(payment.id);
+          } catch {
+            setPaymentOutcome('unknown');
+            setCardConfirming(false);
+            setStep('done');
+            return;
+          }
+          lastPaymentStatus = String(latest.status || '').toUpperCase();
+          if (lastPaymentStatus === 'SUCCESS') {
             if (userId) {
               void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
               void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
               void queryClient.invalidateQueries({ queryKey: queryKeys.notifications(userId) });
             }
             setCardConfirming(false);
+            setPaymentOutcome('completed');
             setStep('done');
             return;
           }
-          if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(latest.status)) {
-            setApiError({ code: latest.failureCode || 'payment_failed', message: latest.failureReason || 'Payment failed' });
-            setStep('form');
+          if (['FAILED', 'CANCELLED', 'EXPIRED'].includes(lastPaymentStatus)) {
+            setPaymentOutcome('failed');
+            setCardConfirming(false);
+            setStep('done');
             return;
           }
-          if (latest.status === 'RECONCILIATION_REQUIRED') {
-            setApiError({ message: 'Payment is being verified. Balance will update shortly.' });
+          if (lastPaymentStatus === 'RECONCILIATION_REQUIRED') {
+            setApiError({ message: 'Payment is being verified. Your wallet will update after confirmation.' });
+            setPaymentOutcome('processing');
             setStep('done');
             return;
           }
         }
-        setApiError({ message: 'Payment still processing. Check history shortly.' });
+        setPaymentOutcome(['PENDING', 'PROCESSING', 'RECONCILIATION_REQUIRED'].includes(lastPaymentStatus) ? 'processing' : 'unknown');
         setStep('done');
         return;
       }
 
       const res = await fiatApi.localOnrampOrder({
         userId,
-        email: authEmail || `${userId}@users.convia.app`,
+        email: customerEmail,
         fiatCurrency,
         fiatAmount,
         toAsset: selectedAsset.symbol,
         method: 'bank_transfer',
+        idempotencyKey: orderIdempotencyRef.current,
       });
       // Normalize provider payload → payment.* the UI expects
       const payRaw = (res as { payment?: Record<string, unknown>; bank?: Record<string, unknown> }).payment
@@ -271,7 +311,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           accountName: String(payRaw.accountName ?? payRaw.account_name ?? payRaw.accountName ?? '') || undefined,
           checkoutUrl: payRaw.checkoutUrl ? String(payRaw.checkoutUrl) : undefined,
           accessCode: payRaw.accessCode ? String(payRaw.accessCode) : undefined,
-          status: String(payRaw.status ?? res.status ?? 'pending'),
+          status: String(payRaw.status ?? res.status ?? 'unknown'),
           expiresAt: (payRaw.expiresAt || payRaw.expiryDate || payRaw.expiredTime) as string | undefined,
         },
         expiresAt: (res as { expiresAt?: string }).expiresAt
@@ -279,18 +319,37 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           || (payRaw.expiryDate as string | undefined),
       };
       setOrder(normalized);
-      setStep('processing');
-      if (!normalized.payment?.accountNumber) {
-        setApiError({
-          message: res.note || 'Could not get a bank account for this payment. Try again or use card.',
-        });
+      const orderStatus = String(normalized.payment?.status || normalized.status || '').toLowerCase();
+      if (['completed', 'credited', 'success', 'confirmed'].includes(orderStatus)) {
+        setPaymentOutcome('completed');
+        setStep('done');
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        return;
       }
-      // Stay on processing with VA until user taps I've paid / webhook credits
+      if (['failed', 'rejected', 'cancelled', 'expired', 'reversed'].includes(orderStatus)) {
+        setPaymentOutcome('failed');
+        setStep('done');
+        return;
+      }
+      if (['pending', 'processing', 'created', 'awaiting_payment', 'pending_funding'].includes(orderStatus)) {
+        setStep('processing');
+        if (!normalized.payment?.accountNumber) {
+          setApiError({ message: res.note || 'Your payment account is still being prepared. Keep this order open and wait for the account details.' });
+        }
+        return;
+      }
+      setPaymentOutcome('unknown');
+      setStep('done');
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        orderIdempotencyRef.current = null;
         setApiError({ code: err.code, message: err.body.message || err.message });
       } else {
-        setApiError({ message: 'Could not create on-ramp order' });
+        setPaymentOutcome('unknown');
+        setStep('done');
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
       }
     } finally {
       setSubmitting(false);
@@ -316,92 +375,57 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
         const rows = await listDepositRequests(userId);
         const list = Array.isArray(rows) ? rows : [];
         const match =
-          list.find((r) => order?.orderId && r.id === order.orderId) ||
+          list.find((r) => Boolean(order?.orderId) && r.id === order?.orderId) ||
           list.find(
             (r) =>
-              order?.reference &&
-              String(r.externalPaymentRef || '') === String(order.reference),
-          ) ||
-          list.find((r) => {
-            if (!order?.quote?.fiatAmount && !order?.payment?.amount) return false;
-            const want = Number(order?.payment?.amount || order?.quote?.fiatAmount || 0);
-            const got = Number(r.fiatAmount) || 0;
-            const sameAsset =
-              !r.asset || r.asset.toUpperCase() === selectedAsset.symbol.toUpperCase();
-            // same order window: created after this screen session roughly — prefer exact id/ref first
-            return sameAsset && want > 0 && Math.abs(got - want) < 0.01;
-          });
+              Boolean(order?.reference) &&
+              String(r.externalPaymentRef || '') === String(order?.reference),
+          );
 
         if (match && isCreditedStatus(match.status)) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
           void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+          setPaymentOutcome('completed');
+          setStep('done');
+          return;
+        }
+        if (match && ['failed', 'rejected', 'cancelled', 'expired', 'reversed'].includes(String(match.status).toLowerCase())) {
+          setPaymentOutcome('failed');
           setStep('done');
           return;
         }
 
-        // Exact order still pending
-        if (match && !isCreditedStatus(match.status)) {
-          setPaidToast(
-            'Transfer not confirmed by the bank yet. If you already paid, wait 1–2 minutes and try again.',
-          );
+        if (match) {
+          setPaidToast('The bank has not confirmed this exact payment yet. Keep this order open and check again later.');
           return;
         }
       } catch {
         /* fall through */
       }
 
-      // 2) Optional status route (when Railway has deployed it)
+      // 2) Check the authoritative status for this exact order
       if (order?.orderId) {
         try {
           const st = await getLocalOnrampOrder(order.orderId);
           if (st.credited || isCreditedStatus(st.status)) {
             void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
             void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+            setPaymentOutcome('completed');
+            setStep('done');
+            return;
+          }
+          if (['failed', 'rejected', 'cancelled', 'expired', 'reversed'].includes(String(st.status).toLowerCase())) {
+            setPaymentOutcome('failed');
             setStep('done');
             return;
           }
         } catch {
-          /* ignore — route may 404 until backend deploy */
+          /* Keep the payment open when the exact-order status cannot be read. */
         }
-      }
-
-      // 3) Ledger history fallback
-      try {
-        const hist = await fetchTransactions(userId, { limit: 30 });
-        const items = hist.transactions || [];
-        const expected = Number(order?.quote?.netCrypto || youGet) || 0;
-        const hit = items.find((it) => {
-          const type = String((it as { type?: string; kind?: string }).type || (it as { kind?: string }).kind || '').toLowerCase();
-          const okType =
-            type.includes('onramp') ||
-            type.includes('deposit') ||
-            type.includes('fiat') ||
-            type.includes('credit');
-          const amt = Math.abs(Number((it as { amount?: string }).amount) || 0);
-          const assetOk =
-            !(it as { asset?: string }).asset ||
-            String((it as { asset?: string }).asset).toUpperCase() === selectedAsset.symbol.toUpperCase();
-          const status = String((it as { status?: string }).status || 'confirmed').toLowerCase();
-          return (
-            okType &&
-            assetOk &&
-            status !== 'failed' &&
-            status !== 'pending' &&
-            (expected <= 0 || Math.abs(amt - expected) < expected * 0.08 + 0.001)
-          );
-        });
-        if (hit) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
-          void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
-          setStep('done');
-          return;
-        }
-      } catch {
-        /* ignore */
       }
 
       setPaidToast(
-        'Payment not confirmed yet. Transfer the exact amount, wait for the bank, then try again.',
+        'Payment is not confirmed yet. Keep this order open and check the exact payment status again later.',
       );
     } catch {
       setPaidToast('Could not verify payment right now. Try again in a moment.');
@@ -411,6 +435,16 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
   };
 
 
+
+  if (!selectedAsset) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center px-6 text-center" style={{ background: 'var(--background)' }}>
+        <PageTop />
+        <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>{assetsLoading ? 'Loading supported assets…' : 'No supported assets are available for buying right now.'}</p>
+        <button type="button" onClick={goBack} className="mt-5 h-11 px-6 rounded-full font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Back</button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
@@ -424,34 +458,41 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
             detail={apiError.code}
           />
         )}
+        {!payCurrency && <FeatureAlert reason="generic" message="Your account country is missing or not supported for local purchases. Complete your profile before buying." />}
+        {limitsLoading && <FeatureAlert reason="generic" message="Loading the current fiat limits for your account country…" />}
+        {limitsError && <FeatureAlert reason="generic" message={limitsError} />}
+
       </div>
 
-      <div className="flex items-center gap-3 px-5 mb-5">
-        <BackButton
-          onClick={step === 'form' ? goBack : step === 'review' ? () => setStep('form') : goBack}
-        />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800 }}>Buy crypto</h2>
-      </div>
+      <PageHeader
+        title="Buy crypto"
+        leading={
+          <BackButton
+            onClick={step === 'form' ? goBack : step === 'review' ? () => setStep('form') : goBack}
+          />
+        }
+        className="mb-2"
+      />
 
       <div className="flex-1 overflow-y-auto px-5">
         <AnimatePresence mode="wait">
           {step === 'form' && (
             <OnRampFormStep
-              minFiat={onrampMin}
+              minFiat={onrampMin ?? 0}
               currency={payCurrencyDisplay}
               format={format}
               amount={amount}
-              setAmount={setAmount}
+              setAmount={(value) => { setAmount(value); orderIdempotencyRef.current = null; }}
               amountMode={amountMode}
               setAmountMode={() => {}}
               usdAmount={usdAmount}
               rampAssets={cryptoAssets}
               selectedAsset={selectedAsset}
-              setSelectedAsset={setSelectedAsset}
+              setSelectedAsset={(asset) => { setSelectedAsset(asset); orderIdempotencyRef.current = null; }}
               showTokenDropdown={showTokenDropdown}
               setShowTokenDropdown={setShowTokenDropdown}
               paymentMethod={paymentMethod === 'card' ? 'card' : 'bank'}
-              setPaymentMethod={(m) => setPaymentMethod(m === 'card' ? 'card' : 'bank')}
+              setPaymentMethod={(m) => { setPaymentMethod(m === 'card' ? 'card' : 'bank'); orderIdempotencyRef.current = null; }}
               cards={[]}
               selectedCardId={null}
               setSelectedCardId={() => {}}
@@ -510,7 +551,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
                 Securing your {selectedAsset.symbol}
               </p>
               <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 8, maxWidth: 280 }}>
-                Payment received — crediting your wallet. This usually takes a few seconds.
+                Waiting for provider confirmation. Your wallet will update after the payment is verified.
               </p>
             </div>
           )}
@@ -535,7 +576,7 @@ export function OnRampScreen({ goBack, presetSymbol }: OnRampScreenProps) {
           )}
 
           {step === 'done' && (
-            <OnRampDoneStep youGet={youGet} symbol={selectedAsset.symbol} onDone={goBack} />
+            <OnRampDoneStep youGet={youGet} symbol={selectedAsset.symbol} status={paymentOutcome} onDone={goBack} />
           )}
         </AnimatePresence>
         {quoting && step === 'form' && (

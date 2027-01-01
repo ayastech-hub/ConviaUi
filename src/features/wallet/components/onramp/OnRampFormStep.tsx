@@ -42,7 +42,6 @@ interface OnRampFormStepProps {
 
 const QUICK_USD = [10, 25, 50, 100];
 
-/** Suggested buy amounts in local currency (≈ $5–$50 band where sensible). */
 function quickAmountsForCurrency(code: string, minFiat = 0): number[] {
   let base: number[];
   switch (code.toUpperCase()) {
@@ -71,7 +70,6 @@ function quickAmountsForCurrency(code: string, minFiat = 0): number[] {
   return filtered.length ? filtered : base;
 }
 
-/** Buy form — amount, asset, quote, payment. No marketing copy. */
 export function OnRampFormStep({
   currency,
   format,
@@ -116,7 +114,6 @@ export function OnRampFormStep({
       exit={{ opacity: 0 }}
       className="pb-28"
     >
-      {/* Amount */}
       <div
         className="rounded-[24px] p-5 mb-3"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}

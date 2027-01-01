@@ -31,6 +31,17 @@ import { ensureTransactionPin } from '../../../shared/security/ensureTransaction
 import { SetTransactionPinSheet } from '../../../shared/components/SetTransactionPinSheet';
 import { EnterPinFullScreen } from '../../../shared/components/PinFullScreen';
 
+function mapWithdrawalStatus(status?: string): Transaction['status'] {
+  const value = String(status || '').trim().toLowerCase();
+  if (value.includes('revers')) return 'reversed';
+  if (value.includes('fail') || value.includes('reject') || value.includes('cancel')) return 'failed';
+  if (value.includes('unknown') || value.includes('timeout')) return 'unknown';
+  if (value.includes('process') || value === 'broadcasting') return 'processing';
+  if (value.includes('pend') || value.includes('queue') || value.includes('needs_ops') || value.includes('review')) return 'pending';
+  if (['completed', 'complete', 'confirmed', 'success', 'successful'].includes(value)) return 'confirmed';
+  return 'unknown';
+}
+
 type Step =
   | 'select'
   | 'onchain'
@@ -85,24 +96,31 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
   const [apiError, setApiError] = useState<{ code?: string; message?: string } | null>(null);
   const [feeQuote, setFeeQuote] = useState<WithdrawQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
-  const [minWithdraw, setMinWithdraw] = useState(0);
+  const [minWithdraw, setMinWithdraw] = useState<number | null>(null);
+  const [minWithdrawLoading, setMinWithdrawLoading] = useState(false);
   const [chainFees, setChainFees] = useState<ChainFeeRow[]>([]);
   const [mode, setMode] = useState<'onchain' | 'internal'>('onchain');
   const [showSetPin, setShowSetPin] = useState(false);
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const idempotencyRef = useRef<string | null>(null);
+  const internalIdempotencyRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
 
   const withdrawChainKeys = useMemo(() => {
     if (!selectedAsset) return [] as string[];
     try {
       const keys = chainKeysForSymbol?.(selectedAsset.symbol, 'withdraw') || [];
-      if (keys.length) return keys;
+      const supported = keys.flatMap((key) => {
+        try { return [resolveChain(key).chainKey]; } catch { return []; }
+      });
+      if (supported.length) return supported;
     } catch {
       /* fall */
     }
-    return (selectedAsset.chains || []).map((c) => resolveChain(c).chainKey);
+    return (selectedAsset.chains || []).flatMap((chain) => {
+      try { return [resolveChain(chain).chainKey]; } catch { return []; }
+    });
   }, [selectedAsset, chainKeysForSymbol]);
 
   const handleSelectAsset = (asset: Asset) => {
@@ -168,21 +186,26 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
   // Live min for selected chain
   useEffect(() => {
     if (!userId || !selectedAsset || !selectedChain) {
-      setMinWithdraw(0);
+      setMinWithdraw(null);
+      setMinWithdrawLoading(false);
       return;
     }
     let cancelled = false;
+    setMinWithdraw(null);
+    setMinWithdrawLoading(true);
     void fetchDepositInfo(userId, selectedAsset.symbol, selectedChain)
       .then((info) => {
-        if (!cancelled) setMinWithdraw(Number(info.minWithdrawal) || 0);
+        if (!cancelled) {
+          const minimum = Number(info.minWithdrawal);
+          setMinWithdraw(Number.isFinite(minimum) && minimum > 0 ? minimum : null);
+          setMinWithdrawLoading(false);
+        }
       })
       .catch(() => {
         if (cancelled) return;
-        const sym = selectedAsset.symbol.toUpperCase();
-        if (sym === 'TON') setMinWithdraw(0.2);
-        else if (['USDT', 'USDC', 'USD'].includes(sym)) setMinWithdraw(3);
-        else if (sym === 'TRX') setMinWithdraw(50);
-        else setMinWithdraw(0);
+        setMinWithdraw(null);
+        setMinWithdrawLoading(false);
+        setError('Could not verify the minimum withdrawal for this network. Try again before continuing.');
       });
     return () => {
       cancelled = true;
@@ -273,7 +296,7 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
     setApiError(null);
     try {
       const resolved = resolveChain(selectedChain);
-      idempotencyRef.current = newIdempotencyKey();
+      idempotencyRef.current ||= newIdempotencyKey();
       const res = (await withdrawCrypto({
         userId,
         destinationAddress: address.trim(),
@@ -289,62 +312,86 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
         netAmount?: string;
         status?: string;
         withdrawalRequestId?: string;
+        id?: string;
+        createdAt?: string;
+        updatedAt?: string;
       };
 
       let hash = res.txHash || '';
-      let statusLabel: 'confirmed' | 'pending' =
-        res.status === 'completed' && hash ? 'confirmed' : 'pending';
-      const requestId = String(res.withdrawalRequestId || '');
+      let statusLabel: Transaction['status'] = mapWithdrawalStatus(res.status);
+      const requestId = String(res.withdrawalRequestId || res.id || '');
 
-      // Poll until completed/needs_ops or timeout (~45s) so success can show txHash.
-      if (requestId && statusLabel === 'pending') {
+      if (requestId && ['pending', 'processing'].includes(statusLabel)) {
         const deadline = Date.now() + 45_000;
         while (Date.now() < deadline) {
           await new Promise((r) => setTimeout(r, 2000));
           try {
             const st = await getWithdrawalStatus(requestId);
             if (st.txHash) hash = st.txHash;
-            if (st.status === 'completed') {
-              statusLabel = 'confirmed';
-              break;
-            }
-            if (st.status === 'needs_ops' || st.status === 'rejected' || st.status === 'broadcast_unknown') {
-              break;
-            }
+            const nextStatus = mapWithdrawalStatus(st.status);
+            statusLabel = nextStatus;
+            if (['confirmed', 'failed', 'reversed', 'unknown'].includes(nextStatus)) break;
+            if (['needs_ops', 'pending_funding'].includes(String(st.status).toLowerCase())) break;
           } catch {
+            statusLabel = 'unknown';
             break;
           }
         }
       }
 
+      const netAmount = Number(res.netAmount);
+      const receiptTime = res.createdAt ? new Date(res.createdAt).toLocaleString() : '';
       setReceiptTx({
-        id: requestId || 'wd-' + Date.now(),
+        id: requestId || '',
         type: 'withdraw',
+        title: statusLabel === 'unknown' ? 'Withdrawal status unknown' : undefined,
         asset: selectedAsset.symbol,
-        amount: Number(res.netAmount || amount),
-        valueUSD: Number(res.netAmount || amount) * (selectedAsset.price || 0),
+        amount: Number.isFinite(netAmount) && netAmount > 0 ? netAmount : Number(amount),
+        valueUSD: (Number.isFinite(netAmount) && netAmount > 0 ? netAmount : Number(amount)) * (selectedAsset.price || 0),
         status: statusLabel,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        time: receiptTime,
+        createdAt: res.createdAt,
         hash: hash || undefined,
         address,
+        network: selectedChain,
+        chainKey: resolved.chainKey,
+        feeAmount: feeQuote?.totalFeeAmountInAsset,
+        feeAsset: selectedAsset.symbol,
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
       setStep('success');
     } catch (err) {
       submittingRef.current = false;
-      idempotencyRef.current = null;
-      if (err instanceof ApiError) {
-        const raw = String(err.body?.message || err.message || err.code || '');
-        const code = String(err.code || err.body?.code || '');
+      const apiError = err instanceof ApiError ? err : null;
+      const raw = apiError ? String(apiError.body?.message || apiError.message || apiError.code || '') : '';
+      const code = apiError ? String(apiError.code || apiError.body?.code || '') : '';
+      const definitiveRejection = Boolean(apiError && apiError.status >= 400 && apiError.status < 500 && apiError.status !== 409);
+
+      if (definitiveRejection) {
+        idempotencyRef.current = null;
         const msg = friendlyWithdrawError(code, raw);
         setApiError({ code: code || 'withdraw_failed', message: msg });
         setError(msg);
         setStep(/pin/i.test(code + raw) ? 'pin' : 'onchain');
       } else {
-        setApiError({ message: 'Withdrawal failed. Please try again.' });
-        setError('Withdrawal failed. Please try again.');
-        setStep('onchain');
+        setReceiptTx({
+          id: '',
+          type: 'withdraw',
+          title: 'Withdrawal status unknown',
+          asset: selectedAsset.symbol,
+          amount: Number(amount),
+          valueUSD: Number(amount) * (selectedAsset.price || 0),
+          status: 'unknown',
+          time: '',
+          address,
+          network: selectedChain,
+          chainKey: selectedChain,
+        });
+        setApiError({ code: 'withdrawal_status_unknown', message: 'We could not confirm whether the withdrawal was accepted. Do not submit another withdrawal. Check History or contact support before trying again.' });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        setStep('success');
       }
     }
   };
@@ -355,35 +402,54 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
     setStep('processing');
     setApiError(null);
     try {
+      internalIdempotencyRef.current ||= newIdempotencyKey();
       const res = await sendToUsername({
         senderId: userId,
         recipientUsername: recipient.trim().replace(/^@/, ''),
         asset: selectedAsset.symbol,
         amount: String(amount),
+        idempotencyKey: internalIdempotencyRef.current,
       });
+      const internalStatus = mapWithdrawalStatus(res.status);
       setReceiptTx({
-        id: String(res.ledgerTransactionId || 'send-' + Date.now()),
+        id: String(res.ledgerTransactionId || ''),
         type: 'send',
         asset: selectedAsset.symbol,
         amount: Number(res.amount || amount),
         valueUSD: Number(res.amount || amount) * (selectedAsset.price || 0),
-        status: 'confirmed',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: internalStatus,
+        time: '',
         address: recipient.trim(),
+        username: res.recipientUsername || recipient.trim(),
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
       setStep('success');
     } catch (err) {
       submittingRef.current = false;
-      if (err instanceof ApiError) {
-        const msg = err.body?.message || err.message || 'Transfer failed';
-        setApiError({ code: err.code, message: msg });
+      const apiError = err instanceof ApiError ? err : null;
+      if (apiError && apiError.status >= 400 && apiError.status < 500 && apiError.status !== 409) {
+        internalIdempotencyRef.current = null;
+        const msg = apiError.body?.message || apiError.message || 'Transfer failed';
+        setApiError({ code: apiError.code, message: msg });
         setError(msg);
         setStep('internal');
       } else {
-        setError('Transfer failed. Please try again.');
-        setStep('internal');
+        setReceiptTx({
+          id: '',
+          type: 'send',
+          title: 'Transfer status unknown',
+          asset: selectedAsset.symbol,
+          amount: Number(amount),
+          valueUSD: Number(amount) * (selectedAsset.price || 0),
+          status: 'unknown',
+          time: '',
+          address: recipient.trim(),
+          username: recipient.trim(),
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.portfolio(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId, 50) });
+        setStep('success');
       }
     }
   };
@@ -472,6 +538,7 @@ export function WithdrawScreen({ goBack, navigate, presetSymbol }: WithdrawScree
           address={address}
           amount={amount}
           minWithdraw={minWithdraw}
+          minWithdrawLoading={minWithdrawLoading}
           feeQuote={feeQuote}
           quoting={quoting}
           error={error}

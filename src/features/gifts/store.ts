@@ -1,14 +1,15 @@
 import * as giveawaysApi from '../../shared/api/giveaways';
 import type { ApiGiveaway } from '../../shared/api/giveaways';
 import type { CardTheme, Gift, GiftKind, SplitMode } from './types';
-import { refreshStatus } from './types';
+import { ApiError } from '../../shared/api/types';
 
 function mapStatus(s: string): Gift['status'] {
   const x = (s || '').toLowerCase();
   if (x === 'cancelled' || x === 'canceled') return 'cancelled';
   if (x === 'expired') return 'expired';
   if (x === 'completed' || x === 'fully_claimed' || x === 'claimed') return 'claimed';
-  return 'open';
+  if (x === 'open' || x === 'active') return 'open';
+  throw new Error('The giveaways service returned an unsupported status.');
 }
 
 function maskId(id: string): string {
@@ -19,90 +20,91 @@ function maskId(id: string): string {
 
 /** Map backend giveaway → FE Gift model (giveaway kind only). */
 export function mapApiGiveaway(row: ApiGiveaway): Gift {
-  const total = Number(row.totalAmount) || 0;
-  const remaining = Number(row.remainingAmount) || 0;
-  const claimedCount = row.claimCount || 0;
-  const slots = row.maxClaims || 1;
-  const taken = Math.max(0, total - remaining);
-  return refreshStatus({
+  const total = Number(row.totalAmount);
+  const remaining = Number(row.remainingAmount);
+  const claimedCount = Number(row.claimCount);
+  const slots = Number(row.maxClaims);
+  if (
+    !row.id ||
+    !row.code ||
+    !row.asset ||
+    !row.creatorId ||
+    !Number.isFinite(total) || total <= 0 ||
+    !Number.isFinite(remaining) || remaining < 0 || remaining > total ||
+    !Number.isInteger(claimedCount) || claimedCount < 0 ||
+    !Number.isInteger(slots) || slots < 1 ||
+    !['equal', 'random'].includes(row.splitType) ||
+    !Number.isFinite(new Date(row.expiresAt).getTime()) ||
+    !Number.isFinite(new Date(row.createdAt).getTime())
+  ) {
+    throw new Error('The giveaways service returned incomplete giveaway details.');
+  }
+  const status = mapStatus(row.status);
+  return {
     id: row.id,
     kind: 'giveaway',
     code: row.code,
     asset: row.asset,
     totalAmount: total,
-    perClaimAmount: slots > 0 ? total / slots : total,
+    remainingAmount: remaining,
+    perClaimAmount: row.splitType === 'random' ? null : total / slots,
     slots,
     claimedCount,
-    splitMode: (row.splitType === 'random' ? 'random' : 'equal') as SplitMode,
+    splitMode: row.splitType === 'random' ? 'random' : 'equal',
     note: row.message || '',
     expiresAt: row.expiresAt,
-    status: mapStatus(row.status),
+    status,
     createdAt: row.createdAt,
     creatorId: row.creatorId,
     creatorMask: maskId(row.creatorId),
     cardTheme: (row.theme as CardTheme) || 'classic',
-    claims:
-      claimedCount > 0
-        ? [
-            {
-              amount: taken / Math.max(1, claimedCount),
-              at: row.createdAt,
-              claimerMask: '···',
-            },
-          ]
-        : [],
-  });
+    claims: [],
+  };
 }
 
 export async function listGifts(_kind?: GiftKind): Promise<Gift[]> {
-  try {
-    const res = await giveawaysApi.listMyGiveaways();
-    return (res.items || []).map(mapApiGiveaway).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  } catch {
-    return [];
+  const res = await giveawaysApi.listMyGiveaways();
+  if (!res || !Array.isArray(res.items)) {
+    throw new Error('The giveaways service returned an unsupported list response.');
   }
+  return res.items.map(mapApiGiveaway).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function listRecentClaims(limit = 8): Promise<
   { gift: Gift; amount: number; at: string; claimerMask: string; note: string }[]
 > {
-  try {
-    const gifts = await listGifts('giveaway');
-    const out: { gift: Gift; amount: number; at: string; claimerMask: string; note: string }[] = [];
-    for (const g of gifts.slice(0, 5)) {
-      try {
-        const claims = await giveawaysApi.listGiveawayClaims(g.id);
-        for (const c of claims.items || []) {
-          out.push({
-            gift: g,
-            amount: Number(c.amount) || 0,
-            at: c.createdAt,
-            claimerMask: c.claimerMask || maskId(c.claimerId),
-            note: g.note,
-          });
-        }
-      } catch {
-        /* ignore per-gift */
-      }
+  const gifts = await listGifts('giveaway');
+  const out: { gift: Gift; amount: number; at: string; claimerMask: string; note: string }[] = [];
+  for (const gift of gifts.slice(0, 5)) {
+    const claims = await giveawaysApi.listGiveawayClaims(gift.id);
+    if (!claims || !Array.isArray(claims.items)) {
+      throw new Error('The giveaways service returned an unsupported claims response.');
     }
-    return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
-  } catch {
-    return [];
+    for (const claim of claims.items) {
+      const amount = Number(claim.amount);
+      if (!Number.isFinite(amount) || amount < 0) {
+        throw new Error('The giveaways service returned an invalid claim amount.');
+      }
+      out.push({
+        gift,
+        amount,
+        at: claim.createdAt,
+        claimerMask: claim.claimerMask || maskId(claim.claimerId),
+        note: gift.note,
+      });
+    }
   }
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
 
 export async function getGift(idOrCode: string): Promise<Gift | null> {
   const q = idOrCode.trim();
   try {
-    const byCode = await giveawaysApi.getGiveawayByCode(q);
-    return mapApiGiveaway(byCode);
-  } catch {
-    try {
-      const mine = await listGifts();
-      return mine.find((g) => g.id === q || g.code.toUpperCase() === q.toUpperCase()) || null;
-    } catch {
-      return null;
-    }
+    return mapApiGiveaway(await giveawaysApi.getGiveawayByCode(q));
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    const mine = await listGifts();
+    return mine.find((gift) => gift.id === q || gift.code.toUpperCase() === q.toUpperCase()) || null;
   }
 }
 
@@ -133,50 +135,22 @@ export async function createGift(input: {
 
 export async function claimGift(
   code: string,
-  _claimerId: string,
   pin?: string,
-): Promise<{ ok: true; amount: number; gift: Gift } | { ok: false; error: string }> {
+  idempotencyKey?: string,
+): Promise<{ ok: true; amount: number; asset: string; giveawayId: string } | { ok: false; error: string }> {
   try {
-    const res = await giveawaysApi.claimGiveaway(code.trim(), pin);
-    const gift =
-      (await getGift(code)) ||
-      ({
-        id: res.giveawayId,
-        kind: 'giveaway',
-        code: code.trim().toUpperCase(),
-        asset: res.asset,
-        totalAmount: Number(res.amount) || 0,
-        perClaimAmount: Number(res.amount) || 0,
-        slots: 1,
-        claimedCount: 1,
-        splitMode: 'equal',
-        note: '',
-        expiresAt: new Date(Date.now() + 864e5).toISOString(),
-        status: 'open',
-        createdAt: new Date().toISOString(),
-        creatorId: '',
-        creatorMask: '····',
-        cardTheme: 'classic',
-        claims: [],
-      } as Gift);
-    return { ok: true, amount: Number(res.amount) || 0, gift };
-  } catch (e: unknown) {
-    const msg =
-      e && typeof e === 'object' && 'body' in e
-        ? String((e as { body?: { message?: string; code?: string } }).body?.message ||
-            (e as { body?: { code?: string } }).body?.code ||
-            (e as { message?: string }).message ||
-            'Claim failed')
-        : 'Claim failed';
-    return { ok: false, error: msg };
+    const res = await giveawaysApi.claimGiveaway(code.trim(), pin, idempotencyKey);
+    const amount = Number(res.amount);
+    if (!res.giveawayId || !res.asset || !Number.isFinite(amount) || amount <= 0) {
+      throw new Error('The claim response did not include a valid credited amount and asset.');
+    }
+    return { ok: true, amount, asset: res.asset, giveawayId: res.giveawayId };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Claim failed. Check the giveaway status before retrying.';
+    return { ok: false, error: message };
   }
 }
 
-export async function cancelGift(id: string, pin?: string): Promise<Gift | null> {
-  try {
-    const row = await giveawaysApi.cancelGiveaway(id, pin);
-    return mapApiGiveaway(row);
-  } catch {
-    return null;
-  }
+export async function cancelGift(id: string, pin?: string): Promise<Gift> {
+  return mapApiGiveaway(await giveawaysApi.cancelGiveaway(id, pin));
 }

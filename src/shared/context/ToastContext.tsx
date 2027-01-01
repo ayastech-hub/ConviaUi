@@ -112,9 +112,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {/* Fixed host — does not shift page layout */}
       <div
-        className="pointer-events-none fixed left-0 right-0 z-[9999] flex flex-col-reverse items-center gap-2 px-4"
-        style={{ bottom: 'max(88px, calc(env(safe-area-inset-bottom) + 72px))' }}
+        className="pointer-events-none fixed left-0 right-0 bottom-[max(88px,calc(env(safe-area-inset-bottom)+72px))] z-[9999] flex flex-col-reverse items-center gap-2 px-4 sm:left-auto sm:right-5 sm:top-5 sm:bottom-auto sm:items-end sm:px-0"
         aria-live="polite"
+        aria-relevant="additions text"
       >
         <AnimatePresence initial={false}>
           {items.map((item) => {
@@ -128,8 +128,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 12, scale: 0.96 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                className="pointer-events-auto w-full max-w-[420px]"
-                role="status"
+                className="pointer-events-auto w-full max-w-[420px] sm:w-[min(420px,calc(100vw-2.5rem))]"
+                role={item.tone === 'error' ? 'alert' : 'status'}
               >
                 <div
                   className="relative overflow-hidden rounded-[20px] px-3.5 py-3 flex gap-3 items-start"
@@ -197,15 +197,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext);
   if (!ctx) {
-    // Safe no-op when provider missing (tests)
-    const noop = () => {};
-    return {
-      toast: noop,
-      success: noop,
-      error: noop,
-      info: noop,
-      warning: noop,
-    };
+    throw new Error('useToast must be used within ToastProvider.');
   }
   return ctx;
 }

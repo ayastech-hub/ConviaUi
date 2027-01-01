@@ -100,10 +100,14 @@ function mapType(t: ApiTransaction): Transaction['type'] {
 }
 
 function mapStatus(s: string): Transaction['status'] {
-  const v = (s || '').toLowerCase();
-  if (v.includes('fail') || v.includes('reject')) return 'failed';
-  if (v.includes('pend') || v.includes('process')) return 'pending';
-  return 'confirmed';
+  const v = (s || '').trim().toLowerCase();
+  if (v.includes('revers')) return 'reversed';
+  if (v.includes('fail') || v.includes('reject') || v.includes('cancel') || v.includes('expire')) return 'failed';
+  if (v.includes('unknown') || v.includes('timeout') || v.includes('timed_out')) return 'unknown';
+  if (v.includes('process')) return 'processing';
+  if (v.includes('pend') || v.includes('queue') || v.includes('submitted') || v.includes('broadcast') || v.includes('needs_ops') || v.includes('review')) return 'pending';
+  if (['completed', 'complete', 'confirmed', 'success', 'successful', 'settled', 'credited', 'approved'].includes(v)) return 'confirmed';
+  return 'unknown';
 }
 
 function pickAssetTo(t: ApiTransaction): string | undefined {
@@ -132,8 +136,8 @@ export function apiTxToUi(t: ApiTransaction): Transaction {
   }
   const amountTo = pickAmountTo(t);
   const assetTo = pickAssetTo(t);
-  const created = t.createdAt ? new Date(t.createdAt) : new Date();
-  const time = Number.isNaN(created.getTime())
+  const created = t.createdAt ? new Date(t.createdAt) : null;
+  const time = !created || Number.isNaN(created.getTime())
     ? ''
     : created.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const mapped = mapType(t);
@@ -160,7 +164,7 @@ export function apiTxToUi(t: ApiTransaction): Transaction {
     assetTo: isSwap ? assetTo || undefined : assetTo,
     amount,
     amountTo: isSwap ? amountTo : amountTo,
-    valueUSD: amount,
+    valueUSD: Number(meta.valueUsd ?? meta.amountUsd) > 0 ? Number(meta.valueUsd ?? meta.amountUsd) : 0,
     time,
     createdAt: t.createdAt || undefined,
     status,

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
-import { Search, MessageCircle, X } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { allArticles, type HelpArticle } from '../components/helpcenter/articleData';
 import { CategoryGrid } from '../components/helpcenter/CategoryGrid';
 import { ArticleList } from '../components/helpcenter/ArticleList';
@@ -8,6 +7,9 @@ import { ArticleDetailSheet } from '../components/helpcenter/ArticleDetailSheet'
 import { SupportAgentChat } from '../components/SupportAgentChat';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { SearchField } from '../../../shared/components/SearchField';
+import { AppButton } from '../../../shared/components/AppButton';
 
 interface HelpCenterScreenProps {
   goBack: () => void;
@@ -41,12 +43,11 @@ export function HelpCenterScreen({ goBack }: HelpCenterScreenProps) {
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 mb-3">
-        <BackButton onClick={goBack} />
-        <h1 className="flex-1 text-center pr-10" style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 17 }}>
-          Help Center
-        </h1>
-      </div>
+      <PageHeader
+        title="Help Center"
+        leading={<BackButton onClick={goBack} />}
+        className="pb-3"
+      />
 
       <div className="px-5 pb-10">
         <div
@@ -57,24 +58,15 @@ export function HelpCenterScreen({ goBack }: HelpCenterScreenProps) {
           <p className="mt-1 mb-3" style={{ color: 'var(--muted-foreground)', fontSize: 12, lineHeight: 1.45 }}>
             Guides for wallet, deposits, swaps, and security — aligned with how Convia works.
           </p>
-          <div
-            className="flex items-center gap-2 px-3 py-2.5 rounded-[14px]"
-            style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
-          >
-            <Search size={16} style={{ color: 'var(--muted-foreground)' }} />
-            <input
-              placeholder="Search articles…"
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setActiveCategory(null); }}
-              className="flex-1 bg-transparent outline-none"
-              style={{ color: 'var(--foreground)', fontSize: 14 }}
-            />
-            {search && (
-              <button type="button" onClick={() => setSearch('')}>
-                <X size={16} style={{ color: 'var(--muted-foreground)' }} />
-              </button>
-            )}
-          </div>
+          <SearchField
+            value={search}
+            label="Search help articles"
+            placeholder="Search articles…"
+            onChange={(value) => {
+              setSearch(value);
+              setActiveCategory(null);
+            }}
+          />
         </div>
 
         <div
@@ -93,15 +85,13 @@ export function HelpCenterScreen({ goBack }: HelpCenterScreenProps) {
               <p style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>Account, payments, and security help</p>
             </div>
           </div>
-          <motion.button
+          <AppButton
             type="button"
-            whileTap={{ scale: 0.97 }}
             onClick={() => setChatOpen(true)}
-            className="w-full py-3 rounded-full"
-            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700, fontSize: 14 }}
+            className="w-full rounded-full"
           >
             Start conversation
-          </motion.button>
+          </AppButton>
         </div>
 
         <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginBottom: 10, fontWeight: 700, letterSpacing: 0.6 }}>

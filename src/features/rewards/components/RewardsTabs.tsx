@@ -1,23 +1,24 @@
-import { motion } from 'motion/react';
 import { Trophy, Star, Gift, Zap, CheckCircle2 } from 'lucide-react';
 import type { Badge, RewardTask } from './rewardsData';
+import { LoadingState } from '../../../shared/components/LoadingState';
+import { AppButton } from '../../../shared/components/AppButton';
 
 interface OverviewTabProps {
   points: number;
   onGoToTasks: () => void;
   onInvite: () => void;
-  referredCount?: number;
-  verifiedCount?: number;
-  unverifiedCount?: number;
+  referredCount?: number | null;
+  verifiedCount?: number | null;
+  unverifiedCount?: number | null;
 }
 
 export function OverviewTab({
   points,
   onGoToTasks,
   onInvite,
-  referredCount = 0,
-  verifiedCount = 0,
-  unverifiedCount = 0,
+  referredCount = null,
+  verifiedCount = null,
+  unverifiedCount = null,
 }: OverviewTabProps) {
   const stats = [
     {
@@ -27,17 +28,17 @@ export function OverviewTab({
     },
     {
       label: 'Total invites',
-      value: `${referredCount}`,
+      value: referredCount == null ? '—' : `${referredCount}`,
       icon: Gift,
     },
     {
       label: 'Verified (KYC)',
-      value: `${verifiedCount}`,
+      value: verifiedCount == null ? '—' : `${verifiedCount}`,
       icon: Star,
     },
     {
       label: 'Pending KYC',
-      value: `${unverifiedCount}`,
+      value: unverifiedCount == null ? '—' : `${unverifiedCount}`,
       icon: Zap,
     },
   ];
@@ -66,35 +67,12 @@ export function OverviewTab({
         })}
       </div>
 
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.97 }}
-        onClick={onGoToTasks}
-        className="w-full py-3.5 rounded-[16px] mb-3"
-        style={{
-          background: 'var(--primary)',
-          color: '#ffffff',
-          fontWeight: 700,
-          fontSize: 15,
-        }}
-      >
+      <AppButton type="button" onClick={onGoToTasks} className="mb-3 w-full rounded-2xl">
         Claim task rewards
-      </motion.button>
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.97 }}
-        onClick={onInvite}
-        className="w-full py-3.5 rounded-[16px]"
-        style={{
-          background: 'var(--card)',
-          color: 'var(--foreground)',
-          fontWeight: 600,
-          fontSize: 14,
-          border: '1px solid var(--border)',
-        }}
-      >
+      </AppButton>
+      <AppButton type="button" variant="secondary" onClick={onInvite} className="w-full rounded-2xl">
         Invite friends (reward after their KYC)
-      </motion.button>
+      </AppButton>
     </>
   );
 }
@@ -103,9 +81,12 @@ interface TasksTabProps {
   tasks: RewardTask[];
   onClaim: (id: string) => void;
   claimingId?: string | null;
+  loading?: boolean;
 }
 
-export function TasksTab({ tasks, onClaim, claimingId }: TasksTabProps) {
+export function TasksTab({ tasks, onClaim, claimingId, loading = false }: TasksTabProps) {
+  if (loading && !tasks.length) return <LoadingState label="Loading published tasks…" />;
+
   if (!tasks.length) {
     return (
       <p className="text-center py-8 text-sm" style={{ color: 'var(--muted-foreground)' }}>
@@ -165,26 +146,17 @@ export function TasksTab({ tasks, onClaim, claimingId }: TasksTabProps) {
             ) : task.expired ? (
               <span style={{ color: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600 }}>Expired</span>
             ) : claimable ? (
-              <motion.button
+              <AppButton
                 type="button"
-                whileTap={{ scale: 0.95 }}
+                size="sm"
+                loading={busy}
+                loadingLabel="Claiming…"
                 disabled={!!claimingId}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onClaim(task.id);
-                }}
-                className="px-3.5 py-2 rounded-[12px] shrink-0"
-                style={{
-                  background: 'var(--primary)',
-                  color: '#ffffff',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  opacity: claimingId && !busy ? 0.55 : 1,
-                }}
+                onClick={() => onClaim(task.id)}
+                className="h-9 shrink-0 rounded-xl px-3.5 text-xs"
               >
-                {busy ? 'Claiming…' : 'Claim'}
-              </motion.button>
+                Claim
+              </AppButton>
             ) : (
               <span style={{ color: 'var(--muted-foreground)', fontSize: 11, fontWeight: 600 }}>In progress</span>
             )}
@@ -195,7 +167,9 @@ export function TasksTab({ tasks, onClaim, claimingId }: TasksTabProps) {
   );
 }
 
-export function BadgesTab({ badges }: { badges: Badge[] }) {
+export function BadgesTab({ badges, loading = false }: { badges: Badge[]; loading?: boolean }) {
+  if (loading && !badges.length) return <LoadingState label="Loading achievements…" />;
+
   if (!badges.length) {
     return (
       <p className="text-center py-8 text-sm" style={{ color: 'var(--muted-foreground)' }}>

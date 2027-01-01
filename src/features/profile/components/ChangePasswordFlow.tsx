@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
-import { Loader, CheckCircle2, Lock, Eye, EyeOff } from 'lucide-react';
+import { useId, useState } from 'react';
+import { CheckCircle2, Lock, Eye, EyeOff } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { api } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/types';
 import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/FeatureAlert';
+import { AppButton } from '../../../shared/components/AppButton';
+import { FormField } from '../../../shared/components/FormField';
+import { Input } from '../../../shared/components/ui/input';
 
 interface Props {
   onBack: () => void;
@@ -39,8 +41,7 @@ export function ChangePasswordFlow({ onBack }: Props) {
       if (err instanceof ApiError) {
         setError({ code: err.code, message: err.body?.message || err.message });
       } else {
-        // Mock / offline success for demo
-        setDone(true);
+        setError({ message: 'Could not confirm the password update. Please try again.' });
       }
     } finally {
       setLoading(false);
@@ -59,15 +60,9 @@ export function ChangePasswordFlow({ onBack }: Props) {
             <CheckCircle2 size={32} style={{ color: 'var(--positive)' }} />
           </div>
           <p style={{ color: 'var(--foreground)', fontWeight: 750, fontSize: 18 }}>Password updated</p>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.98 }}
-            onClick={onBack}
-            className="mt-8 h-12 px-8 rounded-full font-bold"
-            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
-          >
+          <AppButton type="button" onClick={onBack} className="mt-8 rounded-full px-8">
             Done
-          </motion.button>
+          </AppButton>
         </div>
       </div>
     );
@@ -86,9 +81,10 @@ export function ChangePasswordFlow({ onBack }: Props) {
           value={current}
           onChange={setCurrent}
           show={show}
+          autoComplete="current-password"
         />
-        <Field label="New password" value={next} onChange={setNext} show={show} hint="At least 8 characters" />
-        <Field label="Confirm new password" value={confirm} onChange={setConfirm} show={show} />
+        <Field label="New password" value={next} onChange={setNext} show={show} hint="At least 8 characters" autoComplete="new-password" />
+        <Field label="Confirm new password" value={confirm} onChange={setConfirm} show={show} autoComplete="new-password" />
 
         <button
           type="button"
@@ -100,22 +96,16 @@ export function ChangePasswordFlow({ onBack }: Props) {
           {show ? 'Hide passwords' : 'Show passwords'}
         </button>
 
-        <motion.button
+        <AppButton
           type="button"
-          whileTap={{ scale: 0.98 }}
-          disabled={!valid || loading}
+          loading={loading}
+          disabled={!valid}
           onClick={() => void submit()}
-          className="w-full h-12 rounded-full flex items-center justify-center gap-2"
-          style={{
-            background: valid ? 'var(--primary)' : 'var(--muted)',
-            color: valid ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-            fontWeight: 700,
-            fontSize: 15,
-          }}
+          className="w-full"
         >
-          {loading ? <Loader size={18} className="animate-spin" /> : <Lock size={16} />}
+          <Lock size={16} />
           Update password
-        </motion.button>
+        </AppButton>
       </div>
     </div>
   );
@@ -127,32 +117,29 @@ function Field({
   onChange,
   show,
   hint,
+  autoComplete,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   show: boolean;
   hint?: string;
+  autoComplete: string;
 }) {
+  const id = useId();
+
   return (
     <div className="mb-4">
-      <p style={{ color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>{label}</p>
-      <input
-        type={show ? 'text' : 'password'}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full h-12 px-4 rounded-2xl outline-none"
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          color: 'var(--foreground)',
-          fontSize: 15,
-          fontWeight: 500,
-        }}
-      />
-      {hint && (
-        <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginTop: 6 }}>{hint}</p>
-      )}
+      <FormField label={label} htmlFor={id} hint={hint}>
+        <Input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete={autoComplete}
+          className="h-12 rounded-2xl bg-card px-4 text-[15px] font-medium"
+        />
+      </FormField>
     </div>
   );
 }

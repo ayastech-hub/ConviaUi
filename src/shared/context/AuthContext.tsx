@@ -28,7 +28,7 @@ type AuthContextValue = {
   email: string | null;
   username: string | null;
   displayName: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, totpCode?: string) => Promise<void>;
   register: (
     email: string,
     password: string,
@@ -107,12 +107,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session?.userId]);
 
     const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, totpCode?: string) => {
       const deviceId =
         typeof localStorage !== 'undefined'
           ? localStorage.getItem('convia.deviceId') || undefined
           : undefined;
-      const res = await authApi.login({ email, password, deviceId });
+      const res = await authApi.login({ email, password, deviceId, totpCode });
       setSession({
         accessToken: res.accessToken,
         refreshToken: res.refreshToken,

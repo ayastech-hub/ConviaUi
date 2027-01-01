@@ -11,7 +11,6 @@ interface ProfileQuickActionsProps {
 const ITEMS: { id: Screen; label: string; icon: LucideIcon }[] = [
   { id: 'edit-profile', label: 'Edit', icon: UserRound },
   { id: 'security', label: 'Security', icon: Shield },
-  { id: 'payment-methods', label: 'Banks', icon: CreditCard },
   { id: 'kyc', label: 'Verify', icon: FileCheck },
 ];
 

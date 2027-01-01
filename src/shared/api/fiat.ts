@@ -58,9 +58,28 @@ export function localOnrampOrder(body: {
   method: 'bank_transfer' | 'card' | 'dedicated_account';
   preferredProvider?: 'monnify' | 'flutterwave';
   callbackUrl?: string;
+  idempotencyKey?: string;
 }) {
-  return api.post<LocalOnrampOrder>('/fiat/local/onramp', body, { idempotent: true });
+  const { idempotencyKey, ...payload } = body;
+  return api.post<LocalOnrampOrder>('/fiat/local/onramp', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }
+
+export type LocalOfframpResult = {
+  withdrawalId?: string;
+  status?: string;
+  provider?: string;
+  reference?: string;
+  fiatAmount?: string;
+  fiatCurrency?: string;
+  country?: string;
+  cryptoDebited?: string;
+  feeAmount?: string;
+  message?: string;
+  payout?: { status?: string; reference?: string; failureReason?: string; failureCode?: string };
+};
 
 export function localOfframp(body: {
   userId: string;
@@ -70,9 +89,14 @@ export function localOfframp(body: {
   bankAccountId: string;
   pin: string;
   quoteId?: string;
+  idempotencyKey?: string;
   preferredProvider?: 'monnify' | 'flutterwave';
 }) {
-  return api.post('/fiat/local/offramp', body, { idempotent: true });
+  const { idempotencyKey, ...payload } = body;
+  return api.post<LocalOfframpResult>('/fiat/local/offramp', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }
 
 export function localOfframpQuote(params: {
@@ -89,10 +113,23 @@ export function localOfframpQuote(params: {
   if (params.userId) q.set('userId', params.userId);
   return api.get<{
     quoteId: string;
-    localAmount: string;
+    kind: 'offramp';
+    asset: string;
+    fiatCurrency: string;
+    grossAmount: string;
     netAmount: string;
     feeAmount: string;
-    rate: unknown;
+    localAmount: string;
+    feeBps: number;
+    rate: {
+      tokenUsdPrice: string;
+      tokenUsdPriceSource: string;
+      usdLocalRate: string;
+      usdLocalRateSource: string;
+      fxSpreadBps: number;
+      effectiveRate: string;
+    };
+    expiresAt: string;
   }>(`/fiat/local/offramp-quote?${q}`);
 }
 
@@ -161,7 +198,10 @@ export function createCardPayment(body: {
   callbackUrl?: string;
   idempotencyKey?: string;
 }) {
-  return api.post<PaymentIntent>('/payments/card', body, { idempotent: true });
+  return api.post<PaymentIntent>('/payments/card', body, {
+    idempotent: true,
+    headers: body.idempotencyKey ? { 'Idempotency-Key': body.idempotencyKey } : undefined,
+  });
 }
 
 export function getPayment(id: string) {

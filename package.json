@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "test:source-contracts": "node --test tests/production-contracts.test.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

@@ -7,7 +7,9 @@ export function sendToUsername(body: {
   asset: string;
   amount: string;
   note?: string;
+  idempotencyKey?: string;
 }) {
+  const { idempotencyKey, ...payload } = body;
   return api.post<{
     model?: string;
     ledgerTransactionId?: string;
@@ -16,5 +18,8 @@ export function sendToUsername(body: {
     amount?: string;
     recipientUserId?: string;
     recipientUsername?: string;
-  }>('/payments/send', body, { idempotent: true });
+  }>('/payments/send', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }

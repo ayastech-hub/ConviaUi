@@ -5,6 +5,7 @@ import { AppInfoHeader } from '../components/AppInfoHeader';
 import { LegalAccordion } from '../components/LegalAccordion';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
 
 interface AboutScreenProps {
   goBack: () => void;
@@ -18,10 +19,11 @@ export function AboutScreen({ goBack }: AboutScreenProps) {
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 mb-6">
-        <BackButton onClick={goBack} />
-        <h2 style={{ color: 'var(--foreground)', fontWeight: 800 }}>About</h2>
-      </div>
+      <PageHeader
+        title="About"
+        leading={<BackButton onClick={goBack} />}
+        className="mb-2"
+      />
 
       <div className="px-5 flex-1">
         <AppInfoHeader />

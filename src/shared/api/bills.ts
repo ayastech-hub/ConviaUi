@@ -66,8 +66,13 @@ export function payBill(body: {
   localCurrency: string;
   productCode?: string;
   contactPhone?: string;
+  idempotencyKey?: string;
 }) {
-  return api.post<BillPaymentResult>('/bills/pay', body, { idempotent: true });
+  const { idempotencyKey, ...payload } = body;
+  return api.post<BillPaymentResult>('/bills/pay', payload, {
+    idempotent: true,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+  });
 }
 
 export function listVariations(serviceId: string, country = 'NG') {

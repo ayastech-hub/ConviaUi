@@ -33,6 +33,9 @@ import { FeatureAlert, mapApiCodeToReason } from '../../../shared/components/Fea
 import { ApiError } from '../../../shared/api/types';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { FilterChip } from '../../../shared/components/FilterChip';
+import { EmptyState } from '../../../shared/components/EmptyState';
 
 interface NotificationsScreenProps {
   goBack: () => void;
@@ -400,93 +403,49 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
     >
       <PageTop />
 
-      <div className="flex items-center justify-between px-5 mb-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <BackButton
-            onClick={selectionMode ? clearSelection : goBack}
-          />
-
-          <h2
-            className="truncate"
-            style={{
-              color: 'var(--foreground)',
-              fontWeight: 800,
-              fontSize: 21,
-            }}
-          >
-            {selectionMode
-              ? `${selectedIds.size} selected`
-              : 'Notifications'}
-          </h2>
-        </div>
-
-        {selectionMode ? (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        title={selectionMode ? `${selectedIds.size} selected` : 'Notifications'}
+        leading={<BackButton onClick={selectionMode ? clearSelection : goBack} />}
+        trailing={
+          selectionMode ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={selectAllVisible}
+                disabled={selectedIds.size === visible.length}
+                className="rounded-full border border-border bg-card px-3 py-2 text-xs font-bold text-foreground disabled:opacity-45"
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="flex size-9 items-center justify-center rounded-full border border-destructive/20 bg-destructive/10 text-destructive"
+                aria-label="Delete selected notifications"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={selectAllVisible}
-              disabled={selectedIds.size === visible.length}
-              className="px-3 py-2 rounded-full"
-              style={{
-                background:
-                  selectedIds.size === visible.length
-                    ? 'var(--muted)'
-                    : 'var(--card)',
-                color:
-                  selectedIds.size === visible.length
-                    ? 'var(--muted-foreground)'
-                    : 'var(--foreground)',
-                border: '1px solid var(--border)',
-                fontSize: 12,
-                fontWeight: 700,
-              }}
+              onClick={() => void markAllRead()}
+              disabled={unreadCount === 0}
+              className="flex items-center gap-1.5 text-[13px] font-semibold text-primary disabled:opacity-45"
             >
-              Select all
+              {justMarkedAll ? (
+                <>
+                  <CheckCheck size={14} />
+                  Done
+                </>
+              ) : (
+                'Mark all read'
+              )}
             </button>
-
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center"
-              style={{
-                background:
-                  'color-mix(in srgb, var(--destructive) 14%, transparent)',
-                color: 'var(--destructive)',
-                border:
-                  '1px solid color-mix(in srgb, var(--destructive) 20%, transparent)',
-              }}
-              aria-label="Delete selected notifications"
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void markAllRead()}
-            disabled={unreadCount === 0}
-            className="flex items-center gap-1.5"
-            style={{
-              color:
-                unreadCount > 0
-                  ? 'var(--primary)'
-                  : 'var(--muted-foreground)',
-              fontSize: 13,
-              fontWeight: 600,
-              opacity: unreadCount > 0 ? 1 : 0.45,
-            }}
-          >
-            {justMarkedAll ? (
-              <>
-                <CheckCheck size={14} />
-                Done
-              </>
-            ) : (
-              'Mark all read'
-            )}
-          </button>
-        )}
-      </div>
+          )
+        }
+        className="px-5 pb-3"
+      />
 
       {!selectionMode && (
         <div className="px-5 pb-3">
@@ -504,25 +463,11 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
                 item.id === 'unread' ? unreadCount : undefined;
 
               return (
-                <button
+                <FilterChip
                   key={item.id}
-                  type="button"
+                  selected={active}
                   onClick={() => setFilter(item.id)}
-                  className="flex-1 min-w-max px-3 py-1.5 rounded-lg"
-                  style={{
-                    background: active ? 'var(--card)' : 'transparent',
-                    color: active
-                      ? 'var(--foreground)'
-                      : 'var(--muted-foreground)',
-                    border: active
-                      ? '1px solid var(--border)'
-                      : '1px solid transparent',
-                    boxShadow: active
-                      ? '0 1px 3px color-mix(in srgb, var(--foreground) 7%, transparent)'
-                      : undefined,
-                    fontSize: 12,
-                    fontWeight: active ? 700 : 600,
-                  }}
+                  className="min-w-max flex-1 rounded-lg px-3 py-1.5"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {item.label}
@@ -531,10 +476,10 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
                         className="min-w-4 h-4 px-1 rounded-full flex items-center justify-center"
                         style={{
                           background: active
-                            ? 'var(--primary)'
+                            ? 'var(--primary-foreground)'
                             : 'var(--card)',
                           color: active
-                            ? 'var(--primary-foreground, #fff)'
+                            ? 'var(--primary)'
                             : 'var(--muted-foreground)',
                           fontSize: 9,
                           fontWeight: 800,
@@ -544,7 +489,7 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
                       </span>
                     ) : null}
                   </span>
-                </button>
+                </FilterChip>
               );
             })}
           </div>
@@ -602,55 +547,26 @@ export function NotificationsScreen({ goBack, navigate }: NotificationsScreenPro
         )}
 
         {!loading && !error && visible.length === 0 && (
-          <div className="flex flex-col items-center py-12 text-center">
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3"
-              style={{ background: 'var(--muted)' }}
-            >
-              <BellOff
-                size={22}
-                style={{ color: 'var(--muted-foreground)' }}
-              />
-            </div>
-
-            <p
-              style={{
-                color: 'var(--foreground)',
-                fontWeight: 700,
-                fontSize: 15,
-              }}
-            >
-              Nothing here
-            </p>
-
-            <p
-              className="mt-1 px-6"
-              style={{
-                color: 'var(--muted-foreground)',
-                fontSize: 13,
-                lineHeight: 1.45,
-              }}
-            >
-              {filter === 'all'
+          <EmptyState
+            icon={BellOff}
+            title="Nothing here"
+            description={
+              filter === 'all'
                 ? 'Deposits, swaps, withdrawals, and security alerts will show up here.'
-                : 'No notifications in this filter.'}
-            </p>
-
-            {filter !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setFilter('all')}
-                className="mt-4"
-                style={{
-                  color: 'var(--primary)',
-                  fontSize: 13,
-                  fontWeight: 700,
-                }}
-              >
-                Show all
-              </button>
-            )}
-          </div>
+                : 'No notifications in this filter.'
+            }
+            action={
+              filter !== 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Show all
+                </button>
+              ) : undefined
+            }
+          />
         )}
 
         {!loading &&

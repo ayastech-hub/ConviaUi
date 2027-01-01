@@ -4,6 +4,7 @@ import { useAuth } from '../../../shared/context/AuthContext';
 import { useKycStatus } from '../../../shared/hooks/useKycStatus';
 import { useMyProfile } from '../../../shared/hooks/useMyProfile';
 import { CurrencyIcon } from '../../../shared/icons/CurrencyIcon';
+import { ConviaAvatar } from '../../../shared/components/ConviaAvatar';
 
 interface ProfileCardProps {
   onOpenProfile?: () => void;
@@ -15,14 +16,6 @@ function countryFlagUrl(code?: string | null) {
   return `https://flagcdn.com/w40/${c}.png`;
 }
 
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 /**
  * Premium identity card — restrained, bank-grade hierarchy.
@@ -49,7 +42,6 @@ export function ProfileCard({ onOpenProfile }: ProfileCardProps) {
   const country = profile?.country;
   const currency = profile?.preferredCurrency;
   const avatarUrl = profile?.avatarUrl || null;
-  const initials = initialsOf(displayName || 'C');
   const flag = countryFlagUrl(country);
 
   const statusLabel = !authenticated
@@ -110,7 +102,7 @@ export function ProfileCard({ onOpenProfile }: ProfileCardProps) {
                 style={{
                   background: avatarUrl
                     ? 'var(--muted)'
-                    : 'linear-gradient(160deg, #1c2422 0%, #0e1211 100%)',
+                    : 'var(--muted)',
                   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)',
                 }}
               >
@@ -123,16 +115,7 @@ export function ProfileCard({ onOpenProfile }: ProfileCardProps) {
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (
-                  <span
-                    style={{
-                      color: '#F4F7F6',
-                      fontWeight: 750,
-                      fontSize: 24,
-                      letterSpacing: '-0.05em',
-                    }}
-                  >
-                    {initials}
-                  </span>
+                  <ConviaAvatar size={68} />
                 )}
               </div>
             </div>

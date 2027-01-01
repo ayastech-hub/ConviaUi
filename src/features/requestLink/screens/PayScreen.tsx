@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
   ShieldCheck,
@@ -20,6 +20,7 @@ import { getPendingPay, setPendingPay, clearPendingPay } from '../../../shared/u
 import { EnterPinFullScreen } from '../../../shared/components/PinFullScreen';
 import { SetTransactionPinSheet } from '../../../shared/components/SetTransactionPinSheet';
 import { ensureTransactionPin } from '../../../shared/security/ensureTransactionPin';
+import { newIdempotencyKey } from '../../../shared/api/client';
 
 interface Props {
   code: string;
@@ -38,6 +39,7 @@ export function PayScreen({ code, goBack, navigate }: Props) {
   const [showPin, setShowPin] = useState(false);
   const [showSetPin, setShowSetPin] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
+  const payIdempotencyRef = useRef<string | null>(null);
 
   const resolvedCode = (() => {
     const c = (code || '').trim();
@@ -151,6 +153,35 @@ export function PayScreen({ code, goBack, navigate }: Props) {
     );
   }
 
+  if (req.status === 'processing' || req.status === 'unknown') {
+    return (
+      <Shell goBack={goBack} title="Payment">
+        <StateCard
+          icon={<Clock3 size={21} />}
+          title={req.status === 'processing' ? 'Payment processing' : 'Payment status unknown'}
+          body={req.status === 'processing'
+            ? 'This invoice payment is being verified. Do not submit another payment. Check your transaction history for the latest status.'
+            : 'Convia could not confirm the invoice status. Do not pay again until the sender or Convia support confirms the outcome.'}
+          actionLabel="Go back"
+          onAction={goBack}
+        />
+      </Shell>
+    );
+  }
+  if (req.status !== 'open' && req.status !== 'paid') {
+    return (
+      <Shell goBack={goBack} title="Payment">
+        <StateCard
+          icon={<AlertCircle size={21} />}
+          title="Invoice unavailable"
+          body="This invoice is not in a payable state."
+          actionLabel="Go back"
+          onAction={goBack}
+        />
+      </Shell>
+    );
+  }
+
   if (req.status === 'paid' || done) {
     return (
       <Shell goBack={goBack} title="Payment complete">
@@ -181,9 +212,17 @@ export function PayScreen({ code, goBack, navigate }: Props) {
     setPinError(null);
     setError('');
     try {
-      const result = await payRequest(req.code || resolvedCode, userId, pinStr);
+      payIdempotencyRef.current ||= newIdempotencyKey();
+      const result = await payRequest(req.code || resolvedCode, userId, pinStr, payIdempotencyRef.current);
       if (!result.ok) {
         const code = result.code || '';
+        if (result.uncertain) {
+          setShowPin(false);
+          setReq({ ...req, status: 'unknown' });
+          if (resolvedCode) setPendingPay(resolvedCode);
+          return;
+        }
+        payIdempotencyRef.current = null;
         if (code.startsWith('pin_') || code === 'pin_required' || code === 'pin_invalid') {
           setPinError(result.error || 'Incorrect PIN');
           return;
@@ -193,9 +232,14 @@ export function PayScreen({ code, goBack, navigate }: Props) {
         if (resolvedCode) setPendingPay(resolvedCode);
         return;
       }
-      clearPendingPay();
       setShowPin(false);
-      setDone(true);
+      setReq(result.request);
+      if (result.status === 'paid') {
+        clearPendingPay();
+        setDone(true);
+      } else if (resolvedCode) {
+        setPendingPay(resolvedCode);
+      }
     } catch {
       setPinError('Payment could not be completed. Please try again.');
     } finally {

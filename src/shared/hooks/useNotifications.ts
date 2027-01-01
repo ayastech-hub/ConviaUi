@@ -13,12 +13,7 @@ export function useNotifications(limit = 50) {
   const q = useQuery({
     queryKey: queryKeys.notifications(userId || '_', limit),
     queryFn: async () => {
-      const list = await fetchNotifications(userId!, limit);
-      const rows = Array.isArray(list) ? list : Array.isArray((list as { items?: unknown })?.items)
-        ? (list as { items: NotificationRow[] }).items
-        : Array.isArray((list as { notifications?: unknown })?.notifications)
-          ? (list as { notifications: NotificationRow[] }).notifications
-          : [];
+      const rows = await fetchNotifications(userId!, limit);
       cacheSet(cacheKey, rows, { persist: 'local' });
       return rows;
     },
@@ -37,6 +32,7 @@ export function useNotifications(limit = 50) {
     unread,
     loading: enabled && q.isLoading && !q.data,
     isFetching: q.isFetching,
+    error: q.error ? String((q.error as Error).message) : null,
     refresh: () => q.refetch(),
     invalidate: () => {
       if (userId) void qc.invalidateQueries({ queryKey: queryKeys.notifications(userId) });

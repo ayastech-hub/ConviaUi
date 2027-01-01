@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Link2,
@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { LoadingState } from '../../../shared/components/LoadingState';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { QRCodeDisplay } from '../../../shared/components/QRCodeDisplay';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
@@ -24,6 +26,8 @@ import { cancelRequest, createRequest, getRequest, listRequests } from '../store
 import { payUrl, type PaymentRequest } from '../types';
 import { ConfirmSheet } from '../../../shared/components/ConfirmSheet';
 import { ExpiryPicker } from '../../../shared/components/ExpiryPicker';
+import { newIdempotencyKey } from '../../../shared/api/client';
+import { ApiError } from '../../../shared/api/types';
 
 type Mode = 'hub' | 'create' | 'detail';
 
@@ -110,28 +114,12 @@ export function RequestLinkScreen({ goBack }: Props) {
     <div className="flex flex-col h-full" style={{ background: 'var(--background)' }}>
       <PageTop />
 
-      <div className="flex items-center gap-3 px-5 pb-3">
-        <BackButton onClick={back} />
-
-        <div className="flex-1 min-w-0">
-          <h1
-            className="truncate"
-            style={{
-              color: 'var(--foreground)',
-              fontWeight: 800,
-              fontSize: 17,
-              letterSpacing: -0.2,
-            }}
-          >
-            {title}
-          </h1>
-          {mode === 'hub' && (
-            <p style={{ color: 'var(--muted-foreground)', fontSize: 11, marginTop: 1 }}>
-              Get paid from your Convia balance
-            </p>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={title}
+        subtitle={mode === 'hub' ? 'Get paid from your Convia balance' : undefined}
+        leading={<BackButton onClick={back} />}
+        className="pb-3"
+      />
 
       <div className="flex-1 overflow-y-auto">
         <AnimatePresence mode="wait">
@@ -305,18 +293,31 @@ function Mine({
   const { userId } = useAuth();
   const [list, setList] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     setLoading(true);
+    setLoadError('');
 
-    void listRequests(userId || undefined)
+    if (!userId) {
+      setList([]);
+      setLoadError('Sign in to view your invoices.');
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
+
+    void listRequests()
       .then((result) => {
         if (!cancelled) setList(result.slice(0, 12));
       })
       .catch(() => {
-        if (!cancelled) setList([]);
+        if (!cancelled) {
+          setList([]);
+          setLoadError('Could not load your invoices. Try again.');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -325,7 +326,7 @@ function Mine({
     return () => {
       cancelled = true;
     };
-  }, [userId, refreshKey]);
+  }, [userId, refreshKey, retryKey]);
 
   return (
     <section>
@@ -356,6 +357,11 @@ function Mine({
 
       {loading ? (
         <RequestListSkeleton />
+      ) : loadError ? (
+        <div className="rounded-[22px] px-5 py-6 text-center" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+          <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{loadError}</p>
+          <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="mt-3 text-sm font-semibold" style={{ color: 'var(--primary)' }}>Retry</button>
+        </div>
       ) : list.length === 0 ? (
         <EmptyRequests />
       ) : (
@@ -511,20 +517,9 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
   const { assets } = useWalletAssets();
   const { userId } = useAuth();
 
-  const tokens = useMemo(() => {
-    const list = assets.length ? assets : [];
-    const preferred = list.filter(
-      (asset) =>
-        asset.balance > 0 ||
-        ['USDT', 'USDC', 'BTC', 'ETH'].includes(asset.symbol),
-    );
+  const tokens = useMemo(() => assets.filter((asset) => Boolean(asset.symbol)), [assets]);
 
-    return preferred.length
-      ? preferred
-      : [{ symbol: 'USDT', balance: 0 } as any];
-  }, [assets]);
-
-  const [asset, setAsset] = useState(tokens[0]?.symbol || 'USDT');
+  const [asset, setAsset] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -532,18 +527,25 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
   const [customDate, setCustomDate] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const createIdempotencyRef = useRef<string | null>(null);
 
   const n = Number(amount) || 0;
 
   useEffect(() => {
-    if (!asset && tokens[0]?.symbol) {
-      setAsset(tokens[0].symbol);
-    }
+    if (!asset && tokens[0]?.symbol) setAsset(tokens[0].symbol);
   }, [asset, tokens]);
 
-  const selectedToken = tokens.find((token: any) => token.symbol === asset);
+  const selectedToken = tokens.find((token) => token.symbol === asset);
 
   const submit = async () => {
+    if (!userId) {
+      setError('Sign in to create an invoice.');
+      return;
+    }
+    if (!asset || !tokens.some((token) => token.symbol === asset)) {
+      setError('No supported payment asset is available for this account.');
+      return;
+    }
     if (!(n > 0)) {
       setError('Enter an amount greater than zero.');
       return;
@@ -562,16 +564,18 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
     setSubmitting(true);
 
     try {
+      createIdempotencyRef.current ||= newIdempotencyKey();
       const request = await createRequest({
         asset,
         amount: amount.trim(),
         note,
         expiresAt,
-        creatorId: userId || 'local',
+        idempotencyKey: createIdempotencyRef.current,
       });
-
+      createIdempotencyRef.current = null;
       onDone(request.id);
     } catch (e: unknown) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) createIdempotencyRef.current = null;
       const message =
         e &&
         typeof e === 'object' &&
@@ -639,6 +643,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
                 .replace(/(\..*)\./g, '$1');
 
               setAmount(value);
+              createIdempotencyRef.current = null;
               setError('');
             }}
             inputMode="decimal"
@@ -656,6 +661,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
           <button
             type="button"
             onClick={() => setShowToken((value) => !value)}
+            disabled={!tokens.length}
             className="inline-flex items-center gap-2 mt-3 px-3 py-2 rounded-xl"
             style={{
               background: 'var(--muted)',
@@ -705,12 +711,13 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  {tokens.slice(0, 12).map((token: any) => (
+                  {tokens.slice(0, 12).map((token) => (
                     <button
                       key={token.symbol}
                       type="button"
                       onClick={() => {
                         setAsset(token.symbol);
+                        createIdempotencyRef.current = null;
                         setShowToken(false);
                       }}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left"
@@ -757,7 +764,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
         <Field label="Note">
           <input
             value={note}
-            onChange={(event) => setNote(event.target.value.slice(0, 80))}
+            onChange={(event) => { setNote(event.target.value.slice(0, 80)); createIdempotencyRef.current = null; }}
             placeholder="What is this payment for?"
             className="w-full bg-transparent outline-none"
             style={{
@@ -772,9 +779,10 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
           presets={EXPIRY}
           presetId={expiry}
           customDate={customDate}
-          onPreset={setExpiry}
+          onPreset={(value) => { setExpiry(value); createIdempotencyRef.current = null; }}
           onCustomDate={(date) => {
             setCustomDate(date);
+            createIdempotencyRef.current = null;
             if (date) setExpiry('custom');
           }}
         />
@@ -813,7 +821,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
           type="button"
           whileTap={{ scale: submitting ? 1 : 0.98 }}
           onClick={() => void submit()}
-          disabled={submitting}
+          disabled={submitting || !userId || !tokens.length}
           className="w-full h-[52px] rounded-2xl font-bold text-[14px] flex items-center justify-center gap-2"
           style={{
             background: 'var(--primary)',
@@ -849,6 +857,7 @@ function Detail({
   const [copied, setCopied] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
     setReq(initial);
@@ -886,14 +895,15 @@ function Detail({
 
   const doCancel = async () => {
     setCancelling(true);
+    setCancelError('');
 
     try {
       const updated = await cancelRequest(req.id);
 
-      if (updated) {
-        setReq(updated);
-        onUpdate(updated);
-      }
+      setReq(updated);
+      onUpdate(updated);
+    } catch {
+      setCancelError('Could not cancel this invoice. Its status has not been changed. Try again.');
     } finally {
       setCancelling(false);
       setConfirmCancel(false);
@@ -1112,6 +1122,8 @@ function Detail({
         </motion.button>
       </div>
 
+      {cancelError && <p role="alert" className="mt-3 text-xs" style={{ color: 'var(--destructive)' }}>{cancelError}</p>}
+
       {open && (
         <button
           type="button"
@@ -1159,31 +1171,8 @@ function Detail({
 function DetailLoading() {
   return (
     <div className="px-5 pb-14">
-      <div
-        className="rounded-[28px] p-5"
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-        }}
-      >
-        <div className="flex justify-center py-20">
-          <div className="text-center">
-            <Loader2
-              size={24}
-              className="animate-spin mx-auto"
-              style={{ color: 'var(--primary)' }}
-            />
-            <p
-              className="mt-3"
-              style={{
-                color: 'var(--muted-foreground)',
-                fontSize: 12,
-              }}
-            >
-              Loading invoice...
-            </p>
-          </div>
-        </div>
+      <div className="rounded-[28px] border border-border bg-card p-5">
+        <LoadingState label="Loading invoice…" className="min-h-[220px]" />
       </div>
     </div>
   );
@@ -1306,6 +1295,7 @@ function DetailMeta({
 
 function StatusBadge({ status }: { status: string }) {
   const active = status === 'open';
+  const processing = status === 'processing';
 
   return (
     <span
@@ -1316,7 +1306,7 @@ function StatusBadge({ status }: { status: string }) {
           : 'var(--muted)',
         color: active
           ? 'var(--primary)'
-          : 'var(--muted-foreground)',
+          : processing ? 'var(--warning)' : 'var(--muted-foreground)',
         fontSize: 10,
         fontWeight: 750,
         border: '1px solid var(--border)',
@@ -1327,7 +1317,7 @@ function StatusBadge({ status }: { status: string }) {
         style={{
           background: active
             ? 'var(--primary)'
-            : 'var(--muted-foreground)',
+            : processing ? 'var(--warning)' : 'var(--muted-foreground)',
         }}
       />
       {statusLabel(status)}
@@ -1343,7 +1333,7 @@ function StatusDot({ status }: { status: string }) {
         background:
           status === 'open'
             ? 'var(--primary)'
-            : 'var(--muted-foreground)',
+            : status === 'processing' ? 'var(--warning)' : 'var(--muted-foreground)',
       }}
     />
   );
@@ -1384,10 +1374,12 @@ function Field({
 
 function statusLabel(status: string) {
   if (status === 'open') return 'Awaiting payment';
+  if (status === 'processing') return 'Payment processing';
   if (status === 'paid') return 'Paid';
   if (status === 'cancelled') return 'Cancelled';
   if (status === 'expired') return 'Expired';
-  return status;
+  if (status === 'unknown') return 'Status unknown';
+  return 'Unavailable';
 }
 
 function formatExpiry(value: string) {

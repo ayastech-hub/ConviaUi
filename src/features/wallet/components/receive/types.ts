@@ -1,5 +1,3 @@
-import type { Asset } from '../../../../shared/data/mockData';
-
 export interface NetworkInfo {
   name: string;
   label: string;
@@ -7,43 +5,28 @@ export interface NetworkInfo {
   estTime: string;
 }
 
-export const NETWORKS: Record<string, NetworkInfo> = {
-  Bitcoin: { name: 'Bitcoin', label: 'BTC', color: 'var(--muted-foreground)', estTime: '10–30 min' },
-  Ethereum: { name: 'Ethereum', label: 'ERC-20', color: 'var(--muted-foreground)', estTime: '3–5 min' },
-  BASE: { name: 'BASE', label: 'Base', color: 'var(--muted-foreground)', estTime: '2–4 min' },
-  BSC: { name: 'BNB Smart Chain', label: 'BEP-20', color: 'var(--muted-foreground)', estTime: '1–3 min' },
-  Solana: { name: 'Solana', label: 'SPL', color: 'var(--muted-foreground)', estTime: '1–10 sec' },
-  Tron: { name: 'Tron', label: 'TRC-20', color: 'var(--muted-foreground)', estTime: '1–2 min' },
+const NETWORK_INFO: Record<string, NetworkInfo> = {
+  bitcoin: { name: 'Bitcoin', label: 'BTC', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  'bitcoin-testnet': { name: 'Bitcoin Testnet', label: 'BTC', color: 'var(--muted-foreground)', estTime: 'Test network' },
+  ethereum: { name: 'Ethereum', label: 'ERC-20', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  sepolia: { name: 'Ethereum Sepolia', label: 'ERC-20', color: 'var(--muted-foreground)', estTime: 'Test network' },
+  base: { name: 'Base', label: 'Base', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  bnb: { name: 'BNB Smart Chain', label: 'BEP-20', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  polygon: { name: 'Polygon', label: 'Polygon', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  solana: { name: 'Solana', label: 'SPL', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  'solana-devnet': { name: 'Solana Devnet', label: 'SPL', color: 'var(--muted-foreground)', estTime: 'Test network' },
+  tron: { name: 'Tron', label: 'TRC-20', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  nile: { name: 'TRON Nile', label: 'TRC-20', color: 'var(--muted-foreground)', estTime: 'Test network' },
+  ton: { name: 'TON', label: 'TON', color: 'var(--muted-foreground)', estTime: 'Network-dependent' },
+  'ton-testnet': { name: 'TON Testnet', label: 'TON', color: 'var(--muted-foreground)', estTime: 'Test network' },
 };
 
-/**
- * Deterministic mock address generator (not a real address — for UI demo
- * purposes only). Note: this uses a different hash formula than the one
- * in `wallet/components/deposit/types.ts` (this one multiplies by 31
- * before adding the char code; Deposit's doesn't) — that's an
- * inconsistency inherited from the original design, not introduced by
- * this refactor, so it's kept as-is rather than unified, to avoid
- * silently changing either screen's generated addresses.
- */
-export function generateAddress(asset: Asset, network: string): string {
-  const seed = asset.id + network;
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-
-  const charset =
-    network === 'Bitcoin'
-      ? 'qpzry9x8gf2tvdw0s3jn74li6eughk1mca'
-      : network === 'Solana'
-      ? '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-      : '0123456789abcdef';
-
-  const len = network === 'Bitcoin' ? 42 : network === 'Solana' ? 44 : 40;
-  let s = '';
-  let x = h;
-  for (let i = 0; i < len; i++) {
-    x = (x * 1103515245 + 12345 + i * 7) & 0x7fffffff;
-    s += charset[x % charset.length];
-  }
-  const prefix = network === 'Bitcoin' ? 'bc1q' : network === 'Solana' ? '' : '0x';
-  return prefix + s;
-}
+export const NETWORKS: Record<string, NetworkInfo> = {
+  ...NETWORK_INFO,
+  Bitcoin: NETWORK_INFO.bitcoin,
+  Ethereum: NETWORK_INFO.ethereum,
+  BASE: NETWORK_INFO.base,
+  BSC: NETWORK_INFO.bnb,
+  Solana: NETWORK_INFO.solana,
+  Tron: NETWORK_INFO.tron,
+};

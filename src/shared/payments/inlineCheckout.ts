@@ -3,7 +3,7 @@
  * FlutterwaveCheckout + MonnifySDK — card/OTP on top of Convia UI.
  */
 
-const CONVIA_PRIMARY = '#4A9B92';
+const CONVIA_PRIMARY = '#171717';
 const CONVIA_LOGO =
   typeof window !== 'undefined'
     ? `${window.location.origin}/favicon.ico`

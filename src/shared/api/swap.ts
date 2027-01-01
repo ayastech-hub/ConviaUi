@@ -30,7 +30,7 @@ export function getSwapQuote(params: {
 }
 
 /** Internal omnibus swap — no PIN. */
-export function executeSwap(body: { userId: string; quoteId: string }) {
+export function executeSwap(body: { userId: string; quoteId: string; idempotencyKey?: string }) {
   return api.post<{
     transactionId: string;
     quoteId: string;
@@ -45,6 +45,6 @@ export function executeSwap(body: { userId: string; quoteId: string }) {
   }>(
     '/swap/execute',
     { userId: body.userId, quoteId: body.quoteId },
-    { idempotent: true },
+    { idempotent: true, headers: body.idempotencyKey ? { 'Idempotency-Key': body.idempotencyKey } : undefined },
   );
 }

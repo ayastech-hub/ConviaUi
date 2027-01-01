@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { prefetchAppData, prefetchBillsCatalog } from '../query/prefetchAppData';
+import { prefetchAppData } from '../query/prefetchAppData';
 
 /**
  * When session becomes authenticated, warm caches for Home → Wallet / History /
@@ -23,9 +23,4 @@ export function usePrefetchAppData() {
     return () => window.clearTimeout(t);
   }, [status, userId]);
 
-  // Bills catalog is public — warm even before auth so Services is instant
-  useEffect(() => {
-    const t = window.setTimeout(() => prefetchBillsCatalog('NG'), 400);
-    return () => window.clearTimeout(t);
-  }, []);
 }

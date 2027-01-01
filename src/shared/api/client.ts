@@ -166,6 +166,18 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
     }
   }
 
+  // Protected actions: ask for the authenticator code once and retry (login has its own field).
+  if (res.status === 403 && opts.auth !== false && opts.body && typeof opts.body === 'object') {
+    const peek = (await res.clone().json().catch(() => ({}))) as { code?: string };
+    if (peek.code === 'totp_required') {
+      const totpCode = window.prompt('Enter your 6-digit authenticator code')?.trim();
+      if (totpCode) {
+        opts = { ...opts, body: { ...(opts.body as object), totpCode } };
+        res = await doFetch();
+      }
+    }
+  }
+
   if (!res.ok) {
     const body = (await parseBody(res)) as ApiErrorBody;
     const code = typeof body?.code === 'string' ? body.code : '';

@@ -77,7 +77,7 @@ export function resolveChain(networkOrKey: string): ResolvedChain {
 
   if (n.includes('eth')) return { chainKey: 'ethereum', chainFamily: 'evm' };
 
-  return { chainKey: 'ethereum', chainFamily: 'evm' };
+  throw new Error(`Unsupported network: ${raw || 'empty'}`);
 }
 
 export function chainFamilyForKey(chainKey: string): ResolvedChain['chainFamily'] {

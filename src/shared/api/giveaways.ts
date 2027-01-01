@@ -44,11 +44,11 @@ export function listGiveawayClaims(id: string) {
   }>(`/giveaways/${encodeURIComponent(id)}/claims`);
 }
 
-export function claimGiveaway(code: string, pin?: string) {
+export function claimGiveaway(code: string, pin?: string, idempotencyKey = newIdempotencyKey()) {
   return api.post<{ amount: string; asset: string; giveawayId: string; claimId?: string }>(
     '/giveaways/claim',
     { code: code.trim().toUpperCase(), ...(pin ? { pin } : {}) },
-    { headers: { 'Idempotency-Key': newIdempotencyKey() } },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
   );
 }
 

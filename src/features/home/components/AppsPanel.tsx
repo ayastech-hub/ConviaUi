@@ -20,7 +20,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       { id: 'send', label: 'Send / Withdraw', icon: 'send', action: 'send-sheet' },
       { id: 'receive', label: 'Receive', icon: 'receive', action: 'deposit-sheet' },
       { id: 'buy', label: 'Buy crypto', icon: 'buy', screen: 'onramp' },
-      { id: 'sell', label: 'Sell crypto', icon: 'sell', screen: 'offramp' },
+      { id: 'sell', label: 'Cash out', icon: 'sell', screen: 'offramp' },
       { id: 'swap', label: 'Swap', icon: 'swap', screen: 'swap' },
       { id: 'rates', label: 'Rates', icon: 'history', screen: 'rates' },
       { id: 'history', label: 'History', icon: 'history', screen: 'history' },

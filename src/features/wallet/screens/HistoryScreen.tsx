@@ -28,6 +28,10 @@ import {
 import { TransactionReceipt } from '../../../shared/components/TransactionReceipt';
 import { formatTokenAmount } from '../../../shared/utils/formatAmount';
 import { PageTop } from '../../../shared/components/PageTop';
+import { SearchField } from '../../../shared/components/SearchField';
+import { FilterChip as SharedFilterChip } from '../../../shared/components/FilterChip';
+import { EmptyState } from '../../../shared/components/EmptyState';
+import { PageHeader } from '../../../shared/components/PageHeader';
 import { useCurrency } from '../../../shared/context/CurrencyContext';
 import { useTransactions } from '../../../shared/hooks/useTransactions';
 import {
@@ -58,6 +62,9 @@ type StatusFilter =
   | 'all'
   | 'confirmed'
   | 'pending'
+  | 'processing'
+  | 'unknown'
+  | 'reversed'
   | 'failed';
 
 type RangeFilter = '30d' | 'all' | 'custom';
@@ -85,6 +92,9 @@ const STATUS_OPTIONS: { id: StatusFilter; label: string }[] = [
   { id: 'all', label: 'Any status' },
   { id: 'confirmed', label: 'Confirmed' },
   { id: 'pending', label: 'Pending' },
+  { id: 'processing', label: 'Processing' },
+  { id: 'unknown', label: 'Status unknown' },
+  { id: 'reversed', label: 'Reversed' },
   { id: 'failed', label: 'Failed' },
 ];
 
@@ -132,8 +142,9 @@ function meta(type: string) {
 
 function statusColor(status: string) {
   if (status === 'confirmed') return 'var(--positive)';
-  if (status === 'pending') return '#F59E0B';
+  if (status === 'pending' || status === 'processing' || status === 'reversed') return '#F59E0B';
   if (status === 'failed') return 'var(--destructive)';
+  if (status === 'unknown') return 'var(--muted-foreground)';
   return 'var(--muted-foreground)';
 }
 
@@ -158,11 +169,13 @@ function groupByDay(txs: Transaction[]) {
 
 function FilterChip({
   open,
+  active = false,
   label,
   onToggle,
   children,
 }: {
   open: boolean;
+  active?: boolean;
   label: string;
   onToggle: () => void;
   children: ReactNode;
@@ -269,35 +282,19 @@ function FilterChip({
   return (
     <>
       <div className="relative flex-shrink-0">
-        <button
+        <SharedFilterChip
           ref={buttonRef}
-          type="button"
+          selected={open || active}
           onClick={onToggle}
-          className="flex h-9 items-center gap-1.5 rounded-xl px-3"
-          style={{
-            background: open
-              ? 'var(--liquid-chip-on-bg)'
-              : 'var(--card)',
-            color: open
-              ? 'var(--liquid-chip-on-text)'
-              : 'var(--foreground)',
-            border: open
-              ? '1px solid var(--liquid-pill-border)'
-              : '1px solid var(--border)',
-            fontSize: 12,
-            fontWeight: 650,
-          }}
+          className="h-9 gap-1.5 rounded-xl px-3"
         >
           {label}
           <ChevronDown
             size={14}
-            style={{
-              opacity: 0.65,
-              transform: open ? 'rotate(180deg)' : undefined,
-              transition: 'transform 150ms ease',
-            }}
+            className="text-current opacity-65 transition-transform duration-150"
+            style={{ transform: open ? 'rotate(180deg)' : undefined }}
           />
-        </button>
+        </SharedFilterChip>
       </div>
 
       {menu}
@@ -728,7 +725,7 @@ function TransactionRow({
   const amountTone = isRefund
     ? 'var(--positive, #2dd4bf)'
     : getTxColor(tx.type);
-  const statusLabel = isRefund ? 'Refunded' : tx.status;
+  const statusLabel = isRefund ? 'Refunded' : tx.status === 'confirmed' ? 'Completed' : tx.status === 'unknown' ? 'Status unknown' : tx.status === 'reversed' ? 'Reversed' : tx.status === 'processing' ? 'Processing' : tx.status === 'pending' ? 'Pending' : 'Failed';
 
 
   return (
@@ -972,78 +969,35 @@ export function HistoryScreen({ goBack }: Props) {
     >
       <PageTop />
 
-      <div className="px-5 pb-3 pt-0.5">
-        <div className="flex items-center gap-3">
-          <BackButton onClick={goBack} />
-
-          <h1
-            style={{
-              color: 'var(--foreground)',
-              fontWeight: 800,
-              fontSize: 20,
-              letterSpacing: -0.45,
-            }}
-          >
-            Transactions
-          </h1>
-
-          {isFetching && (
+      <PageHeader
+        title="Transactions"
+        leading={<BackButton onClick={goBack} />}
+        trailing={
+          isFetching ? (
             <span
-              className="ml-auto h-1.5 w-1.5 animate-pulse rounded-full"
-              style={{ background: 'var(--primary)' }}
+              className="size-1.5 animate-pulse rounded-full bg-primary"
+              role="status"
+              aria-label="Updating transactions"
             />
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+        className="px-5 pb-3 pt-0.5"
+      />
 
       <div className="px-5 pb-2.5">
-        <div
-          className="flex h-10 items-center gap-2.5 rounded-2xl px-3"
-          style={{
-            background: 'var(--card)',
-            border: '1px solid var(--border)',
-          }}
-        >
-          <Search
-            size={16}
-            style={{
-              color: 'var(--muted-foreground)',
-              flexShrink: 0,
-            }}
-          />
-
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search transactions"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-            style={{
-              color: 'var(--foreground)',
-              fontSize: 12,
-              fontWeight: 500,
-            }}
-          />
-
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="flex h-6 w-6 items-center justify-center rounded-full"
-              style={{ background: 'var(--muted)' }}
-            >
-              <X
-                size={13}
-                style={{ color: 'var(--muted-foreground)' }}
-              />
-            </button>
-          )}
-        </div>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder="Search transactions"
+          label="Search transactions"
+        />
       </div>
 
       <div className="relative z-30 px-5 pb-3">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <FilterChip
             open={typeOpen}
+            active={typeFilter !== 'all'}
             label={typeLabel}
             onToggle={() => {
               setTypeOpen((open) => !open);
@@ -1083,6 +1037,7 @@ export function HistoryScreen({ goBack }: Props) {
 
           <FilterChip
             open={statusOpen}
+            active={statusFilter !== 'all'}
             label={statusLabel}
             onToggle={() => {
               setStatusOpen((open) => !open);
@@ -1121,31 +1076,15 @@ export function HistoryScreen({ goBack }: Props) {
             ))}
           </FilterChip>
 
-          <button
-            type="button"
+          <SharedFilterChip
+            selected={range !== '30d'}
             onClick={() => setDateOpen(true)}
-            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-xl px-3"
-            style={{
-              background:
-                range !== '30d'
-                  ? 'var(--liquid-chip-on-bg)'
-                  : 'var(--card)',
-              color:
-                range !== '30d'
-                  ? 'var(--liquid-chip-on-text)'
-                  : 'var(--foreground)',
-              border:
-                range !== '30d'
-                  ? '1px solid var(--liquid-pill-border)'
-                  : '1px solid var(--border)',
-              fontSize: 12,
-              fontWeight: 650,
-            }}
+            className="h-9 flex-shrink-0 gap-1.5 rounded-xl px-3"
           >
-            <CalendarDays size={14} style={{ opacity: 0.75 }} />
+            <CalendarDays size={14} aria-hidden="true" />
             <span className="max-w-[110px] truncate">{dateLabel}</span>
-            <ChevronDown size={13} style={{ opacity: 0.65 }} />
-          </button>
+            <ChevronDown size={13} aria-hidden="true" />
+          </SharedFilterChip>
 
           {hasActiveFilters && (
             <button
@@ -1206,69 +1145,27 @@ export function HistoryScreen({ goBack }: Props) {
         )}
 
         {!loading && txs.length === 0 && (
-          <div className="flex flex-col items-center justify-center px-8 pt-14 text-center">
-            <div
-              className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl"
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              {search || hasActiveFilters ? (
-                <Search
-                  size={21}
-                  style={{ color: 'var(--muted-foreground)' }}
-                />
-              ) : (
-                <Inbox
-                  size={21}
-                  style={{ color: 'var(--muted-foreground)' }}
-                />
-              )}
-            </div>
-
-            <p
-              style={{
-                color: 'var(--foreground)',
-                fontWeight: 750,
-                fontSize: 14,
-              }}
-            >
-              {search || hasActiveFilters
-                ? 'No matching transactions'
-                : 'No activity yet'}
-            </p>
-
-            <p
-              className="mt-1 max-w-[260px]"
-              style={{
-                color: 'var(--muted-foreground)',
-                fontSize: 11.5,
-                lineHeight: 1.5,
-              }}
-            >
-              {search || hasActiveFilters
+          <EmptyState
+            className="pt-14"
+            icon={search || hasActiveFilters ? Search : Inbox}
+            title={search || hasActiveFilters ? 'No matching transactions' : 'No activity yet'}
+            description={
+              search || hasActiveFilters
                 ? 'Try a different search or clear your filters.'
-                : 'Deposits, swaps, transfers, and other wallet activity will appear here.'}
-            </p>
-
-            {(search || hasActiveFilters) && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-3 h-8 rounded-xl px-3.5"
-                style={{
-                  background: 'var(--muted)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--foreground)',
-                  fontSize: 11.5,
-                  fontWeight: 650,
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
+                : 'Deposits, swaps, transfers, and other wallet activity will appear here.'
+            }
+            action={
+              search || hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-9 rounded-xl border border-border bg-muted px-4 text-xs font-semibold text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Clear filters
+                </button>
+              ) : undefined
+            }
+          />
         )}
 
         {!loading &&

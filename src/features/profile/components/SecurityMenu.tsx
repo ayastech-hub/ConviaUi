@@ -1,10 +1,9 @@
 import {
-  Shield, Fingerprint, Bell, Eye, EyeOff, Lock, Smartphone, ChevronRight, Copy, Check,
+  Shield, Bell, Lock, Smartphone, ChevronRight, Copy, Check,
 } from 'lucide-react';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { ListSection } from '../../../shared/components/ListSection';
 import { ListRow } from '../../../shared/components/ListRow';
-import { ToggleSwitch } from '../../../shared/components/ToggleSwitch';
 import type { SecurityStep } from './types';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -14,41 +13,48 @@ import { useLanguage } from '../../../shared/context/LanguageContext';
 interface SecurityMenuProps {
   goBack: () => void;
   onNavigate: (step: SecurityStep) => void;
-  biometric: boolean;
-  setBiometric: (v: boolean) => void;
-  twoFA: boolean;
-  setTwoFA: (v: boolean) => void;
-  loginAlerts: boolean;
-  setLoginAlerts: (v: boolean) => void;
-  txAlerts: boolean;
-  setTxAlerts: (v: boolean) => void;
 }
 
 export function SecurityMenu({
   goBack,
   onNavigate,
-  biometric,
-  setBiometric,
-  twoFA,
-  setTwoFA,
-  loginAlerts,
-  setLoginAlerts,
-  txAlerts,
-  setTxAlerts,
 }: SecurityMenuProps) {
   const { t } = useLanguage();
   const { userId } = useAuth();
   const [antiPhishing, setAntiPhishing] = useState('');
-  const [hasPin, setHasPin] = useState(false);
+  const [antiPhishingLoading, setAntiPhishingLoading] = useState(true);
+  const [antiPhishingError, setAntiPhishingError] = useState(false);
+  const [hasPin, setHasPin] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const loadAntiPhishingCode = async () => {
+    if (!userId) {
+      setAntiPhishingLoading(false);
+      setAntiPhishingError(true);
+      return;
+    }
+    setAntiPhishingLoading(true);
+    setAntiPhishingError(false);
+    try {
+      const result = await securityApi.getAntiPhishingCode(userId);
+      setAntiPhishing(result.code);
+    } catch {
+      setAntiPhishingError(true);
+    } finally {
+      setAntiPhishingLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (!userId) return;
-    securityApi.getAntiPhishingCode(userId).then((r) => setAntiPhishing(r.code)).catch(() => {});
+    void loadAntiPhishingCode();
+    if (!userId) {
+      setHasPin(null);
+      return;
+    }
     securityApi
       .getTransactionPinStatus(userId)
-      .then((s) => setHasPin(Boolean(s.hasPin ?? s.isSet ?? (s as { set?: boolean }).set)))
-      .catch(() => {});
+      .then((s) => setHasPin(Boolean(s.hasPin ?? s.isSet ?? s.set)))
+      .catch(() => setHasPin(null));
   }, [userId]);
 
 
@@ -70,6 +76,14 @@ export function SecurityMenu({
       <div className="flex-1 overflow-y-auto px-5">
         
 
+        {antiPhishingLoading && (
+          <p role="status" className="mb-3" style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>Loading anti-phishing code…</p>
+        )}
+        {antiPhishingError && (
+          <button type="button" onClick={() => void loadAntiPhishingCode()} disabled={antiPhishingLoading} className="w-full rounded-xl p-3 mb-3 text-left disabled:opacity-50" style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)', fontSize: 12 }}>
+            Could not load your anti-phishing code. Tap to retry.
+          </button>
+        )}
         {antiPhishing ? (
           <button
             type="button"
@@ -92,30 +106,24 @@ export function SecurityMenu({
           </button>
         ) : null}
 
-        <ListSection title="PROTECTION">
-          <ListRow
-            icon={Fingerprint}
-            label="Biometric unlock"
-            desc="Face ID / fingerprint on this device"
-            trailing={<ToggleSwitch checked={biometric} onChange={() => setBiometric(!biometric)} />}
-          />
+        <ListSection title="ADDITIONAL PROTECTION">
           <ListRow
             icon={Shield}
-            label="Two-factor"
-            desc="Authenticator enrollment coming soon"
-            trailing={<ToggleSwitch checked={twoFA} onChange={() => setTwoFA(!twoFA)} />}
+            label="Two-factor authentication"
+            desc="Unavailable until the complete enrollment and challenge flow is connected."
+            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
+          />
+          <ListRow
+            icon={Smartphone}
+            label="Biometric unlock"
+            desc="Unavailable until secure device binding is implemented."
+            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
           />
           <ListRow
             icon={Bell}
-            label="Login alerts"
-            desc="Email when a new device signs in"
-            trailing={<ToggleSwitch checked={loginAlerts} onChange={() => setLoginAlerts(!loginAlerts)} />}
-          />
-          <ListRow
-            icon={Bell}
-            label="Transaction alerts"
-            desc="Notify on every send and bill"
-            trailing={<ToggleSwitch checked={txAlerts} onChange={() => setTxAlerts(!txAlerts)} />}
+            label="Login and transaction alerts"
+            desc="Event-specific alerts are not available yet. Manage delivery channels in Settings."
+            trailing={<span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>Unavailable</span>}
           />
         </ListSection>
 
@@ -129,8 +137,8 @@ export function SecurityMenu({
           />
           <ListRow
             icon={Lock}
-            label={hasPin ? 'Change PIN' : 'Set transaction PIN'}
-            desc={hasPin ? '6-digit PIN for withdrawals' : 'Required before you send funds'}
+            label={hasPin === true ? 'Change PIN' : hasPin === false ? 'Set transaction PIN' : 'Transaction PIN'}
+            desc={hasPin === true ? '6-digit PIN for withdrawals' : hasPin === false ? 'Required before you send funds' : 'PIN status could not be verified. Open to retry safely.'}
             onClick={() => onNavigate('pin')}
             trailing={<ChevronRight size={16} style={{ color: 'var(--muted-foreground)' }} />}
           />
@@ -144,7 +152,7 @@ export function SecurityMenu({
           <ListRow
             icon={Shield}
             label="Address whitelist"
-            desc="Restrict withdrawals to known addresses"
+            desc="Save withdrawal addresses; enforcement depends on account policy"
             onClick={() => onNavigate('whitelist')}
             trailing={<ChevronRight size={16} style={{ color: 'var(--muted-foreground)' }} />}
           />

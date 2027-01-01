@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Eye, EyeOff, ChevronDown, Check, Search, X } from 'lucide-react';
+import { Eye, EyeOff, ChevronDown, Check, X } from 'lucide-react';
 import { useWalletAssets } from '../../../shared/hooks/useWalletAssets';
 import { useCurrency, type Currency } from '../../../shared/context/CurrencyContext';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { CurrencyIcon } from '../../../shared/icons/CurrencyIcon';
+import { SearchField } from '../../../shared/components/SearchField';
 
 interface Props {
   balanceVisible: boolean;
@@ -241,19 +242,12 @@ export function CenteredBalance({ balanceVisible, onToggle }: Props) {
               </div>
 
               <div className="px-4 py-3">
-                <div
-                  className="flex items-center gap-2 px-3 h-11 rounded-xl"
-                  style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
-                >
-                  <Search size={16} style={{ color: 'var(--muted-foreground)' }} />
-                  <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder="Search code or name"
-                    className="flex-1 bg-transparent outline-none text-sm"
-                    style={{ color: 'var(--foreground)' }}
-                  />
-                </div>
+                <SearchField
+                  value={q}
+                  onChange={setQ}
+                  placeholder="Search code or name"
+                  label="Search currencies"
+                />
               </div>
 
               <div className="flex-1 overflow-y-auto px-2 pb-4">

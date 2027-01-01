@@ -44,12 +44,15 @@ export function prefetchAppData(userId: string) {
     staleTime: 30_000,
   });
 
-  // 4) Profile (profile tab)
-  void queryClient.prefetchQuery({
+  // Profile and verified account country. Service catalogues are warmed only for a known country.
+  void queryClient.fetchQuery({
     queryKey: queryKeys.profileMe(userId),
     queryFn: () => profileApi.getMyProfile(),
-    staleTime: 60_000,
-  });
+    staleTime: 2 * 60_000,
+  }).then((profile) => {
+    const country = typeof profile.country === 'string' ? profile.country.trim().toUpperCase() : '';
+    if (/^[A-Z]{2}$/.test(country)) prefetchBillsCatalog(country);
+  }).catch(() => undefined);
 
   // 5) Token + chain catalogs (swap / deposit pickers)
   void queryClient.prefetchQuery({
@@ -63,18 +66,18 @@ export function prefetchAppData(userId: string) {
     staleTime: 5 * 60_000,
   });
 
-  // 6) Bills catalog — warm so Services opens instantly
-  void prefetchBillsCatalog('NG');
 }
 
 /** Prefetch billers + top provider variation lists (idle-friendly). */
-export function prefetchBillsCatalog(country = 'NG') {
+export function prefetchBillsCatalog(country: string) {
+  const normalizedCountry = country.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(normalizedCountry)) return;
   const categories = ['airtime', 'data', 'electricity', 'cable'] as const;
   for (const category of categories) {
     void queryClient.prefetchQuery({
-      queryKey: queryKeys.billers(country, category),
+      queryKey: queryKeys.billers(normalizedCountry, category),
       queryFn: async () => {
-        const res = await billsApi.listBillers(country, category);
+        const res = await billsApi.listBillers(normalizedCountry, category);
         cacheProviderLogos(
           (res.billers || []).map((b) => ({
             code: String(b.code || b.billerCode || ''),
@@ -101,8 +104,8 @@ export function prefetchBillsCatalog(country = 'NG') {
     ];
     for (const serviceId of services) {
       void queryClient.prefetchQuery({
-        queryKey: queryKeys.variations(serviceId, country),
-        queryFn: () => billsApi.listVariations(serviceId, country),
+        queryKey: queryKeys.variations(serviceId, normalizedCountry),
+        queryFn: () => billsApi.listVariations(serviceId, normalizedCountry),
         staleTime: 10 * 60_000,
       });
     }
@@ -172,7 +175,7 @@ export function prefetchForScreen(screen: string, userId: string | null | undefi
     case 'electricity':
     case 'tv':
     case 'betting':
-      void prefetchBillsCatalog('NG');
+      void queryClient.fetchQuery({ queryKey: queryKeys.profileMe(userId), queryFn: () => profileApi.getMyProfile(), staleTime: 2 * 60_000 }).then((profile) => { const country = typeof profile.country === 'string' ? profile.country.trim().toUpperCase() : ''; if (/^[A-Z]{2}$/.test(country)) prefetchBillsCatalog(country); }).catch(() => undefined);
       break;
     case 'swap':
     case 'deposit':

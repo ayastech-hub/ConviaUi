@@ -14,7 +14,6 @@ const VALID_SCREENS = new Set<string>([
   'swap',
   'offramp',
   'onramp',
-  'vault',
   'send',
   'request',
   'receive',

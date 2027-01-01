@@ -9,7 +9,6 @@ const IN: Set<Transaction['type']> = new Set([
   'reward',
   'giveaway',
   'request',
-  'vault_out',
 ]);
 
 /** Funds out */
@@ -24,7 +23,6 @@ const OUT: Set<Transaction['type']> = new Set([
   'cable',
   'betting',
   'bill',
-  'vault_in',
 ]);
 
 export type TxDirection = 'in' | 'out' | 'neutral';
@@ -69,8 +67,6 @@ const LABELS: Partial<Record<Transaction['type'], string>> = {
   giveaway: 'Giveaway',
   request: 'Payment request',
   reward: 'Reward',
-  vault_in: 'Vault deposit',
-  vault_out: 'Vault withdraw',
 };
 
 export function getTxLabel(type: Transaction['type'] | string, title?: string): string {

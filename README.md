@@ -6,7 +6,7 @@ Frontend for Convia — Africa's financial universe (crypto wallet, swap, fiat o
 
 Feature/domain layout. See [ARCHITECTURE.md](./ARCHITECTURE.md).
 
-## Live API integrationy
+## Live API integration
 
 Backend: [coviaBackend](https://github.com/ayastech-hub/coviaBackend)
 
@@ -34,7 +34,7 @@ npm i && npm run dev
 - **API client** — `src/shared/api/client.ts` (Bearer, idempotency keys, 401 refresh)
 - **Onboarding** — shown only on first browser visit (`localStorage.convia.onboardingSeen`)
 
-Screens still rendering mock balances will switch in integration phases 2–8 (see INTEGRATION.md).
+The UI is being prepared for production. Features without a confirmed backend contract must remain unavailable; the app must never substitute demo balances, transactions, addresses, or success states.
 
 ## Scripts
 
@@ -45,44 +45,8 @@ npm run build
 ```
 
 
-## Mock API (MSW)
+## Production data policy
 
-When the backend is down, **Mock Service Worker** serves local data so every screen stays usable.
+The application uses the configured Convia API. When the API or a required provider is unavailable, the UI must show an error or an unavailable state. Do not enable mock mode, use demo credentials, or treat local preview data as account or financial data.
 
-```bash
-npm i
-npx msw init public/ --save   # once — copies mockServiceWorker.js
-npm run dev                   # MSW starts automatically in development
-```
-
-| Control | How |
-|--------|-----|
-| Default in `npm run dev` | MSW on (set `VITE_USE_MSW=false` to disable) |
-| Force mocks anytime | `localStorage.setItem('convia.forceMock','1')` then reload |
-| Always on (e.g. demo deploy) | `VITE_USE_MSW=true` |
-
-Handlers live in `src/mocks/handlers.ts` and reuse `src/shared/api/mockHandlers.ts` (same catalog as the offline client fallback).
-
-
-## Demo / mock testing
-
-Local `npm run dev` enables the mock API layer automatically.
-
-| Field | Value |
-|--------|--------|
-| Email | `demo@convia.app` |
-| Password | any (e.g. `demo1234`) |
-| User | Ada Okonkwo (`ada_okonkwo`) |
-| KYC | **Approved** |
-| Frozen | No |
-| Portfolio | ~$9,539 with balances |
-| Banks | GTBank + Access (NGN) |
-| PIN | Set |
-
-```bash
-npm install
-npm run msw:init   # once
-npm run dev
-```
-
-Optional: `localStorage.setItem('convia.forceMock','1')` to force mocks outside dev.
+See [docs/PRODUCTION_READINESS_PLAN.md](./docs/PRODUCTION_READINESS_PLAN.md) for the five-session implementation plan and backend dependency register.

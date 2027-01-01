@@ -303,6 +303,7 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [txOptions, setTxOptions] = useState<Array<{ id: string; label: string; type: string }>>([]);
   const [txLoading, setTxLoading] = useState(false);
+  const [txError, setTxError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -427,9 +428,13 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
   const loadTx = async (tab: typeof pickerTab) => {
     if (!sessionId) return;
     setTxLoading(true);
+    setTxError(null);
     try {
       const res = await aiSupport.listAgentTransactions(sessionId, tab === 'all' ? undefined : tab);
-      const items = [...(res.items || []), ...(res.depositRequests || [])];
+      if (!res || !Array.isArray(res.items) || (res.depositRequests !== undefined && !Array.isArray(res.depositRequests))) {
+        throw new Error('The transaction service returned an unsupported response.');
+      }
+      const items = [...res.items, ...(res.depositRequests || [])];
       setTxOptions(
         items.map((t) => ({
           id: t.id,
@@ -439,6 +444,7 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
       );
     } catch {
       setTxOptions([]);
+      setTxError('Could not load transactions. Try again.');
     } finally {
       setTxLoading(false);
     }
@@ -695,7 +701,7 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
                     {
                       id: `rec-${Date.now()}`,
                       role: 'assistant',
-                      body: r.summary || 'Deposit credited.',
+                      body: r.ok === true ? (r.summary || 'The deposit reconciliation completed.') : (r.error || r.summary || 'The deposit was not credited. Reconciliation did not complete.'),
                     },
                   ]);
                   setSuggestReconcile(false);
@@ -709,7 +715,7 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
                 }
               }}
             >
-              Credit deposit
+              Reconcile deposit
             </Chip>
           )}
         </div>
@@ -740,10 +746,10 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
                   {
                     id: `c-${Date.now()}`,
                     role: 'assistant',
-                    body: r.summary || (r.ok ? 'Confirmed.' : r.error || 'Done.'),
+                    body: r.ok === true ? (r.summary || 'The requested action was confirmed.') : (r.error || r.summary || 'The requested action was not completed.'),
                   },
                 ]);
-                setPendingConfirm(null);
+                if (r.ok === true) setPendingConfirm(null);
               } catch {
                 setBubbles((b) => [
                   ...b,
@@ -869,6 +875,11 @@ export function SupportAgentChat({ onBack }: { onBack: () => void }) {
                 <div className="flex justify-center py-12">
                   <Loader2 className="animate-spin" style={{ color: 'var(--muted-foreground)' }} />
                 </div>
+              ) : txError ? (
+                <div className="py-8 text-center" role="alert">
+                  <p className="text-[13px]" style={{ color: 'var(--muted-foreground)' }}>{txError}</p>
+                  <button type="button" onClick={() => void loadTx(pickerTab)} className="mt-3 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Retry</button>
+                </div>
               ) : filteredTx.length === 0 ? (
                 <p className="text-center py-10 text-[13px]" style={{ color: 'var(--muted-foreground)' }}>
                   No items in this tab
@@ -912,8 +923,8 @@ function Chip({
       onClick={onClick}
       className="h-7 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1 flex-shrink-0"
       style={{
-        background: strong ? 'var(--positive)' : 'var(--muted)',
-        color: strong ? '#fff' : 'var(--foreground)',
+        background: strong ? 'var(--primary)' : 'var(--muted)',
+        color: strong ? 'var(--primary-foreground)' : 'var(--foreground)',
       }}
     >
       {children}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 interface PinBoxesProps {
   length?: number;
@@ -6,95 +6,75 @@ interface PinBoxesProps {
   onChange: (next: string[]) => void;
   error?: string;
   autoFocus?: boolean;
+  label?: string;
 }
 
-/**
- * Continuous PIN entry — type digits without tapping each box.
- * Supports paste of full code and backspace across cells.
- */
-export function PinBoxes({ length = 6, value, onChange, error, autoFocus = true }: PinBoxesProps) {
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const pin = Array.from({ length }, (_, i) => value[i] || '');
+/** One accessible numeric input with a segmented visual PIN indicator. */
+export function PinBoxes({
+  length = 6,
+  value,
+  onChange,
+  error,
+  autoFocus = true,
+  label = '6-digit PIN',
+}: PinBoxesProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const joined = value.join('').replace(/\D/g, '').slice(0, length);
+  const digits = Array.from({ length }, (_, index) => joined[index] || '');
+  const errorId = `pin-error-${id}`;
 
   useEffect(() => {
-    if (autoFocus) refs.current[0]?.focus();
+    if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
-  const setAt = (index: number, digit: string) => {
-    const next = [...pin];
-    next[index] = digit;
-    onChange(next);
-  };
-
-  const handleChange = (index: number, raw: string) => {
-    const digits = raw.replace(/\D/g, '');
-    if (!digits) {
-      setAt(index, '');
-      return;
-    }
-    // Paste or multi-digit: fill from this index
-    if (digits.length > 1) {
-      const next = [...pin];
-      for (let i = 0; i < digits.length && index + i < length; i++) {
-        next[index + i] = digits[i];
-      }
-      onChange(next);
-      const focusIdx = Math.min(index + digits.length, length - 1);
-      refs.current[focusIdx]?.focus();
-      return;
-    }
-    setAt(index, digits.slice(-1));
-    if (index < length - 1) refs.current[index + 1]?.focus();
-  };
-
-  const handleKeyDown = (index: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace') {
-      e.preventDefault();
-      if (pin[index]) {
-        setAt(index, '');
-      } else if (index > 0) {
-        setAt(index - 1, '');
-        refs.current[index - 1]?.focus();
-      }
-    } else if (e.key === 'ArrowLeft' && index > 0) {
-      refs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < length - 1) {
-      refs.current[index + 1]?.focus();
-    }
+  const update = (raw: string) => {
+    onChange(Array.from(raw.replace(/\D/g, '').slice(0, length)));
   };
 
   return (
-    <div>
-      <div className="flex gap-2.5 justify-center">
-        {pin.map((d, i) => (
-          <input
-            key={i}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="password"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={length}
-            value={d}
-            onChange={(e) => handleChange(i, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(i, e)}
-            onFocus={(e) => e.target.select()}
-            className="w-12 h-14 rounded-2xl text-center tabular-nums"
-            style={{
-              background: 'var(--card)',
-              border: `1.5px solid ${d ? 'var(--foreground)' : 'var(--border)'}`,
-              boxShadow: error ? '0 0 0 1px color-mix(in oklab, var(--destructive) 35%, transparent)' : undefined,
-              color: 'var(--foreground)',
-              fontSize: 22,
-              fontWeight: 700,
-              outline: 'none',
-            }}
-          />
-        ))}
+    <div className="w-full">
+      <div
+        className="relative flex justify-center gap-2.5"
+        onClick={() => inputRef.current?.focus()}
+      >
+        <div className="flex justify-center gap-2.5 pointer-events-none" aria-hidden="true">
+          {digits.map((digit, index) => (
+            <div
+              key={index}
+              className="w-12 h-14 rounded-2xl flex items-center justify-center"
+              style={{
+                background: 'var(--card)',
+                border: `1.5px solid ${error ? 'var(--destructive)' : index === joined.length ? 'var(--foreground)' : 'var(--border)'}`,
+                boxShadow: error ? '0 0 0 1px color-mix(in oklab, var(--destructive) 30%, transparent)' : undefined,
+                color: 'var(--foreground)',
+                fontSize: 22,
+                fontWeight: 700,
+              }}
+            >
+              {digit ? '•' : ''}
+            </div>
+          ))}
+        </div>
+        <input
+          ref={inputRef}
+          type="password"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={length}
+          value={joined}
+          onChange={(event) => update(event.target.value)}
+          aria-label={label}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
+          className="absolute inset-0 w-full h-full opacity-[0.01] cursor-text"
+          style={{ color: 'transparent', caretColor: 'transparent' }}
+        />
       </div>
       {error ? (
-        <p className="text-center mt-3" style={{ color: 'var(--destructive)', fontSize: 13 }}>
+        <p id={errorId} role="alert" className="text-center mt-3" style={{ color: 'var(--destructive)', fontSize: 13 }}>
           {error}
         </p>
       ) : null}

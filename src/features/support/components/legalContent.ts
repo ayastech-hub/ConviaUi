@@ -15,7 +15,7 @@ export const TERMS_DOC: LegalDoc = {
   id: 'terms',
   title: 'Terms of Service',
   subtitle: 'Rules for using Convia',
-  effective: 'Effective 14 September 2026',
+  effective: 'Effective 31 December 2026',
   sections: [
     {
       title: '1. Acceptance',
@@ -25,10 +25,10 @@ export const TERMS_DOC: LegalDoc = {
       ],
     },
     {
-      title: '2. Who we are',
+      title: "2. Who we are",
       body: [
-        'Convia is a digital wallet and payments platform that lets you hold supported crypto assets, convert between assets, and move value via supported on-ramp, off-ramp, and bill services where available in your country.',
-        'Features depend on your country, verification level, and product availability.',
+        "Convia is a custodial digital wallet and payments platform. We manage the wallet keys for you. You can hold supported crypto, swap it, convert it to local cash balances, transfer cash to bank accounts, send crypto, send gifts and pay supported bills.",
+        "Features depend on your country, verification level and product availability.",
       ],
     },
     {
@@ -54,25 +54,26 @@ export const TERMS_DOC: LegalDoc = {
       ],
     },
     {
-      title: '6. Balances, swaps, and transfers',
+      title: "6. Balances, swaps and crypto withdrawals",
       body: [
-        'Balances are recorded on Convia’s internal ledger. Crypto network transfers are subject to blockchain confirmation times and fees.',
-        'Swaps are internal conversions at displayed rates and fees. Quotes may expire; confirm before executing.',
-        'You are responsible for sending to the correct address, network, and amount. Wrong-network or irreversible blockchain sends may not be recoverable.',
+        "Balances are recorded on Convia’s internal ledger. Deposits are credited after blockchain confirmations. We may correct a credit that was made in error or that the blockchain later reverses.",
+        "Swaps and conversions use the rate and fee shown before you confirm. A published cash conversion price is normally held for about 30 minutes and may be set by Convia.",
+        "You must send the correct coin on the correct network to the correct address. Blockchain payments and wrong-network deposits may not be recoverable.",
       ],
     },
     {
-      title: '7. Fiat on-ramp and off-ramp',
+      title: "7. Cash balances and bank transfers",
       body: [
-        'Local currency deposits and withdrawals use regulated partners (for example bank rails in supported countries). Their rules, cut-off times, and fees may apply.',
-        'You must only use bank accounts in your verified name where required.',
+        "To take out local currency, convert crypto to your cash balance, then transfer it to a bank account. If you turn on auto-convert, new deposits are converted to your chosen currency until you turn it off.",
+        "You may transfer to any bank account. Check the bank, account number and name before confirming: a completed transfer may not be reversible. Payment partners’ rules, times and fees may apply.",
       ],
     },
     {
-      title: '8. Prohibited use',
+      title: "8. Limits, security holds and prohibited use",
       body: [
-        'You may not use Convia for fraud, money laundering, sanctions evasion, illegal gambling, scams, or any unlawful purpose.',
-        'We may suspend accounts, report activity, and cooperate with lawful requests.',
+        "Deposits, gifts and transfers between Convia users have no daily limit. Crypto withdrawals, bank transfers and bills have daily limits that depend on your verification level and country. They reset at midnight in your country, and the app shows what you have used.",
+        "A new withdrawal address has a 24 hour wait. We may pause cash-outs after a security change or when our automated risk checks find unusual activity. You can ask support to have a person review a restriction.",
+        "You may not use Convia for fraud, money laundering, sanctions evasion, illegal gambling, scams or any unlawful purpose. We may suspend accounts, report activity and cooperate with lawful requests.",
       ],
     },
     {
@@ -109,7 +110,7 @@ export const PRIVACY_DOC: LegalDoc = {
   id: 'privacy',
   title: 'Privacy Policy',
   subtitle: 'How we protect your data',
-  effective: 'Effective 14 September 2026',
+  effective: 'Effective 31 December 2026',
   sections: [
     {
       title: '1. Our commitment',
@@ -119,30 +120,32 @@ export const PRIVACY_DOC: LegalDoc = {
       ],
     },
     {
-      title: '2. Data we collect',
+      title: "2. Data we collect",
       body: [
-        'Account data: email, username, phone (if provided), password hashes via our auth provider, and profile fields you choose.',
-        'Identity data: when you complete KYC — name, date of birth, address, government ID details, and related verification results.',
-        'Financial activity: ledger balances, deposits, withdrawals, swaps, bill payments, device and session metadata needed for security.',
-        'Technical data: app version, device type, IP address, approximate location (e.g. country from IP), and diagnostics.',
+        "Account data: email, username, password hashes held by our authentication provider, two-factor settings and profile fields you choose.",
+        "Identity data: when you complete KYC, your name, date of birth, address, government ID details and verification results.",
+        "Financial activity: balances, deposits, withdrawals, swaps, gifts, bill payments and bank transfer recipients (bank, account number and name). Recent recipients are shown to you from your transfer history.",
+        "Support data: messages, attachments and conversations with our AI assistant.",
+        "Technical data: device and session details, IP address, approximate location and diagnostics.",
       ],
     },
     {
-      title: '3. How we use data',
+      title: "3. How we use data",
       body: [
-        'To provide the service (login, balances, payments, support).',
-        'To verify identity, set limits, and fight fraud, abuse, and financial crime.',
-        'To send transactional messages (receipts, security alerts, OTP via our auth provider). Marketing only with consent where required.',
-        'To comply with law, regulation, and lawful requests.',
+        "To provide the service: sign-in, balances, payments and support.",
+        "To verify identity, apply limits and fight fraud and financial crime. Automated risk checks use signals such as recent withdrawals, failed sign-ins, devices and destination addresses, and may pause cash-outs. You can ask for a person to review this.",
+        "To send receipts, security alerts and one-time codes. Marketing only with consent where required.",
+        "To comply with law, regulation and lawful requests.",
       ],
     },
     {
-      title: '4. Who we share with',
+      title: "4. Who we share with",
       body: [
-        'Infrastructure and auth providers (for example cloud hosting and Supabase Auth) under contract.',
-        'Payment and KYC partners required to process on-ramp, off-ramp, or identity checks in your country.',
-        'Authorities when legally required.',
-        'We do not share your data with advertisers for their independent marketing.',
+        "Hosting and authentication providers (for example Supabase) under contract.",
+        "Payment, bill and identity partners needed to complete a transfer, bill payment or verification.",
+        "AI providers (for example OpenAI or Anthropic) that process what you type to the AI assistant and related account information needed to answer. Do not type passwords, PINs or codes into chat.",
+        "Public blockchains: transaction addresses and amounts are public and cannot be erased.",
+        "Authorities when legally required. We do not sell your data or share it with advertisers for their own marketing.",
       ],
     },
     {
@@ -153,10 +156,10 @@ export const PRIVACY_DOC: LegalDoc = {
       ],
     },
     {
-      title: '6. Retention',
+      title: "6. Retention and deletion",
       body: [
-        'We keep account and transaction records as long as your account is active and for a period afterward required for disputes, audits, and legal retention (including anti-fraud and accounting).',
-        'You may request deletion; some records may be retained where the law requires.',
+        "We keep account and transaction records while your account is active and afterwards as needed for disputes, audits and legal duties.",
+        "You can request account deletion in Settings under 2FA and account. Some records must be kept where the law requires.",
       ],
     },
     {

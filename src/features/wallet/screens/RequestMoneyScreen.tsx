@@ -16,6 +16,8 @@ import { ApiError } from '../../../shared/api/types';
 import { queryClient, queryKeys } from '../../../shared/query/queryClient';
 import { PageTop } from '../../../shared/components/PageTop';
 import { BackButton } from '../../../shared/components/BackButton';
+import { PageHeader } from '../../../shared/components/PageHeader';
+import { FilterChip } from '../../../shared/components/FilterChip';
 import { AssetIcon } from '../../../shared/components/AssetIcon';
 import { SetTransactionPinSheet } from '../../../shared/components/SetTransactionPinSheet';
 import { EnterPinFullScreen } from '../../../shared/components/PinFullScreen';
@@ -188,13 +190,12 @@ export function RequestMoneyScreen({ goBack }: Props) {
   return (
     <div className="flex flex-col h-full min-h-0" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-3">
-        <BackButton onClick={goBack} />
-        <div className="flex-1 min-w-0">
-          <h1 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 20 }}>Request</h1>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 12.5 }}>Ask a Convia user to pay you</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Request"
+        subtitle="Ask a Convia user to pay you"
+        leading={<BackButton onClick={goBack} />}
+        className="mb-1"
+      />
 
       {/* Tabs */}
       <div className="px-5 mb-4">
@@ -211,20 +212,15 @@ export function RequestMoneyScreen({ goBack }: Props) {
           ).map(({ id, label, Icon }) => {
             const active = tab === id;
             return (
-              <button
+              <FilterChip
                 key={id}
-                type="button"
+                selected={active}
                 onClick={() => setTab(id)}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold"
-                style={{
-                  background: active ? 'var(--card)' : 'transparent',
-                  color: active ? 'var(--foreground)' : 'var(--muted-foreground)',
-                  boxShadow: active ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
-                }}
+                className="flex-1 gap-1.5 rounded-xl py-2.5 text-[13px]"
               >
                 <Icon size={14} />
                 {label}
-              </button>
+              </FilterChip>
             );
           })}
         </div>

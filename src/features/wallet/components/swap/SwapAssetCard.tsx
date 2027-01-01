@@ -24,10 +24,6 @@ type ToProps = {
 
 type Props = FromProps | ToProps;
 
-/**
- * Crypto-Bot style row: label + MAX, then token chip + large amount.
- * Uses Convia tokens (no foreign blues).
- */
 export function SwapAssetCard(props: Props) {
   const { asset, onOpenPicker } = props;
 

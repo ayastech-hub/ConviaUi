@@ -5,6 +5,7 @@ import { AssetIcon } from '../../../../shared/components/AssetIcon';
 import { useLanguage } from '../../../../shared/context/LanguageContext';
 import { PageTop } from '../../../../shared/components/PageTop';;
 import { BackButton } from '../../../../shared/components/BackButton';
+import { PageHeader } from '../../../../shared/components/PageHeader';
 
 interface ReceiveTokenListProps {
   assets: Asset[];
@@ -18,13 +19,12 @@ export function ReceiveTokenList({ assets, goBack, onSelect }: ReceiveTokenListP
   return (
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-6">
-        <BackButton onClick={goBack} />
-        <div>
-          <h2 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, lineHeight: 1.1 }}>{t('receive.title')}</h2>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 2 }}>Select a token to receive</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t('receive.title')}
+        subtitle="Select a token to receive"
+        leading={<BackButton onClick={goBack} />}
+        className="mb-6"
+      />
       <div className="px-5 pb-5">
         {assets.map((a, i) => (
           <motion.button

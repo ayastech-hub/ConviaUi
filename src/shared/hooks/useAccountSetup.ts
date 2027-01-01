@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { useKycStatus } from './useKycStatus';
 import { getTransactionPinStatus } from '../api/security';
-import { listBankAccounts } from '../api/banks';
 import { queryKeys } from '../query/queryClient';
 
-export type SetupStepId = 'kyc' | 'bank' | 'pin';
+export type SetupStepId = 'kyc' | 'pin';
 
 export type SetupStep = {
   id: SetupStepId;
@@ -16,7 +15,7 @@ export type SetupStep = {
 };
 
 /**
- * Account setup order: identity verification → bank account → transaction PIN.
+ * Account setup order: identity verification → transaction PIN.
  */
 export function useAccountSetup() {
   const { userId, status } = useAuth();
@@ -33,18 +32,7 @@ export function useAccountSetup() {
     staleTime: 15_000,
   });
 
-  const banksQ = useQuery({
-    queryKey: [...queryKeys.kyc(userId || '_'), 'bank-accounts'],
-    queryFn: async () => {
-      const rows = await listBankAccounts(userId!);
-      return Array.isArray(rows) ? rows : [];
-    },
-    enabled,
-    staleTime: 15_000,
-  });
-
   const hasPin = pinQ.data === true;
-  const hasBank = (banksQ.data?.length ?? 0) > 0;
 
   const steps: SetupStep[] = [
     {
@@ -59,15 +47,9 @@ export function useAccountSetup() {
       pending: kyc.isPending,
     },
     {
-      id: 'bank',
-      title: 'Bank account',
-      description: 'Required to receive local currency payouts',
-      done: hasBank,
-    },
-    {
       id: 'pin',
       title: 'Transaction PIN',
-      description: 'Used to authorize payments and withdrawals',
+      description: pinQ.isError ? 'Could not verify PIN status. Open Security to retry safely.' : 'Used to authorize payments and withdrawals',
       done: hasPin,
     },
   ];
@@ -77,7 +59,7 @@ export function useAccountSetup() {
   const percent = total === 0 ? 100 : Math.round((doneCount / total) * 100);
   const allDone = doneCount === total;
   const nextIncomplete = steps.find((s) => !s.done) ?? null;
-  const loading = enabled && (kyc.loading || pinQ.isLoading || banksQ.isLoading);
+  const loading = enabled && (kyc.loading || pinQ.isLoading);
 
   return {
     loading,
@@ -91,10 +73,9 @@ export function useAccountSetup() {
     isKycApproved: kyc.isApproved,
     needsSetup: enabled && !allDone,
     hasPin,
-    hasBank,
+    pinStatusUnavailable: pinQ.isError,
     refresh: () => {
       void pinQ.refetch();
-      void banksQ.refetch();
       void kyc.refresh();
     },
   };

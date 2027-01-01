@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { Asset } from '../../../../shared/data/mockData';
 import { AssetIcon } from '../../../../shared/components/AssetIcon';
 import { PageTop } from '../../../../shared/components/PageTop';
 import { BackButton } from '../../../../shared/components/BackButton';
+import { PageHeader } from '../../../../shared/components/PageHeader';
+import { SearchField } from '../../../../shared/components/SearchField';
 
 interface TokenSelectionListProps {
   assets: Asset[];
@@ -29,32 +31,15 @@ export function TokenSelectionList({ assets, goBack, onSelect }: TokenSelectionL
   return (
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: 'var(--background)' }}>
       <PageTop />
-      <div className="flex items-center gap-3 px-5 mb-4">
-        <BackButton onClick={goBack} />
-        <div>
-          <h1 style={{ color: 'var(--foreground)', fontWeight: 800, fontSize: 22, lineHeight: 1.1 }}>
-            Deposit
-          </h1>
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 13, marginTop: 2 }}>
-            Select a token to deposit
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Deposit"
+        subtitle="Select a token to deposit"
+        leading={<BackButton onClick={goBack} />}
+        className="mb-4"
+      />
 
       <div className="px-5 mb-4">
-        <div
-          className="flex items-center gap-2 px-3 h-11 rounded-xl"
-          style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
-        >
-          <Search size={16} style={{ color: 'var(--muted-foreground)' }} />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search token"
-            className="flex-1 bg-transparent outline-none text-sm"
-            style={{ color: 'var(--foreground)' }}
-          />
-        </div>
+        <SearchField value={q} onChange={setQ} placeholder="Search token" label="Search tokens" />
       </div>
 
       <div className="px-5 pb-5">

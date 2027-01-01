@@ -38,6 +38,7 @@ export function AddressWhitelistView({ onBack }: Props) {
 
   const [rows, setRows] = useState<securityApi.WhitelistEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<{
     code?: string;
@@ -69,8 +70,10 @@ export function AddressWhitelistView({ onBack }: Props) {
     try {
       const list = await securityApi.listWhitelist(userId);
       setRows(Array.isArray(list) ? list : []);
+      setLoadFailed(false);
       setError(null);
     } catch (err) {
+      setLoadFailed(true);
       if (err instanceof ApiError) {
         setError({
           code: err.code,
@@ -192,7 +195,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                   letterSpacing: -0.35,
                 }}
               >
-                Trusted addresses
+                Saved withdrawal addresses
               </h1>
 
               <p
@@ -236,7 +239,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                     fontWeight: 750,
                   }}
                 >
-                  Add trusted address
+                  Add withdrawal address
                 </p>
 
                 <p
@@ -397,7 +400,7 @@ export function AddressWhitelistView({ onBack }: Props) {
               ) : (
                 <>
                   <Plus size={16} />
-                  Add trusted address
+                  Add withdrawal address
                 </>
               )}
             </motion.button>
@@ -425,8 +428,8 @@ export function AddressWhitelistView({ onBack }: Props) {
                 }}
               >
                 {rows.length === 0
-                  ? 'No trusted destinations'
-                  : `${rows.length} trusted ${
+                  ? 'No saved destinations'
+                  : `${rows.length} saved ${
                       rows.length === 1
                         ? 'destination'
                         : 'destinations'
@@ -445,6 +448,11 @@ export function AddressWhitelistView({ onBack }: Props) {
 
           {loading ? (
             <WhitelistSkeleton />
+          ) : loadFailed ? (
+            <div className="rounded-2xl p-4 text-center" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+              <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Saved addresses could not be loaded.</p>
+              <button type="button" onClick={() => void load()} className="mt-3 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Retry</button>
+            </div>
           ) : rows.length === 0 ? (
             <EmptyWhitelist />
           ) : (
@@ -519,7 +527,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                           }}
                         >
                           <Check size={11} />
-                          Trusted
+                          Saved
                         </span>
                       </div>
 
@@ -594,8 +602,7 @@ export function AddressWhitelistView({ onBack }: Props) {
               lineHeight: 1.45,
             }}
           >
-            A whitelist restricts withdrawals to approved destinations
-            when whitelist enforcement is enabled for your account.
+            These addresses are saved to your account. Withdrawal restrictions apply only when the backend confirms whitelist enforcement is enabled.
           </p>
         </div>
       </div>
@@ -630,7 +637,7 @@ export function AddressWhitelistView({ onBack }: Props) {
                       fontWeight: 800,
                     }}
                   >
-                    Remove trusted address?
+                    Remove saved address?
                   </p>
 
                   <p
@@ -825,7 +832,7 @@ function EmptyWhitelist() {
           fontWeight: 750,
         }}
       >
-        No trusted addresses
+        No saved addresses
       </p>
 
       <p
@@ -836,7 +843,7 @@ function EmptyWhitelist() {
           lineHeight: 1.45,
         }}
       >
-        Add a withdrawal destination above to keep it available
+        Add a withdrawal destination above to keep it saved
         for whitelist-protected withdrawals.
       </p>
     </div>

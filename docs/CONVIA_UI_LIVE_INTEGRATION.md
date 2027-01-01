@@ -1,6 +1,6 @@
 # Convia UI — Live Integration Guide
 
-This document explains how the Convia frontend is wired to the `coviaBackend` API, what was removed from mock mode, how compliance (KYC) surfaces work, and how to extend the app without reintroducing hardcoded market data.
+This document describes the Convia frontend's live API integration and compliance surfaces. Financial and account data must come from the backend; API failures must never trigger demo fallbacks.
 
 ---
 
@@ -139,7 +139,7 @@ Idempotency: mutating clients pass `Idempotency-Key` where the shared `api` clie
 - KYC state → compliance endpoint (not a local boolean)  
 - Saved banks → `/users/:id/bank-accounts`  
 
-`src/shared/data/mockData.ts` may still export **types** and residual demo arrays; feature screens must not use those arrays as production fallbacks for balances, banks, or markets.
+`src/shared/data/mockData.ts` is a legacy-named domain-types module only. It contains no seed data. Do not add mock balances, transactions, banks, rates, or wallet addresses to it.
 
 ---
 

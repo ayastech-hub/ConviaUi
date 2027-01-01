@@ -20,12 +20,6 @@ export function removeWhitelist(userId: string, chainType: string, address: stri
   return api.delete<void>(`/security/${userId}/withdrawal-whitelist`, { chainType, address });
 }
 
-export function revealRecoveryPhrase(userId: string, transactionPin: string, mfaCode?: string) {
-  return api.post<{ mnemonic: string; wordCount: number }>(
-    `/security/${userId}/recovery-phrase/reveal`,
-    { transactionPin, mfaCode },
-  );
-}
 
 export function getTransactionPinStatus(userId: string) {
   return api.get<{ hasPin?: boolean; isSet?: boolean; set?: boolean; setAt?: string; [k: string]: unknown }>(`/security/${userId}/transaction-pin/status`);

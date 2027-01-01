@@ -37,19 +37,19 @@ const QUICK: Feat[] = [
 const HERO: HeroSlide[] = [
   {
     id: 'offramp',
-    title: 'USDT to local currency instantly',
-    sub: 'Direct bank payouts — no P2P hassle or frozen funds.',
+    title: 'Convert USDT to local currency',
+    sub: 'View supported payout methods and the quote before confirming.',
     cta: 'Go',
     screen: 'offramp',
-    accent: 'var(--primary)',
+    accent: 'var(--foreground)',
   },
   {
     id: 'onramp',
-    title: 'Buy crypto in seconds',
-    sub: 'Card or bank transfer. Funds land in your Convia wallet.',
+    title: 'Buy crypto with supported payment methods',
+    sub: 'Available payment methods and limits depend on your account and region.',
     cta: 'Buy',
     screen: 'onramp',
-    accent: '#38bdf8',
+    accent: 'var(--foreground)',
   },
   {
     id: 'gifts',
@@ -57,15 +57,15 @@ const HERO: HeroSlide[] = [
     sub: 'Create a giveaway card or claim with a code.',
     cta: 'Open',
     screen: 'giveaway',
-    accent: '#a78bfa',
+    accent: 'var(--foreground)',
   },
   {
     id: 'bills',
-    title: 'Pay bills from crypto',
-    sub: 'Airtime, data, power, TV — settled from your balance.',
+    title: 'Pay supported bills from your wallet',
+    sub: 'Check available services and providers for your country.',
     cta: 'Pay bills',
     screen: 'airtime',
-    accent: '#34d399',
+    accent: 'var(--foreground)',
   },
 ];
 

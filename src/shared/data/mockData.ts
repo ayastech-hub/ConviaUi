@@ -14,7 +14,6 @@ export type Screen =
   | 'swap'
   | 'offramp'
   | 'onramp'
-  | 'vault'
   | 'send'
   | 'request'
   | 'receive'
@@ -24,6 +23,8 @@ export type Screen =
   | 'rewards'
   | 'settings'
   | 'security'
+  | 'account-security'
+  | 'limits'
   | 'kyc'
   | 'account-setup'
   | 'chat'
@@ -33,7 +34,6 @@ export type Screen =
   | 'privacy'
   | 'terms'
   | 'support-center'
-  | 'payment-methods'
     | 'edit-profile'
   | 'token'
   | 'giveaway'
@@ -69,8 +69,6 @@ export interface Transaction {
     | 'onramp'
     | 'deposit'
     | 'withdraw'
-    | 'vault_in'
-    | 'vault_out'
     | 'airtime'
     | 'data'
     | 'electricity'
@@ -89,7 +87,7 @@ export interface Transaction {
   username?: string;
   time: string;
   createdAt?: string;
-  status: 'confirmed' | 'pending' | 'failed';
+  status: 'confirmed' | 'pending' | 'processing' | 'unknown' | 'reversed' | 'failed';
   hash?: string;
   network?: string;
   chainKey?: string;

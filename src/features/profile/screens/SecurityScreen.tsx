@@ -17,11 +17,6 @@ interface SecurityScreenProps {
  */
 export function SecurityScreen({ goBack }: SecurityScreenProps) {
   const [step, setStep] = useState<SecurityStep>('menu');
-  const [biometric, setBiometric] = useState(true);
-  const [twoFA, setTwoFA] = useState(true);
-  const [loginAlerts, setLoginAlerts] = useState(true);
-  const [txAlerts, setTxAlerts] = useState(true);
-  const [whitelist, setWhitelist] = useState(false);
 
   if (step === 'pin') {
     return <ChangePinFlow onBack={() => setStep('menu')} />;
@@ -34,11 +29,7 @@ export function SecurityScreen({ goBack }: SecurityScreenProps) {
   }
   if (step === 'whitelist') {
     return (
-      <AddressWhitelistView
-        onBack={() => setStep('menu')}
-        enabled={whitelist}
-        onToggle={() => setWhitelist(!whitelist)}
-      />
+      <AddressWhitelistView onBack={() => setStep('menu')} />
     );
   }
 
@@ -46,14 +37,6 @@ export function SecurityScreen({ goBack }: SecurityScreenProps) {
     <SecurityMenu
       goBack={goBack}
       onNavigate={setStep}
-      biometric={biometric}
-      setBiometric={setBiometric}
-      twoFA={twoFA}
-      setTwoFA={setTwoFA}
-      loginAlerts={loginAlerts}
-      setLoginAlerts={setLoginAlerts}
-      txAlerts={txAlerts}
-      setTxAlerts={setTxAlerts}
     />
   );
 }
